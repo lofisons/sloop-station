@@ -15,11 +15,10 @@ import { Session } from './audio/session.js';
 import { Learn } from './ui/learn.js';
 import { encodeWav } from './audio/wav.js';
 import { store } from './store/db.js';
-import { createProject, addSource, normalizeProject, projectEnd, barDur } from './model/project.js';
+import { createProject, addSource, normalizeProject, projectEnd, barDur, trackLane, isTrackLane, addLane, setCell, TRACK_NAMES, SECTION_NAMES } from './model/project.js';
 import { DevicePanel } from './ui/device-panel.js';
 import { Timeline } from './ui/timeline.js';
 
-const SECTION_NAMES = ['A', 'B', 'C', 'D'];
 const AUDIO_NAME = /felucca|sloop|fm-?1|m-?vave/i;
 
 class App {
@@ -38,7 +37,7 @@ class App {
     this.undoStack = [];
     this.redoStack = [];
     this.pendingDeletes = new Set();
-    this.settings = { latencyMs: 0, autoAdd: true, bars: 'auto', mp3kbps: 192, monitor: false, inputId: null, learn: true, tourSeen: false };
+    this.settings = { latencyMs: 0, autoAdd: true, bars: 'auto', mp3kbps: 192, monitor: false, inputId: null, learn: true, tourSeen: false, extraLayers: false, capTarget: 0 };
     this.capturing = null;
   }
 
@@ -85,6 +84,8 @@ class App {
     this.capNextBtn = h('button.btn.capture', { 'data-help': 'ui:capture', title: 'Graba los próximos compases del FM-1, empezando en el siguiente compás', onclick: () => this.captureLoop('next') }, '⚡ Capturar');
     this.capLastBtn = h('button.btn', { 'data-help': 'ui:capture-last', title: 'Guarda los compases que acaban de sonar (captura retroactiva)', onclick: () => this.captureLoop('last') }, '⟲ Lo último');
     this.freeBtn = h('button.btn', { 'data-help': 'ui:capture-free', title: 'Graba libremente (una toma larga) hasta que lo vuelvas a pulsar', onclick: () => this.toggleFree() }, '● Toma libre');
+    this.targetSel = h('select', { 'aria-label': 'Qué capturar', onchange: (e) => { this.settings.capTarget = e.target.value === 'mix' ? 'mix' : Number(e.target.value); this._saveSettings(); } });
+    this._fillTargets();
     this.inMeter = h('div.in-meter', { 'data-help': 'ui:meter', title: 'Nivel de entrada (audio USB del FM-1)' }, h('div'));
     this.syncEl = h('span.sync', { 'data-help': 'ui:sync', title: 'Cómo sabe m-jolnir dónde empieza cada compás' }, 'sin sincronía');
     this.capStatus = h('span.cap-status');
@@ -93,6 +94,7 @@ class App {
       this.projName,
       this.statusEl,
       h('div.capture-box', {},
+        h('label.inline.cap-target', { 'data-help': 'ui:cap-target' }, 'Pista ', this.targetSel),
         h('label.inline', {}, 'Compases ', this.barsSel),
         this.capNextBtn, this.capLastBtn, this.freeBtn, this.inMeter, this.syncEl, this.capStatus),
       h('div.spacer'),
@@ -196,9 +198,11 @@ class App {
     dev.on('lost', () => { toast('Se perdió la comunicación con el FM-1', { kind: 'error' }); this._dropDevice(); });
     dev.on('clock', (e) => this._onClock(e));
     dev.on('live', (st) => this._onLiveSync(st));
+    dev.on('reload', () => this._refreshTrackNames());
     this.port = port;
     this.clock.setTempo(dev.g[G.BPM]);
     this.panel.setDevice(dev);
+    this._refreshTrackNames();
   }
 
   _dropDevice() {
@@ -212,6 +216,7 @@ class App {
     this.capture.detach();
     this.clock = Object.assign(this.clock, new BarClock());
     this.panel.setDevice(null);
+    this._refreshTrackNames();
     this._setStatus('Sin conectar');
   }
 
@@ -308,6 +313,53 @@ class App {
     requestAnimationFrame(tick);
   }
 
+  // ---- the FM-1's tracks ---------------------------------------------------------------------------------
+  /** What a track plays now, as the FM-1 says (T1 · ANALOG): its engine, or nothing for the drums / no device. */
+  trackSound(t) {
+    const dev = this.dev;
+    if (!dev || t >= dev.nTrk || dev.isDrum(t)) return '';
+    return dev.engineName(t);
+  }
+
+  _target() {
+    const t = this.settings.capTarget;
+    if (t === 'mix') return this.settings.extraLayers ? 'mix' : 0;
+    return Number.isInteger(t) && t >= 0 && t < TRACK_NAMES.length ? t : 0;
+  }
+
+  _fillTargets() {
+    const cur = this._target();
+    const opts = TRACK_NAMES.map((n, t) => [String(t), `${n}${this.trackSound(t) ? ` · ${this.trackSound(t)}` : ''}`]);
+    if (this.settings.extraLayers) opts.push(['mix', 'Mezcla']);
+    clear(this.targetSel, opts.map(([v, l]) => h('option', { value: v, selected: String(cur) === v }, l)));
+  }
+
+  _refreshTrackNames() {
+    const key = TRACK_NAMES.map((_, t) => this.trackSound(t)).join('|');
+    if (key === this._soundsKey) return;
+    this._soundsKey = key;
+    this._fillTargets();
+    this.timeline?.render();
+  }
+
+  /** Mutes every FM-1 track but `track` (and unmutes it) for a capture; returns what puts the mix back. */
+  async _isolate(track) {
+    const dev = this.dev;
+    if (!dev || dev.nTrk <= track) return null;
+    if (dev.solo) toast('Hay un solo activo en el FM-1: puede tapar el aislamiento de la pista', { kind: 'warn' });
+    const before = dev.tracks.map((t) => t.mute);
+    const want = before.map((_, i) => i !== track);
+    const changed = want.map((m, i) => m !== before[i]);
+    if (!changed.some(Boolean)) return null;
+    await Promise.all(want.map((m, i) => (changed[i] ? dev.setMix(i, { mute: m }) : null)));
+    let done = false;
+    return async () => {
+      if (done || this.dev !== dev) return;
+      done = true;
+      await Promise.all(before.map((m, i) => (changed[i] ? dev.setMix(i, { mute: m }).catch(() => {}) : null)));
+    };
+  }
+
   // ---- capture ------------------------------------------------------------------------------------------
   _canCapture() {
     if (!this.capture.source) {
@@ -330,6 +382,7 @@ class App {
     const btn = when === 'last' ? this.capLastBtn : this.capNextBtn;
     btn.classList.add('busy');
     const off = this.capture.on('armed', ({ start, end }) => Object.assign(this.capturing, { start, end, preparing: false }));
+    let restore = null;
     try {
       const bars = this.settings.bars === 'auto' ? this._autoBars() : Number(this.settings.bars);
       const dev = this.dev;
@@ -352,13 +405,18 @@ class App {
         return;
       }
       if (!this.clock.known) toast('Sin sincronía de compás: grabo desde ya. Activa GLO › MIDI 3 › CLOCK = OUT en el FM-1 para cortes exactos.', { kind: 'warn', ms: 7000 });
+      const target = this._target();
+      // one track: the others are muted on the FM-1 for the take ("lo último" is already recorded: the mix)
+      if (when === 'next' && target !== 'mix') restore = await this._isolate(target);
       const res = await this.capture.captureBars(bars, when, { signal: ac.signal, startAt });
+      if (restore) { await restore(); restore = null; }
       const bpm = Math.round((240 / res.barDur) * 10) / 10;
-      await this._addCaptured(res, { bars, bpm, section, mode: when });
+      await this._addCaptured(res, { bars, bpm, section, mode: when, target, isolated: when === 'next' && target !== 'mix' });
     } catch (e) {
       if (e.name === 'AbortError') toast('Captura cancelada');
       else toast(`Captura fallida: ${e.message}`, { kind: 'error' });
     } finally {
+      if (restore) await restore();
       off();
       this.capturing = null;
       btn.classList.remove('busy');
@@ -378,23 +436,31 @@ class App {
     this.freeBtn.textContent = '● Toma libre';
     if (!res || res.channels[0].length < this.ctx.sampleRate * 0.2) { toast('Toma demasiado corta', { kind: 'warn' }); return; }
     const bpm = Math.round((240 / res.barDur) * 10) / 10;
-    this._addCaptured(res, { bars: res.bars || res.channels[0].length / this.ctx.sampleRate / res.barDur, bpm, mode: 'free' });
+    this._addCaptured(res, { bars: res.bars || res.channels[0].length / this.ctx.sampleRate / res.barDur, bpm, mode: 'free', target: this._target() });
   }
 
-  async _addCaptured(res, { bars, bpm, section, mode }) {
+  async _addCaptured(res, { bars, bpm, section, mode, target = 'mix', isolated = false }) {
     const { channels, sampleRate } = res;
     const buf = this.ctx.createBuffer(2, channels[0].length, sampleRate);
     buf.copyToChannel(channels[0], 0);
     buf.copyToChannel(channels[1], 1);
     const n = Object.keys(this.project.sources).length + 1;
-    const name = mode === 'free' ? `Toma ${n}` : `Loop ${n}${section ? ` (${section})` : ''}`;
-    const src = addSource(this.project, { name, bars, bpm, duration: buf.duration, sampleRate, meta: { section, mode } });
+    const what = isolated ? `${TRACK_NAMES[target]} ${this.trackSound(target)}`.trim() : 'Mezcla';
+    const name = `${mode === 'free' ? 'Toma' : what} ${n}${section ? ` (${section})` : ''}`;
+    const src = addSource(this.project, { name, bars, bpm, duration: buf.duration, sampleRate, meta: { section, mode, track: isolated ? target : null } });
     this.buffers.set(src.id, buf);
     await store.saveAudio(src.id, { channels, sampleRate }).catch((e) => toast(`No se pudo guardar el audio: ${e.message}`, { kind: 'error' }));
     let msg = `${name} capturado · ${+bars.toFixed(2)} compases`;
+    // its lane: the track's, or for the whole mix a layer (with extra layers on) or the selected lane
+    const p = this.project, tl = this.timeline;
+    let lane = target !== 'mix' ? trackLane(p, target) : null;
+    if (!lane && this.settings.extraLayers) lane = p.lanes.find((l) => !isTrackLane(l) && l.name === 'Mezcla') || addLane(p, 'Mezcla');
+    lane ||= p.lanes.find((l) => l.id === tl.selectedLane) || p.lanes[0];
+    const row = section ? SECTION_NAMES.indexOf(section) : -1;
+    if (row >= 0) { setCell(p, lane.id, row, src.id); msg += ` → Sesión ${lane.name}·${section}`; }
+    if (target !== 'mix' && !isolated) msg += ' (mezcla completa: solo "Capturar" aísla la pista)';
     if (this.settings.autoAdd) {
-      const tl = this.timeline;
-      const laneId = tl.selectedLane && this.project.lanes.some((l) => l.id === tl.selectedLane) ? tl.selectedLane : this.project.lanes[0]?.id;
+      const laneId = lane.id;
       const end = this.project.clips.filter((c) => c.laneId === laneId).reduce((m, c) => Math.max(m, c.start + c.length), 0);
       tl.selectedLane = laneId;
       tl.addToLane(src.id, { at: Math.ceil(end) });
@@ -621,11 +687,14 @@ class App {
     const dev = this.dev;
     const clockOut = dev && dev.g[G.CLKOUT] !== undefined ? h('input', { type: 'checkbox', checked: !!dev.g[G.CLKOUT] }) : null;
     const learn = h('input', { type: 'checkbox', checked: s.learn });
+    const layers = h('input', { type: 'checkbox', checked: s.extraLayers });
     const body = h('div.form-grid', {},
       h('label', {}, 'Modo aprendizaje'), learn,
       h('p.hint.span2', {}, 'Explica cada control al pasar el cursor (o al tocarlo en el teléfono): qué es un LFO, una envolvente, un arpegiador… ',
         h('button.btn.small', { type: 'button', onclick: () => { document.querySelector('dialog.modal[open]')?.dispatchEvent(new Event('cancel')); this.learn.tour(); } }, 'Ver el recorrido')),
       h('label', {}, 'Añadir cada captura al timeline'), auto,
+      h('label', {}, 'Capas extra'), layers,
+      h('p.hint.span2', {}, 'Además de las 4 pistas del FM-1 (T1, T2, T3, DRUMS): capas para tomas de la mezcla completa o audio importado.'),
       h('label', {}, 'Escuchar la entrada (monitor)'), mon,
       h('label', {}, 'Compensación de latencia (ms)'), lat,
       h('p.hint.span2', {}, 'Si los loops capturados empiezan un poco tarde, sube este valor; si cortan el golpe inicial, bájalo.'),
@@ -638,6 +707,9 @@ class App {
     s.autoAdd = auto.checked;
     s.monitor = mon.checked;
     s.learn = learn.checked;
+    s.extraLayers = layers.checked;
+    this._fillTargets();
+    this.timeline.render();
     this.learn.set(s.learn);
     this.capture.latency = this.mock ? 0 : s.latencyMs / 1000;
     this.capture.setMonitor(s.monitor && !this.mock);

@@ -4,7 +4,7 @@
 import { h, clear, toast, dialog, fmtTime } from './dom.js';
 import { SessionView } from './session.js';
 import {
-  addClip, moveClip, resizeClip, duplicateClip, splitClip, deleteClip, projectEnd, barDur, addLane, removeLane,
+  addClip, moveClip, resizeClip, duplicateClip, splitClip, deleteClip, projectEnd, barDur, addLane, removeLane, isTrackLane,
   removeSource, sourceBars, snap, setCell,
 } from '../model/project.js';
 
@@ -55,7 +55,7 @@ export class Timeline {
           h('button.mini', { title: 'Alejar', onclick: () => this.zoom(1 / 1.4) }, '−'),
           h('button.mini', { title: 'Acercar', onclick: () => this.zoom(1.4) }, '+'))),
       h('div.spacer'),
-      h('button.btn', { 'data-help': 'ui:tl-lane', onclick: () => { addLane(this.p); this.app.commit(); } }, '+ Pista'),
+      this.layerBtn = h('button.btn', { 'data-help': 'ui:tl-lane', title: 'Una capa extra, aparte de las 4 pistas del FM-1', onclick: () => { addLane(this.p); this.app.commit(); } }, '+ Capa'),
       h('button.btn.primary', { 'data-help': 'ui:export', onclick: () => this.app.exportDialog() }, 'Exportar MP3'));
     this.libEl = h('div.library');
     this.scroll = h('div.tl-scroll');
@@ -113,6 +113,7 @@ export class Timeline {
     this._renderRuler(bars);
     this._renderLanes();
     this._renderLibrary();
+    this.layerBtn.hidden = !this.app.settings.extraLayers;
     const sess = this.view === 'session';
     this.root.classList.toggle('mode-session', sess);
     this.viewBtns.forEach((b) => { const on = b.dataset.v === this.view; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
@@ -152,12 +153,16 @@ export class Timeline {
         oninput: (e) => { lane.gain = Number(e.target.value); this.app.player.syncMix(); },
         onchange: () => this.app.commit({ quiet: true }),
       });
+      const track = isTrackLane(lane);
+      const name = track
+        ? h('div.lane-name.track', { 'data-help': 'ui:tl-track', title: `Pista ${lane.name} del FM-1` }, h('b', {}, lane.name), h('small', {}, this.app.trackSound(lane.track)))
+        : h('input.lane-name', { value: lane.name, 'aria-label': 'Nombre de la capa', onchange: (e) => { lane.name = e.target.value || lane.name; this.app.commit({ quiet: true }); } });
       const head = h('div.lane-head', { style: { '--c': lane.color } },
-        h('input.lane-name', { value: lane.name, 'aria-label': 'Nombre de la pista', onchange: (e) => { lane.name = e.target.value || lane.name; this.app.commit({ quiet: true }); } }),
+        name,
         h('div.lane-btns', {},
           h(`button.mini.mute${lane.mute ? '.on' : ''}`, { title: 'Silenciar', onclick: () => { lane.mute = !lane.mute; this.app.player.syncMix(); this.app.commit({ quiet: true }); } }, 'M'),
           h(`button.mini.solo${lane.solo ? '.on' : ''}`, { title: 'Solo', onclick: () => { lane.solo = !lane.solo; this.app.player.syncMix(); this.app.commit({ quiet: true }); } }, 'S'),
-          h('button.mini', { title: 'Quitar pista', onclick: () => this._removeLane(lane) }, '×')),
+          track ? null : h('button.mini', { title: 'Quitar capa', onclick: () => this._removeLane(lane) }, '×')),
         vol);
       return h(`div.lane${this.selectedLane === lane.id ? '.sel' : ''}`, { style: { '--c': lane.color } }, head, body);
     });

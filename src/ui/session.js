@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The session view: a grid of loops to launch and combine before arranging (columns are the timeline's lanes,
-// rows are scenes). A launch waits for the next bar; ● Grabar writes what you play into the arrangement.
+// The session view: a grid of loops to launch and combine before arranging. Columns are the FM-1's tracks
+// (T1, T2, T3, DRUMS, then any extra layer), rows its song sections A–D: a loop captured while section B
+// played lands in row B. A launch waits for the next bar; ● Grabar writes what you play into the arrangement.
 import { h, clear, toast, dialog } from './dom.js';
-import { cellOf, setCell, addScene, sourceBars, sceneHasClips } from '../model/project.js';
+import { cellOf, setCell, sourceBars, sceneHasClips, SECTION_NAMES } from '../model/project.js';
 
 export class SessionView {
   constructor(root, app) {
@@ -22,27 +23,26 @@ export class SessionView {
   render() {
     const p = this.p;
     const lanes = p.lanes;
-    const scenes = Math.max(1, p.scenes || 4);
+    const scenes = SECTION_NAMES.length;
     this.posEl = h('div.sess-pos', { 'data-help': 'ui:sess-pos' }, '—');
     this.cells = [];
     const grid = h('div.sess-grid', { style: { gridTemplateColumns: `56px repeat(${lanes.length}, minmax(110px, 1fr))` } });
     grid.append(this.posEl);
     for (const lane of lanes) {
       grid.append(h('div.sess-head', { style: { '--c': lane.color } },
-        h('span', {}, lane.name),
+        h('span', {}, lane.name, lane.track != null ? h('small', {}, ` ${this.app.trackSound(lane.track)}`) : null),
         h('button.mini', { title: `Parar ${lane.name} en el próximo compás`, 'data-help': 'ui:sess-stop-lane', onclick: () => this.s.stopLane(lane.id) }, '■')));
     }
     for (let row = 0; row < scenes; row++) {
       grid.append(h(`button.sess-scene${sceneHasClips(p, row) ? '' : '.empty'}`, {
-        title: `Escena ${row + 1}: lanza toda la fila`, 'data-help': 'ui:sess-scene', onclick: () => this.s.launchScene(row),
-      }, `▶ ${row + 1}`));
+        title: `Sección ${SECTION_NAMES[row]}: lanza toda la fila`, 'data-help': 'ui:sess-scene', onclick: () => this.s.launchScene(row),
+      }, `▶ ${SECTION_NAMES[row]}`));
       for (const lane of lanes) grid.append(this._cell(lane, row));
     }
     this.recBtn = h('button.btn', { 'data-help': 'ui:sess-rec', onclick: () => this._toggleRec() }, '● Grabar al arreglo');
     const foot = h('div.sess-foot', {},
       h('button.btn', { 'data-help': 'ui:sess-stop-all', onclick: () => this.s.stopAll() }, '■ Parar todo'),
       this.recBtn,
-      h('button.btn', { onclick: () => { addScene(p); this.app.commit({ snapshot: false }); } }, '+ Escena'),
       h('span.hint', {}, Object.keys(p.sources).length
         ? 'Arrastra loops de arriba a las casillas. Toca una para lanzarla: entra en el próximo compás y se repite.'
         : 'Aquí combinas loops en vivo. Captura o importa alguno primero.'));
@@ -59,14 +59,14 @@ export class SessionView {
     let el;
     if (!src) {
       el = h('button.sess-cell.empty', {
-        dataset: { lane: lane.id, row }, 'aria-label': `Casilla vacía ${lane.name}, escena ${row + 1}`,
+        dataset: { lane: lane.id, row }, 'aria-label': `Casilla vacía ${lane.name}, sección ${SECTION_NAMES[row]}`,
         onclick: () => this._pick(lane, row),
       }, '+');
     } else {
       const bar = h('div.sess-prog');
       el = h('div.sess-cell.full', {
         dataset: { lane: lane.id, row }, role: 'button', tabindex: 0, style: { '--c': lane.color }, 'data-help': 'ui:sess-cell',
-        'aria-label': `${src.name} en ${lane.name}, escena ${row + 1}`,
+        'aria-label': `${src.name} en ${lane.name}, sección ${SECTION_NAMES[row]}`,
         onclick: (e) => { if (!e.target.closest('.sess-x')) this.s.launch(lane.id, row); },
         onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.s.launch(lane.id, row); } },
       },
@@ -85,23 +85,24 @@ export class SessionView {
     const p = this.p;
     const srcs = Object.values(p.sources).sort((a, b) => b.createdAt - a.createdAt);
     if (!srcs.length) { toast('Todavía no hay loops: captura uno del FM-1 o importa un audio', { kind: 'warn' }); return; }
-    const id = await dialog(`${lane.name} · escena ${row + 1}`, (close) => h('div.pick-list', {}, srcs.map((src) => h('button.btn', {
+    const id = await dialog(`${lane.name} · sección ${SECTION_NAMES[row]}`, (close) => h('div.pick-list', {}, srcs.map((src) => h('button.btn', {
       type: 'button', onclick: () => close(src.id),
     }, src.name, h('small', {}, ` · ${+sourceBars(p, src).toFixed(2)} c`)))), [{ label: 'Cancelar', value: null }]);
     if (id) { setCell(p, lane.id, row, id); this.app.commit(); }
   }
 
-  /** Puts a loop in the first empty cell: of the chosen lane, else across the scenes row by row (a scene fills up). */
+  /** Puts a loop in the first empty cell: of the chosen lane, else across the sections row by row; when every
+   *  cell is taken, the chosen lane's (or the first) cell of section A is replaced. */
   place(srcId, laneId) {
     const p = this.p;
     const lane = laneId && p.lanes.find((l) => l.id === laneId);
-    const rows = Math.max(1, p.scenes || 4);
+    const rows = SECTION_NAMES.length;
     const spot = () => {
       if (lane) { for (let r = 0; r < rows; r++) if (!cellOf(p, lane.id, r)) return [lane.id, r]; return null; }
       for (let r = 0; r < rows; r++) for (const l of p.lanes) if (!cellOf(p, l.id, r)) return [l.id, r];
       return null;
     };
-    const [id, row] = spot() || [(lane || p.lanes[0]).id, addScene(p)];
+    const [id, row] = spot() || [(lane || p.lanes[0]).id, 0];
     setCell(p, id, row, srcId);
     this.app.commit();
   }

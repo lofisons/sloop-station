@@ -9,24 +9,48 @@ export function uid(prefix = 'id') {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export function createProject({ name = 'Beat nuevo', bpm = 90, lanes = 4 } = {}) {
+// The FM-1 under SLOOP has four tracks: three synths (any of the twelve engines) and the drums. The project
+// has one lane per track, always, in that order; anything else is an extra layer (a take of the whole mix, an
+// imported audio), which the user turns on in the settings.
+export const TRACK_NAMES = ['T1', 'T2', 'T3', 'DRUMS'];
+// The session grid's rows are the FM-1's song sections.
+export const SECTION_NAMES = ['A', 'B', 'C', 'D'];
+
+export function createProject({ name = 'Beat nuevo', bpm = 90 } = {}) {
   const p = {
-    format: 'm-jolnir-project', version: 1, id: uid('prj'), name, bpm, createdAt: Date.now(), updatedAt: Date.now(),
+    format: 'm-jolnir-project', version: 2, id: uid('prj'), name, bpm, createdAt: Date.now(), updatedAt: Date.now(),
     lanes: [], clips: [], sources: {}, loop: null, master: 1,
-    scenes: 4, session: {},   // the session grid: session[laneId][row] = srcId | null (a clip launcher)
+    scenes: SECTION_NAMES.length, session: {},   // the session grid: session[laneId][row] = srcId | null (row = section)
   };
-  for (let i = 0; i < lanes; i++) addLane(p);
+  ensureTrackLanes(p);
   return p;
 }
 
+export const isTrackLane = (lane) => Number.isInteger(lane?.track);
+export const trackLane = (p, track) => p.lanes.find((l) => l.track === track) || null;
+
+/** The four lanes of the FM-1's tracks, first and in order; older projects' first lanes become them. */
+export function ensureTrackLanes(p) {
+  const free = p.lanes.filter((l) => !isTrackLane(l));
+  TRACK_NAMES.forEach((name, t) => {
+    if (trackLane(p, t)) return;
+    const reuse = free.shift();
+    if (reuse) Object.assign(reuse, { track: t, name, color: LANE_COLORS[t] });
+    else p.lanes.push({ id: uid('lane'), track: t, name, color: LANE_COLORS[t], gain: 1, mute: false, solo: false });
+  });
+  p.lanes.sort((a, b) => (isTrackLane(a) ? a.track : 99) - (isTrackLane(b) ? b.track : 99));
+}
+
+/** An extra layer (not one of the FM-1's tracks). */
 export function addLane(p, name) {
-  const i = p.lanes.length;
-  const lane = { id: uid('lane'), name: name || `Pista ${i + 1}`, color: LANE_COLORS[i % LANE_COLORS.length], gain: 1, mute: false, solo: false };
+  const n = p.lanes.filter((l) => !isTrackLane(l)).length;
+  const lane = { id: uid('lane'), track: null, name: name || `Capa ${n + 1}`, color: LANE_COLORS[(TRACK_NAMES.length + n) % LANE_COLORS.length], gain: 1, mute: false, solo: false };
   p.lanes.push(lane);
   return lane;
 }
 
 export function removeLane(p, laneId) {
+  if (isTrackLane(p.lanes.find((l) => l.id === laneId))) return;   // the FM-1's tracks stay
   p.lanes = p.lanes.filter((l) => l.id !== laneId);
   p.clips = p.clips.filter((c) => c.laneId !== laneId);
   if (p.session) delete p.session[laneId];
@@ -36,14 +60,12 @@ export function removeLane(p, laneId) {
 export function cellOf(p, laneId, row) { return p.session?.[laneId]?.[row] || null; }
 
 export function setCell(p, laneId, row, srcId) {
+  if (!(row >= 0 && row < SECTION_NAMES.length)) return;
   p.session ||= {};
   const col = (p.session[laneId] ||= []);
   while (col.length <= row) col.push(null);
   col[row] = srcId || null;
-  p.scenes = Math.max(p.scenes || 0, row + 1);
 }
-
-export function addScene(p) { p.scenes = (p.scenes || 0) + 1; return p.scenes - 1; }
 
 /** The rows that hold anything, and whether a row is empty. */
 export function sceneHasClips(p, row) { return p.lanes.some((l) => cellOf(p, l.id, row)); }
@@ -162,13 +184,18 @@ export function segments(p, { from = 0, to = Infinity } = {}) {
 /** Checks and repairs a project read from a file or the store. Throws on something that is not one. */
 export function normalizeProject(x) {
   if (!x || x.format !== 'm-jolnir-project') throw new Error('No es un proyecto de m-jolnir');
-  const p = createProject({ name: String(x.name || 'Beat'), bpm: Number(x.bpm) > 0 ? Number(x.bpm) : 90, lanes: 0 });
+  const p = createProject({ name: String(x.name || 'Beat'), bpm: Number(x.bpm) > 0 ? Number(x.bpm) : 90 });
   Object.assign(p, { id: x.id || p.id, createdAt: x.createdAt || p.createdAt, master: Number(x.master ?? 1) });
-  p.lanes = (x.lanes || []).map((l, i) => ({
-    id: String(l.id), name: String(l.name || `Pista ${i + 1}`), color: l.color || LANE_COLORS[i % LANE_COLORS.length],
-    gain: Number(l.gain ?? 1), mute: !!l.mute, solo: !!l.solo,
-  }));
-  if (!p.lanes.length) addLane(p);
+  const seen = new Set();
+  p.lanes = (x.lanes || []).map((l, i) => {
+    const t = Number.isInteger(l.track) && l.track >= 0 && l.track < TRACK_NAMES.length && !seen.has(l.track) ? l.track : null;
+    if (t !== null) seen.add(t);
+    return {
+      id: String(l.id), track: t, name: t !== null ? TRACK_NAMES[t] : String(l.name || `Capa ${i + 1}`),
+      color: l.color || LANE_COLORS[i % LANE_COLORS.length], gain: Number(l.gain ?? 1), mute: !!l.mute, solo: !!l.solo,
+    };
+  });
+  ensureTrackLanes(p);
   p.sources = {};
   for (const [id, s] of Object.entries(x.sources || {})) {
     if (!(s.duration > 0)) continue;
@@ -179,12 +206,11 @@ export function normalizeProject(x) {
     .filter((c) => p.sources[c.srcId] && laneIds.has(c.laneId))
     .map((c) => ({ ...c, start: Math.max(0, Number(c.start) || 0), length: Math.max(0.25, Number(c.length) || 1), offset: Number(c.offset) || 0, gain: Number(c.gain ?? 1) }));
   p.loop = x.loop && x.loop.end > x.loop.start ? { start: x.loop.start, end: x.loop.end } : null;
-  p.scenes = Math.max(1, Math.min(64, Number(x.scenes) || 4));
+  p.scenes = SECTION_NAMES.length;
   p.session = {};
   for (const [laneId, col] of Object.entries(x.session || {})) {
     if (!laneIds.has(laneId) || !Array.isArray(col)) continue;
-    p.session[laneId] = col.slice(0, 64).map((id) => (id && p.sources[id] ? id : null));
-    p.scenes = Math.max(p.scenes, p.session[laneId].length);
+    p.session[laneId] = col.slice(0, p.scenes).map((id) => (id && p.sources[id] ? id : null));
   }
   return p;
 }

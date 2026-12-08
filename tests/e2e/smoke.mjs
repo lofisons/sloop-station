@@ -41,7 +41,7 @@ async function main() {
   await page.waitForFunction(() => window.mjolnir.mock.g[0] === 122);
 
   // play, capture 1 bar
-  await page.locator('#barsSel, header select').first().selectOption('1');
+  await page.locator('header select[title="Compases a capturar"]').selectOption('1');
   await page.getByRole('button', { name: '⚡ Capturar' }).click();
   await page.waitForFunction(() => Object.keys(window.mjolnir.project.sources).length === 1, null, { timeout: 15000 });
   await page.waitForSelector('.clip');
@@ -54,9 +54,16 @@ async function main() {
     return Math.sqrt(s / b.length);
   });
   assert.ok(energy > 0.01, `captured loop is silent (rms ${energy})`);
+  // the capture isolated T1 on the FM-1, then gave the mutes back; the loop sits on T1's lane
+  assert.equal(src.meta.track, 0);
+  await page.waitForFunction(() => window.mjolnir.mock.tracks.every((t) => !t.p[40]), null, { timeout: 3000 });   // P.MUTE
+  const lanes = await page.evaluate(() => window.mjolnir.project.lanes.map((l) => l.name));
+  assert.deepEqual(lanes, ['T1', 'T2', 'T3', 'DRUMS']);
+  const clipLane = await page.evaluate(() => { const p = window.mjolnir.project; return p.lanes.find((l) => l.id === p.clips[0].laneId).track; });
+  assert.equal(clipLane, 0);
 
   // retroactive capture of 2 bars
-  await page.locator('header select').first().selectOption('2');
+  await page.locator('header select[title="Compases a capturar"]').selectOption('2');
   await sleep(240 / 122 * 2 * 1000 + 300);
   await page.getByRole('button', { name: '⟲ Lo último' }).click();
   await page.waitForFunction(() => Object.keys(window.mjolnir.project.sources).length === 2, null, { timeout: 10000 });

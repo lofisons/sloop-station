@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createProject, addSource, addClip, moveClip, resizeClip, splitClip, duplicateClip, segments, projectEnd,
-  normalizeProject, removeSource, removeLane,
+  normalizeProject, removeSource, removeLane, addLane,
 } from '../src/model/project.js';
 
 function setup() {
@@ -86,24 +86,44 @@ test('normalize repairs and rejects', () => {
   assert.throws(() => normalizeProject({ format: 'x' }));
   removeSource(back, src.id);
   assert.equal(back.clips.length, 0);
-  removeLane(back, back.lanes[0].id);
-  assert.equal(back.lanes.length, 3);
+  removeLane(back, back.lanes[0].id);                          // the FM-1's tracks stay
+  assert.equal(back.lanes.length, 4);
+  const layer = addLane(back);
+  assert.equal(layer.track, null);
+  removeLane(back, layer.id);
+  assert.equal(back.lanes.length, 4);
+});
+
+test('the lanes are the FM-1 tracks; old projects are mapped onto them', async () => {
+  const { TRACK_NAMES, isTrackLane } = await import('../src/model/project.js');
+  const p = createProject();
+  assert.deepEqual(p.lanes.map((l) => [l.track, l.name]), TRACK_NAMES.map((n, t) => [t, n]));
+  // a version-1 project: 2 plain lanes, one with a clip
+  const old = JSON.parse(JSON.stringify(p));
+  old.lanes = [{ id: 'a', name: 'Pista 1' }, { id: 'b', name: 'Mi bajo' }, { id: 'c', name: 'x' }, { id: 'd', name: 'y' }, { id: 'e', name: 'Capa vieja' }];
+  const back = normalizeProject(old);
+  assert.deepEqual(back.lanes.map((l) => l.name), [...TRACK_NAMES, 'Capa vieja']);
+  assert.equal(back.lanes[1].id, 'b');
+  assert.equal(isTrackLane(back.lanes[4]), false);
+  const few = normalizeProject({ ...old, lanes: [{ id: 'a', name: 'Pista 1' }] });
+  assert.equal(few.lanes.length, 4);
 });
 
 test('session cells follow sources and lanes; takes become clips', async () => {
   const { setCell, cellOf } = await import('../src/model/project.js');
   const { writeTakes } = await import('../src/audio/session.js');
   const { p, src } = setup();
-  setCell(p, p.lanes[1].id, 5, src.id);
-  assert.equal(p.scenes, 6);
-  assert.equal(cellOf(p, p.lanes[1].id, 5), src.id);
+  setCell(p, p.lanes[1].id, 5, src.id);                        // rows are the sections A–D: no row 6
+  assert.equal(cellOf(p, p.lanes[1].id, 5), null);
+  setCell(p, p.lanes[1].id, 3, src.id);
+  assert.equal(p.scenes, 4);
   const back = normalizeProject(JSON.parse(JSON.stringify(p)));
-  assert.equal(cellOf(back, p.lanes[1].id, 5), src.id);
+  assert.equal(cellOf(back, p.lanes[1].id, 3), src.id);
   // played 2.9 bars from bar 1, joined the loop 0.5 s in (a 1-bar loop at 120 BPM = 2 s)
   const n = writeTakes(p, [{ laneId: p.lanes[0].id, srcId: src.id, startBar: 1, endBar: 3.9, offset: 0.5 }], 4);
   assert.equal(n, 1);
   const c = p.clips.at(-1);
   assert.deepEqual([c.start, c.length, c.offset], [5, 3, 0.25]);
   removeSource(p, src.id);
-  assert.equal(cellOf(p, p.lanes[1].id, 5), null);
+  assert.equal(cellOf(p, p.lanes[1].id, 3), null);
 });

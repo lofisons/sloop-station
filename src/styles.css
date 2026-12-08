@@ -260,6 +260,10 @@ header.top {
 .lane.sel .lane-head { background: #20242d; }
 .lane-name { font-weight: 700; }
 .lane-head .lane-name { background: transparent; border: 0; padding: 2px; min-height: 0; width: 100%; font: 700 12.5px system-ui, sans-serif; color: var(--text); position: static; }
+.lane-head .lane-name.track { gap: 6px; overflow: hidden; }
+.lane-head .lane-name.track b { color: var(--c); }
+.lane-head .lane-name.track small, .sess-head small { font: 500 10.5px var(--mono); color: var(--dim); overflow: hidden; text-overflow: ellipsis; }
+.cap-target select { max-width: 9.5em; }
 .lane-btns { display: flex; gap: 4px; }
 .lane-head input[type=range] { width: 100%; accent-color: var(--c); height: 14px; }
 .lane-body {

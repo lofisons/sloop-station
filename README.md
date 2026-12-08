@@ -17,10 +17,14 @@
 - **Captura de loops sincronizada.** SLOOP 2.3+ manda su audio por el mismo cable USB. m-jolnir lo graba sin parar
   y corta loops **exactos al compás**: *⚡ Capturar* (los próximos N compases), *⟲ Lo último* (los N compases que
   acaban de sonar: captura retroactiva) o *● Toma libre*. "Auto" mide el largo del patrón.
-- **Timeline para armar el beat.** Arrastra los loops a las pistas, estíralos (se repiten), muévelos,
+- **Las 4 pistas del FM-1, por separado.** El arreglo tiene siempre las pistas de SLOOP: T1, T2, T3 (sintes, con el
+  motor que tengan en el aparato) y DRUMS. Eliges cuál capturar; mientras graba, m-jolnir silencia las otras tres en
+  el FM-1 y luego las deja como estaban, así cada pista queda en su propio loop. *Lo último* y la toma libre graban
+  la mezcla (ya sonó). Las *capas extra* (tomas de la mezcla, audio importado) se activan en ⚙ Ajustes.
+- **Timeline para armar el beat.** Arrastra los loops a sus pistas, estíralos (se repiten), muévelos,
   divídelos, duplícalos, silencia/solo por pista, región de loop, deshacer/rehacer.
-- **Sesión (lanzador de loops).** Una cuadrícula como la vista Session de un DAW: cada columna es una pista,
-  cada fila una escena. Toca un loop y entra en el próximo compás; lanza una fila entera; *● Grabar al arreglo*
+- **Sesión (lanzador de loops).** Una cuadrícula como la vista Session de un DAW: cada columna es una pista del
+  FM-1, cada fila una de sus secciones A–D (lo que capturas mientras suena la B cae en la fila B). Toca un loop y entra en el próximo compás; lanza una fila entera; *● Grabar al arreglo*
   convierte lo que vas lanzando en clips del timeline. Para probar combinaciones antes de arreglar.
 - **Modo aprendizaje.** Pasa el cursor (o toca) cualquier control y te explica qué hace en palabras sencillas
   (qué es una envolvente, un LFO, un arpegiador, el swing…) con un tip práctico; además un recorrido guiado de
@@ -73,10 +77,12 @@ probar desde la laptop en la misma red: `npm start -- --host 0.0.0.0` y en el te
    nombre) y la entrada de audio del mismo nombre.
 2. Recomendado: en **⚙ Ajustes** activa *Reloj MIDI del FM-1 (CLOCK OUT)* — equivale a GLO › MIDI 3 › CLOCK = OUT —
    y los cortes serán exactos. Sin reloj, m-jolnir estima el compás con el estado LIVE (indicador "estimado").
-3. Arma un loop en el FM-1 como siempre. Elige **Compases** (o *Auto*) y pulsa **⚡ Capturar**. Si el FM-1 está
-   parado, m-jolnir le da PLAY y graba desde el primer compás.
-4. Cada captura cae en la biblioteca **Loops** y (si lo dejas activado) se añade al final de la pista elegida del
-   timeline. Cambia de sección (A–D) o de patrón en el FM-1, captura otra, y así vas armando el tema.
+3. Arma un loop en el FM-1 como siempre. Elige la **Pista** (T1, T2, T3 o DRUMS), los **Compases** (o *Auto*) y
+   pulsa **⚡ Capturar**. Si el FM-1 está parado, m-jolnir le da PLAY y graba desde el primer compás.
+4. Cada captura cae en la biblioteca **Loops**, en su casilla de la Sesión (pista × sección que sonaba) y, si lo
+   dejas activado, al final de su pista del timeline. Captura las otras pistas, cambia de sección (A–D) y repite.
+   En el FM-1 las secciones se tocan con **SAVE mantenido + teclas blancas 1–4** y se guardan con **SAVE + 5–8**;
+   en m-jolnir, con los botones A–D (mantener pulsado = guardar).
 5. **Exportar MP3**.
 
 Si los loops capturados quedan corridos unos milisegundos (depende del sistema de audio), ajusta
