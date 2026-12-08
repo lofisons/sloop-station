@@ -151,7 +151,7 @@ export const HELP = {
   'ui:bars': ['Compases a capturar', 'Cuánto dura el loop que vas a capturar. Auto usa el largo del patrón del FM-1.'],
   'ui:capture': ['Capturar', 'Graba el audio del FM-1 desde el próximo compás, justo los compases elegidos, y lo guarda como loop en la pista elegida (y en su casilla de la Sesión, en la sección que sonaba).'],
   'ui:last-touched': ['Lo último que moviste', 'Cuando giras una perilla en el FM-1, aquí aparece cuál fue y queda marcada en el panel. Tócalo para ir directo a su página (y a su pista).'],
-  'ui:cap-target': ['Pista a capturar', 'Qué pista del FM-1 grabas. Mientras dura la captura, m-jolnir silencia las otras tres en el FM-1 y luego las devuelve como estaban: así cada pista queda en su loop, por separado.', '"Lo último" y la toma libre graban la mezcla completa (ya sonó, no se puede aislar).'],
+  'ui:cap-target': ['Pista a capturar', 'Qué pista del FM-1 grabas. Mientras dura la captura, m-jolnir silencia las otras tres en el FM-1 y luego las devuelve como estaban: así cada pista queda en su loop, por separado.', '"Lo último" y la toma libre graban la mezcla completa (ya sonó, no se puede aislar): van a la capa «Mezcla», aparte de las pistas.'],
   'ui:capture-last': ['Lo último', 'Guarda los compases que acaban de sonar: si algo te gustó, todavía estás a tiempo.'],
   'ui:capture-free': ['Toma libre', 'Graba sin límite hasta que vuelvas a pulsar. Para tomas largas o improvisaciones.'],
   'ui:meter': ['Nivel de entrada', 'Lo fuerte que llega el audio del FM-1. Si se pone rojo, baja el volumen en el aparato.'],

@@ -330,7 +330,7 @@ class App {
 
   _fillTargets() {
     const cur = this._target();
-    const opts = TRACK_NAMES.map((n, t) => [String(t), `${n}${this.trackSound(t) ? ` · ${this.trackSound(t)}` : ''}`]);
+    const opts = TRACK_NAMES.map((n, t) => { const sound = this.trackSound(t); return [String(t), sound ? `${n} · ${sound}` : n]; });
     if (this.settings.extraLayers) opts.push(['mix', 'Mezcla']);
     clear(this.targetSel, opts.map(([v, l]) => h('option', { value: v, selected: String(cur) === v }, l)));
   }
@@ -352,13 +352,17 @@ class App {
     const want = before.map((_, i) => i !== track);
     const changed = want.map((m, i) => m !== before[i]);
     if (!changed.some(Boolean)) return null;
-    await Promise.all(want.map((m, i) => (changed[i] ? dev.setMix(i, { mute: m }) : null)));
     let done = false;
-    return async () => {
-      if (done || this.dev !== dev) return;
+    const restore = async () => {
+      if (done) return;
       done = true;
       await Promise.all(before.map((m, i) => (changed[i] ? dev.setMix(i, { mute: m }).catch(() => {}) : null)));
     };
+    // all or nothing: if one mute does not take, the ones that did are given back
+    const set = await Promise.allSettled(want.map((m, i) => (changed[i] ? dev.setMix(i, { mute: m }) : null)));
+    const failed = set.find((r) => r.status === 'rejected');
+    if (failed) { await restore(); throw failed.reason; }
+    return restore;
   }
 
   // ---- capture ------------------------------------------------------------------------------------------
@@ -383,12 +387,18 @@ class App {
     const btn = when === 'last' ? this.capLastBtn : this.capNextBtn;
     btn.classList.add('busy');
     const off = this.capture.on('armed', ({ start, end }) => Object.assign(this.capturing, { start, end, preparing: false }));
-    let restore = null;
+    let restore = null, offSection = null;
     try {
       const bars = this.settings.bars === 'auto' ? this._autoBars() : Number(this.settings.bars);
       const dev = this.dev;
       const st = dev?.hasLive ? await dev.live(0).catch(() => dev.liveState) : dev?.liveState;
-      const section = st && st.section >= 0 ? SECTION_NAMES[st.section] : null;
+      // the section that sounds when the take starts: a section queued on the FM-1 comes in on the next bar
+      const sectionOf = (live) => {
+        const k = when === 'next' && live?.sectionNext >= 0 ? live.sectionNext : live?.section;
+        return k >= 0 ? SECTION_NAMES[k] : null;
+      };
+      let section = sectionOf(st);
+      offSection = this.capture.on('armed', () => { if (when === 'next' && dev?.liveState) section = sectionOf(dev.liveState) ?? section; });
       let startAt = null;
       if (when === 'next' && dev?.hasLive && st && !st.playing) {
         // stopped: start the FM-1 and record from its very first bar
@@ -419,6 +429,7 @@ class App {
     } finally {
       if (restore) await restore();
       off();
+      offSection?.();
       this.capturing = null;
       btn.classList.remove('busy');
     }
@@ -452,11 +463,10 @@ class App {
     this.buffers.set(src.id, buf);
     await store.saveAudio(src.id, { channels, sampleRate }).catch((e) => toast(`No se pudo guardar el audio: ${e.message}`, { kind: 'error' }));
     let msg = `${name} capturado · ${+bars.toFixed(2)} compases`;
-    // its lane: the track's, or for the whole mix a layer (with extra layers on) or the selected lane
+    // its lane: the track's when it was isolated; the whole mix goes on its own layer, "Mezcla", so it does not
+    // sound on top of the tracks it already holds
     const p = this.project, tl = this.timeline;
-    let lane = target !== 'mix' ? trackLane(p, target) : null;
-    if (!lane && this.settings.extraLayers) lane = p.lanes.find((l) => !isTrackLane(l) && l.name === 'Mezcla') || addLane(p, 'Mezcla');
-    lane ||= p.lanes.find((l) => l.id === tl.selectedLane) || p.lanes[0];
+    const lane = (isolated && trackLane(p, target)) || p.lanes.find((l) => !isTrackLane(l) && l.name === 'Mezcla') || addLane(p, 'Mezcla');
     const row = section ? SECTION_NAMES.indexOf(section) : -1;
     if (row >= 0) { setCell(p, lane.id, row, src.id); msg += ` → Sesión ${lane.name}·${section}`; }
     if (target !== 'mix' && !isolated) msg += ' (mezcla completa: solo "Capturar" aísla la pista)';
@@ -754,7 +764,8 @@ if ('launchQueue' in window) {
 }
 // the desktop and Android shells hand over the .mr files opened from the file manager
 if (window.mjolnirHost?.onOpenFile) {
-  ready.then(() => window.mjolnirHost.onOpenFile(({ name, data }) => app.importProjectFile(new File([data], name, { type: 'application/json' }))));
+  ready.then(() => window.mjolnirHost.onOpenFile(({ name, data }) => app.importProjectFile(new File([data], name, { type: 'application/json' }))))
+    .catch((e) => toast(`No se pudo abrir el archivo: ${e.message}`, { kind: 'error' }));
 }
 window.addEventListener('dragover', (e) => { if (e.dataTransfer?.types?.includes('Files')) e.preventDefault(); });
 window.addEventListener('drop', async (e) => {

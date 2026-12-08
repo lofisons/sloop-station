@@ -23,4 +23,10 @@ const isProjectPath = (p) => typeof p === 'string' && /\.(mr|mjolnir|mr\.json)$/
 // What the page may ask for: MIDI (with SysEx, for SLOOP's editor protocol) and the FM-1's USB audio input.
 const ALLOWED_PERMISSIONS = new Set(['midi', 'midiSysex', 'media']);
 
-module.exports = { resolveAppPath, isProjectPath, ALLOWED_PERMISSIONS };
+/** Whether a URL is the app's own page. (Node's URL gives custom schemes the origin "null": compare scheme and host.) */
+const APP_HOST = 'm-jolnir';
+function isAppUrl(url) {
+  try { const u = new URL(url); return u.protocol === 'app:' && u.host === APP_HOST; } catch { return false; }
+}
+
+module.exports = { PUBLIC, resolveAppPath, isProjectPath, isAppUrl, ALLOWED_PERMISSIONS };

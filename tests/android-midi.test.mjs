@@ -78,3 +78,15 @@ test('without SysEx asked, it says so; a failed send is reported, not thrown', a
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(errors, ['gone']);
 });
+
+test('two calls at once share one access, filled; a failed first call does not stick', async () => {
+  const bridge = fakeBridge();
+  const real = bridge.nativePromise;
+  let fail = true;
+  bridge.nativePromise = async (...a) => { if (fail && a[1] === 'list') { fail = false; throw new Error('not ready'); } return real(...a); };
+  const request = createAndroidMidi(bridge);
+  await assert.rejects(request({ sysex: true }), /not ready/);
+  const [a, b] = await Promise.all([request({ sysex: true }), request({ sysex: true })]);
+  assert.equal(a, b);
+  assert.deepEqual([...a.inputs.keys()], ['7:0:in']);
+});

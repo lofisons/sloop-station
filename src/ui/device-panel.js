@@ -8,10 +8,12 @@ import { SCOPE, LAYER, DRUM_LANES } from '../protocol/sysex.js';
 import { DRUM_TRACK } from '../protocol/device.js';
 import { StepEditor } from './steps.js';
 import { knobHelpKey } from './help-texts.js';
+import { TRACK_NAMES, SECTION_NAMES } from '../model/project.js';
+
+/** A knob's key: global params have no track. */
+const knobKey = (scope, track, id) => `${scope}:${scope ? '' : track}:${id}`;
 
 export const TRACK_COLORS = ['#ff7a45', '#36cfc9', '#b37feb', '#ffd666'];
-const TRACK_NAMES = ['T1', 'T2', 'T3', 'DRUMS'];
-const SECTION_NAMES = ['A', 'B', 'C', 'D'];
 
 export class DevicePanel {
   constructor(root, app) {
@@ -82,7 +84,7 @@ export class DevicePanel {
   }
 
   _regKnob(scope, track, id, knob) {
-    const key = `${scope}:${scope ? '' : track}:${id}`;
+    const key = knobKey(scope, track, id);
     if (!this.knobs.has(key)) this.knobs.set(key, []);
     this.knobs.get(key).push(knob);
   }
@@ -255,7 +257,7 @@ export class DevicePanel {
     const track = e.scope === SCOPE.GLOBAL ? null : e.track ?? this.dev.sel;
     this.touched = { scope: e.scope, track, id: e.id };
     this.root.querySelectorAll('.knob.touched').forEach((k) => k.classList.remove('touched'));
-    for (const k of this.knobs.get(`${e.scope}:${e.scope ? '' : track}:${e.id}`) || []) {
+    for (const k of this.knobs.get(knobKey(e.scope, track, e.id)) || []) {
       k.el.classList.remove('touched');
       void k.el.offsetWidth;                         // restart the flash
       k.el.classList.add('touched');
@@ -276,7 +278,7 @@ export class DevicePanel {
     if (!t) return;
     const table = t.scope === SCOPE.GLOBAL ? GLOBAL_PARAMS : TRACK_PARAMS;
     const label = table[t.id]?.label || `#${t.id}`;
-    const where = t.scope === SCOPE.GLOBAL ? 'GLO' : this.dev.isDrum(t.track) ? 'DRUMS' : `T${t.track + 1}`;
+    const where = t.scope === SCOPE.GLOBAL ? 'GLO' : (TRACK_NAMES[t.track] ?? `T${t.track + 1}`);
     clear(el, h('span', {}, 'FM-1 '), h('b', {}, `${where} · ${label}`));
     el.title = `Lo último que moviste en el FM-1: ${where} ${label}. Toca para verlo.`;
   }
@@ -293,7 +295,7 @@ export class DevicePanel {
   }
 
   _onParam(e) {
-    const key = `${e.scope}:${e.scope ? '' : e.track}:${e.id}`;
+    const key = knobKey(e.scope, e.track, e.id);
     for (const k of this.knobs.get(key) || []) k.set(e.value, { fromDevice: e.source === 'device' });
     if (e.source === 'device') this._touch(e);
     if (e.scope === SCOPE.GLOBAL && e.id === G.BPM) this.app.onDeviceTempo(e.value);

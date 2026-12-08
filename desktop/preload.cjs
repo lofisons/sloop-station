@@ -10,5 +10,4 @@ contextBridge.exposeInMainWorld('mjolnirHost', {
     ipcRenderer.on('open-file', (_e, file) => cb(file));
     for (const file of await ipcRenderer.invoke('host-ready')) cb(file);
   },
-  toggleDevTools: () => ipcRenderer.invoke('toggle-devtools'),
 });

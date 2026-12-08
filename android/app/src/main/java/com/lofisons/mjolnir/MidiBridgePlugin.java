@@ -49,7 +49,8 @@ public class MidiBridgePlugin extends Plugin {
     private MidiManager manager;
     private HandlerThread thread;
     private Handler handler;
-    private final Map<Integer, Opened> devices = new HashMap<>();
+    private final Map<Integer, Opened> devices = new HashMap<>();                    // guarded by itself
+    private final Map<Integer, List<CountDownLatch>> opening = new HashMap<>();      // guarded by devices
     private MidiManager.DeviceCallback callback;
 
     /** A device that is open, with the ports opened on it. */
@@ -94,15 +95,25 @@ public class MidiBridgePlugin extends Plugin {
         return manager.getDevices();
     }
 
-    /** Opens a device and all its ports (once); counts `done` down when finished, either way. */
+    /**
+     * Opens a device and all its ports, once: a device being opened is not opened again, and `done` (if any)
+     * is counted down when it is ready, either way. A device unplugged while it opens is closed right after.
+     */
     private void open(MidiDeviceInfo info, CountDownLatch done) {
+        final int id = info.getId();
         synchronized (devices) {
-            if (devices.containsKey(info.getId())) { if (done != null) done.countDown(); return; }
+            if (devices.containsKey(id)) { if (done != null) done.countDown(); return; }
+            List<CountDownLatch> waiting = opening.get(id);
+            if (waiting != null) { if (done != null) waiting.add(done); return; }
+            waiting = new ArrayList<>();
+            if (done != null) waiting.add(done);
+            opening.put(id, waiting);
         }
         manager.openDevice(info, device -> {
+            Opened o = null;
             try {
-                if (device == null) { Log.w(TAG, "could not open device " + info.getId()); return; }
-                Opened o = new Opened(info, device);
+                if (device == null) { Log.w(TAG, "could not open device " + id); return; }
+                o = new Opened(info, device);
                 for (MidiDeviceInfo.PortInfo p : info.getPorts()) {
                     if (p.getType() == MidiDeviceInfo.PortInfo.TYPE_INPUT) {
                         MidiInputPort in = device.openInputPort(p.getPortNumber());
@@ -110,22 +121,34 @@ public class MidiBridgePlugin extends Plugin {
                     } else {
                         MidiOutputPort out = device.openOutputPort(p.getPortNumber());
                         if (out == null) continue;
-                        out.connect(new Receiver(portId(info.getId(), p.getPortNumber(), "in")));
+                        out.connect(new Receiver(portId(id, p.getPortNumber(), "in")));
                         o.outputs.add(out);
                     }
                 }
-                synchronized (devices) { devices.put(info.getId(), o); }
-                if (done == null) notifyListeners("devices", new JSObject());
             } finally {
-                if (done != null) done.countDown();
+                List<CountDownLatch> waiting;
+                boolean kept;
+                synchronized (devices) {
+                    waiting = opening.remove(id);           // null: it was unplugged meanwhile
+                    kept = o != null && waiting != null;
+                    if (kept) devices.put(id, o);
+                }
+                if (o != null && !kept) closeAll(o);
+                if (kept) notifyListeners("devices", new JSObject());
+                if (waiting != null) for (CountDownLatch l : waiting) l.countDown();
             }
         }, handler);
     }
 
     private void close(int id) {
         Opened o;
-        synchronized (devices) { o = devices.remove(id); }
-        if (o == null) return;
+        List<CountDownLatch> waiting;
+        synchronized (devices) { o = devices.remove(id); waiting = opening.remove(id); }
+        if (waiting != null) for (CountDownLatch l : waiting) l.countDown();
+        if (o != null) closeAll(o);
+    }
+
+    private static void closeAll(Opened o) {
         for (MidiOutputPort p : o.outputs) closeQuietly(p);
         for (MidiInputPort p : o.inputs.values()) closeQuietly(p);
         closeQuietly(o.device);
@@ -202,7 +225,7 @@ public class MidiBridgePlugin extends Plugin {
         String id = call.getString("id", "");
         JSArray data = call.getArray("data", new JSArray());
         String[] parts = id.split(":");
-        if (parts.length != 3 || !"out".equals(parts[2])) { call.reject("not an output port: " + id); return; }
+        if (parts.length != 3 || !"out".equals(parts[2])) { call.reject("No es un puerto de salida: " + id); return; }
         MidiInputPort port;
         try {
             int dev = Integer.parseInt(parts[0]), num = Integer.parseInt(parts[1]);
@@ -212,14 +235,14 @@ public class MidiBridgePlugin extends Plugin {
         } catch (NumberFormatException e) {
             port = null;
         }
-        if (port == null) { call.reject("port closed: " + id); return; }
+        if (port == null) { call.reject("Puerto cerrado: " + id); return; }
         try {
             byte[] bytes = new byte[data.length()];
             for (int i = 0; i < bytes.length; i++) bytes[i] = (byte) data.getInt(i);
             for (int i = 0; i < bytes.length; i += MAX_SEND) port.send(bytes, i, Math.min(MAX_SEND, bytes.length - i));
             call.resolve();
         } catch (Exception e) {
-            call.reject("send failed: " + e.getMessage());
+            call.reject("No se pudo enviar: " + e.getMessage());
         }
     }
 

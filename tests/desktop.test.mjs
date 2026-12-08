@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
-const { resolveAppPath, isProjectPath, ALLOWED_PERMISSIONS } = createRequire(import.meta.url)('../desktop/paths.cjs');
+const { resolveAppPath, isProjectPath, isAppUrl, ALLOWED_PERMISSIONS } = createRequire(import.meta.url)('../desktop/paths.cjs');
 const ROOT = path.resolve('/opt/m-jolnir/resources/app');
 
 test('app:// serves the web app files', () => {
@@ -27,4 +27,11 @@ test('project files and permissions', () => {
   assert.ok(!isProjectPath('beat.mp3'));
   assert.ok(!isProjectPath(null));
   assert.deepEqual([...ALLOWED_PERMISSIONS].sort(), ['media', 'midi', 'midiSysex']);
+});
+
+test('only the app itself counts as the app', () => {
+  assert.equal(isAppUrl('app://m-jolnir/index.html'), true);
+  for (const u of ['app://m-jolnir.evil/index.html', 'app://other/', 'https://m-jolnir/', 'file:///index.html', '', 'nonsense']) {
+    assert.equal(isAppUrl(u), false, u);
+  }
 });

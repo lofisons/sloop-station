@@ -3,7 +3,7 @@
 // (T1, T2, T3, DRUMS, then any extra layer), rows its song sections A–D: a loop captured while section B
 // played lands in row B. A launch waits for the next bar; ● Grabar writes what you play into the arrangement.
 import { h, clear, toast, dialog } from './dom.js';
-import { cellOf, setCell, sourceBars, sceneHasClips, SECTION_NAMES } from '../model/project.js';
+import { cellOf, setCell, sourceBars, sceneHasClips, isTrackLane, SECTION_NAMES } from '../model/project.js';
 
 export class SessionView {
   constructor(root, app) {
@@ -30,7 +30,7 @@ export class SessionView {
     grid.append(this.posEl);
     for (const lane of lanes) {
       grid.append(h('div.sess-head', { style: { '--c': lane.color } },
-        h('span', {}, lane.name, lane.track != null ? h('small', {}, ` ${this.app.trackSound(lane.track)}`) : null),
+        h('span', {}, lane.name, isTrackLane(lane) ? h('small', {}, ` ${this.app.trackSound(lane.track)}`) : null),
         h('button.mini', { title: `Parar ${lane.name} en el próximo compás`, 'data-help': 'ui:sess-stop-lane', onclick: () => this.s.stopLane(lane.id) }, '■')));
     }
     for (let row = 0; row < scenes; row++) {
@@ -92,7 +92,7 @@ export class SessionView {
   }
 
   /** Puts a loop in the first empty cell: of the chosen lane, else across the sections row by row; when every
-   *  cell is taken, the chosen lane's (or the first) cell of section A is replaced. */
+   *  cell is taken, nothing is replaced: it says so. */
   place(srcId, laneId) {
     const p = this.p;
     const lane = laneId && p.lanes.find((l) => l.id === laneId);
@@ -102,7 +102,9 @@ export class SessionView {
       for (let r = 0; r < rows; r++) for (const l of p.lanes) if (!cellOf(p, l.id, r)) return [l.id, r];
       return null;
     };
-    const [id, row] = spot() || [(lane || p.lanes[0]).id, 0];
+    const free = spot();
+    if (!free) { toast(`No hay celdas libres${lane ? ` en ${lane.name}` : ''}: suelta el loop sobre la celda que quieras reemplazar`, { kind: 'warn' }); return; }
+    const [id, row] = free;
     setCell(p, id, row, srcId);
     this.app.commit();
   }

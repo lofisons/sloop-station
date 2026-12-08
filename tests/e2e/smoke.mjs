@@ -68,6 +68,10 @@ async function main() {
   await page.getByRole('button', { name: '⟲ Lo último' }).click();
   await page.waitForFunction(() => Object.keys(window.mjolnir.project.sources).length === 2, null, { timeout: 10000 });
   assert.equal(await page.locator('.clip').count(), 2);
+  // the whole mix does not go on a track: it gets its own layer
+  const mixLane = await page.evaluate(() => { const p = window.mjolnir.project; const c = p.clips.find((x) => x.laneId !== p.lanes[0].id); return c && p.lanes.find((l) => l.id === c.laneId); });
+  assert.equal(mixLane?.name, 'Mezcla');
+  assert.equal(mixLane?.track, null);
 
   // stop the device, look at the sound and steps tabs
   await page.locator('.transport-fm1 .play').click();

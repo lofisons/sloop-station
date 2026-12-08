@@ -29,13 +29,18 @@ class Port {
  * @returns a requestMIDIAccess(options) function
  */
 export function createAndroidMidi(bridge, { now = () => performance.now(), onError = (e) => console.error('MIDI:', e) } = {}) {
-  let access = null;
-  return async function requestMIDIAccess(options = {}) {
-    if (access) return access;
+  // one access for the page, handed out once it is filled; a call that failed lets the next one try again
+  let opening = null;
+  return function requestMIDIAccess(options = {}) {
+    opening ||= open(options).catch((e) => { opening = null; throw e; });
+    return opening;
+  };
+
+  async function open(options) {
     const ports = new Map();                 // every port ever seen, so a replugged FM-1 keeps its objects
     const framers = new Map();
     const inputs = new Map(), outputs = new Map();
-    access = { inputs, outputs, sysexEnabled: !!options.sysex, onstatechange: null };
+    const access = { inputs, outputs, sysexEnabled: !!options.sysex, onstatechange: null };
 
     const makeInput = (info) => {
       const port = new Port(info);
@@ -79,14 +84,14 @@ export function createAndroidMidi(bridge, { now = () => performance.now(), onErr
       if (notify) for (const port of changed) access.onstatechange?.({ port, target: access });
     };
 
+    await refresh(false);
     bridge.addListener(PLUGIN, 'midi', (e) => {
       const framer = framers.get(e.id);
       if (framer && ports.get(e.id)?.state === 'connected') framer.push(e.data || [], now() - (e.age || 0));
     });
     bridge.addListener(PLUGIN, 'devices', () => { refresh(true).catch(onError); });
-    await refresh(false);
     return access;
-  };
+  }
 }
 
 /** Puts Web MIDI on navigator when running in the Android app (Capacitor) and the browser has none. */

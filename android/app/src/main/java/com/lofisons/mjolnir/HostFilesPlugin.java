@@ -81,7 +81,8 @@ public class HostFilesPlugin extends Plugin {
                 file.put("name", displayName(from));
                 file.put("data", Base64.encodeToString(readAll(from), Base64.NO_WRAP));
                 synchronized (pending) {
-                    if (pageListening) notifyListeners("openFile", file);
+                    // retained until a listener takes it: after a reload the page's listeners are gone for a moment
+                    if (pageListening) notifyListeners("openFile", file, true);
                     else pending.add(file);
                 }
             } catch (Exception e) {
@@ -164,11 +165,12 @@ public class HostFilesPlugin extends Plugin {
     @PluginMethod
     public void saveAppend(PluginCall call) {
         Save s = save(call);
-        if (s == null) { call.reject("unknown save"); return; }
+        if (s == null) { call.reject("Guardado desconocido"); return; }
         try {
             s.out.write(Base64.decode(call.getString("data", ""), Base64.DEFAULT));
             call.resolve();
         } catch (Exception e) {
+            discard(call.getString("token", ""));             // a half-written file is no use
             call.reject("No se pudo escribir el archivo: " + e.getMessage());
         }
     }
@@ -177,7 +179,7 @@ public class HostFilesPlugin extends Plugin {
     public void saveFinish(PluginCall call) {
         Save s;
         synchronized (saves) { s = saves.remove(call.getString("token", "")); }
-        if (s == null) { call.reject("unknown save"); return; }
+        if (s == null) { call.reject("Guardado desconocido"); return; }
         try {
             s.out.close();
             call.resolve();
@@ -188,12 +190,15 @@ public class HostFilesPlugin extends Plugin {
 
     @PluginMethod
     public void saveAbort(PluginCall call) {
-        Save s;
-        synchronized (saves) { s = saves.remove(call.getString("token", "")); }
-        if (s != null) {
-            try { s.out.close(); } catch (IOException ignored) { }
-            try { DocumentsContract.deleteDocument(getContext().getContentResolver(), s.uri); } catch (Exception ignored) { }
-        }
+        discard(call.getString("token", ""));
         call.resolve();
+    }
+
+    private void discard(String token) {
+        Save s;
+        synchronized (saves) { s = saves.remove(token); }
+        if (s == null) return;
+        try { s.out.close(); } catch (IOException ignored) { }
+        try { DocumentsContract.deleteDocument(getContext().getContentResolver(), s.uri); } catch (Exception ignored) { }
     }
 }

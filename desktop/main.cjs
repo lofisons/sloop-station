@@ -7,7 +7,7 @@ const { app, BrowserWindow, protocol, net, session, shell, ipcMain, Menu } = req
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const { pathToFileURL } = require('node:url');
-const { resolveAppPath, isProjectPath, ALLOWED_PERMISSIONS } = require('./paths.cjs');
+const { resolveAppPath, isProjectPath, isAppUrl, ALLOWED_PERMISSIONS } = require('./paths.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const SCHEME = 'app';
@@ -18,7 +18,8 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 // one window: a second launch (double-clicking another .mr) goes to the running app
-if (!app.requestSingleInstanceLock()) app.quit();
+const primary = app.requestSingleInstanceLock();
+if (!primary) app.quit();
 
 let win = null;
 let pageReady = false;
@@ -55,7 +56,7 @@ function createWindow() {
     if (/^https?:/i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
-  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(ORIGIN)) { e.preventDefault(); if (/^https?:/i.test(url)) shell.openExternal(url); } });
+  win.webContents.on('will-navigate', (e, url) => { if (!isAppUrl(url)) { e.preventDefault(); if (/^https?:/i.test(url)) shell.openExternal(url); } });
   win.on('closed', () => { win = null; });
   win.loadURL(`${ORIGIN}/index.html`);
 }
@@ -66,7 +67,7 @@ app.on('second-instance', (_e, argv) => {
 });
 app.on('open-file', (e, file) => { e.preventDefault(); openProject(file); });   // macOS
 
-app.whenReady().then(() => {
+if (primary) app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   protocol.handle(SCHEME, (req) => {
     const file = resolveAppPath(ROOT, new URL(req.url).pathname);
@@ -74,14 +75,15 @@ app.whenReady().then(() => {
     return net.fetch(pathToFileURL(file).toString());
   });
   const ses = session.defaultSession;
+  // media: audio only. A request names its media types; a check names one (and "unknown" for a plain query)
+  const audioOnly = (details) => !(details?.mediaTypes || []).includes('video') && details?.mediaType !== 'video';
   const allowed = (wc, permission, details) => ALLOWED_PERMISSIONS.has(permission)
-    && (permission !== 'media' || !(details?.mediaTypes || []).includes('video'))
-    && (!wc || wc.getURL().startsWith(ORIGIN));
+    && (permission !== 'media' || audioOnly(details))
+    && !!wc && isAppUrl(wc.getURL());
   ses.setPermissionRequestHandler((wc, permission, cb, details) => cb(allowed(wc, permission, details)));
-  ses.setPermissionCheckHandler((wc, permission) => allowed(wc, permission));
+  ses.setPermissionCheckHandler((wc, permission, _origin, details) => allowed(wc, permission, details));
   // the page asks for the queued .mr files once it is listening
   ipcMain.handle('host-ready', () => { pageReady = true; return pending.splice(0); });
-  ipcMain.handle('toggle-devtools', () => win?.webContents.toggleDevTools());
   createWindow();
   filesIn(process.argv).forEach(openProject);
 });
