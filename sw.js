@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Offline: the app's files, cached on install; network first so an update shows up at the next start.
-const CACHE = 'm-jolnir-v4';
+const CACHE = 'm-jolnir-v5';
 // every file of src/ and vendor/ (tests/sw.test.mjs checks none is missing)
 const FILES = [
-  './', 'index.html', 'manifest.webmanifest', 'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png',
+  './', 'index.html', 'manifest.webmanifest', 'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png',
   'src/app.js', 'src/audio/capture-worklet.js', 'src/audio/capture.js', 'src/audio/mock-synth.js',
   'src/audio/mp3-worker.js', 'src/audio/player.js', 'src/audio/render.js', 'src/audio/ring.js',
   'src/audio/session.js', 'src/audio/wav.js', 'src/lofisounds/colors.css', 'src/lofisounds/core/geometry.js',

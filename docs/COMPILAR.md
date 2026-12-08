@@ -96,3 +96,17 @@ La versión se cambia en tres sitios:
 - `package.json` → `version`;
 - `android/app/build.gradle` → `versionName`;
 - `android/app/build.gradle` → `versionCode`, que sube en 1 con cada APK publicado.
+
+## Iconos
+
+Todos salen de un cuadro, `packaging/icon/source.png` (el martillo sobre blanco):
+
+```bash
+python3 tools/icons.py
+```
+
+Necesita Pillow (`pip install pillow`). Escribe el squircle de escritorio (`packaging/icon/icon-1024.png`,
+`packaging/icon.ico`, `assets/icon-*.png`, `assets/icon.svg`), el icono enmascarable de la app web y los de Android
+(círculo: adaptativo con el martillo dentro de la zona segura y aire de sobra, redondo, monocromo para los iconos
+temáticos, y la pantalla de inicio). Cómo deja el aire alrededor está explicado al principio del script.
+

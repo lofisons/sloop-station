@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.3.2
+
+- **Icono nuevo:** el martillo pintado. En escritorio (Linux, Windows, la app web) es un squircle blanco con el
+  martillo al 80 % y aire alrededor; en Android es un círculo (icono adaptativo con el martillo dentro de la zona
+  segura, icono redondo, monocromo para los iconos temáticos) y la pantalla de inicio lo muestra sobre blanco.
+- `tools/icons.py` genera todos los iconos a partir de `packaging/icon/source.png`.
+
 ## 0.3.1
 
 - **Instalador para Windows** (`…-windows-x64-setup.exe`): por usuario, sin administrador, en español; menú Inicio,
