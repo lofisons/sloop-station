@@ -190,9 +190,10 @@ export class DevicePanel {
   }
 
   async _select(i, tab) {
+    if (tab) this.tab = tab;
     try {
-      if (this.dev.sel !== i) await this.dev.selectTrack(i);
-      if (tab) { this.tab = tab; this.render(); }
+      if (this.dev.sel !== i) await this.dev.selectTrack(i);   // 'reload' redraws the current tab
+      else if (tab) this.render();
     } catch (e) { this._err(e); }
   }
 
