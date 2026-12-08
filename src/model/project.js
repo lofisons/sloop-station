@@ -13,6 +13,7 @@ export function createProject({ name = 'Beat nuevo', bpm = 90, lanes = 4 } = {})
   const p = {
     format: 'm-jolnir-project', version: 1, id: uid('prj'), name, bpm, createdAt: Date.now(), updatedAt: Date.now(),
     lanes: [], clips: [], sources: {}, loop: null, master: 1,
+    scenes: 4, session: {},   // the session grid: session[laneId][row] = srcId | null (a clip launcher)
   };
   for (let i = 0; i < lanes; i++) addLane(p);
   return p;
@@ -28,7 +29,24 @@ export function addLane(p, name) {
 export function removeLane(p, laneId) {
   p.lanes = p.lanes.filter((l) => l.id !== laneId);
   p.clips = p.clips.filter((c) => c.laneId !== laneId);
+  if (p.session) delete p.session[laneId];
 }
+
+// ---- the session grid (a clip launcher: lanes are columns, scenes are rows) ------------------------------
+export function cellOf(p, laneId, row) { return p.session?.[laneId]?.[row] || null; }
+
+export function setCell(p, laneId, row, srcId) {
+  p.session ||= {};
+  const col = (p.session[laneId] ||= []);
+  while (col.length <= row) col.push(null);
+  col[row] = srcId || null;
+  p.scenes = Math.max(p.scenes || 0, row + 1);
+}
+
+export function addScene(p) { p.scenes = (p.scenes || 0) + 1; return p.scenes - 1; }
+
+/** The rows that hold anything, and whether a row is empty. */
+export function sceneHasClips(p, row) { return p.lanes.some((l) => cellOf(p, l.id, row)); }
 
 /** A captured loop: its audio lives in the store under `id`. */
 export function addSource(p, { name, bars, bpm, duration, sampleRate, channels = 2, meta = {} }) {
@@ -41,6 +59,7 @@ export function addSource(p, { name, bars, bpm, duration, sampleRate, channels =
 export function removeSource(p, srcId) {
   delete p.sources[srcId];
   p.clips = p.clips.filter((c) => c.srcId !== srcId);
+  for (const col of Object.values(p.session || {})) col.forEach((x, i) => { if (x === srcId) col[i] = null; });
 }
 
 export function barDur(p) { return 240 / p.bpm; }
@@ -160,5 +179,12 @@ export function normalizeProject(x) {
     .filter((c) => p.sources[c.srcId] && laneIds.has(c.laneId))
     .map((c) => ({ ...c, start: Math.max(0, Number(c.start) || 0), length: Math.max(0.25, Number(c.length) || 1), offset: Number(c.offset) || 0, gain: Number(c.gain ?? 1) }));
   p.loop = x.loop && x.loop.end > x.loop.start ? { start: x.loop.start, end: x.loop.end } : null;
+  p.scenes = Math.max(1, Math.min(64, Number(x.scenes) || 4));
+  p.session = {};
+  for (const [laneId, col] of Object.entries(x.session || {})) {
+    if (!laneIds.has(laneId) || !Array.isArray(col)) continue;
+    p.session[laneId] = col.slice(0, 64).map((id) => (id && p.sources[id] ? id : null));
+    p.scenes = Math.max(p.scenes, p.session[laneId].length);
+  }
   return p;
 }

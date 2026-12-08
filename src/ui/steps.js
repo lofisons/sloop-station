@@ -77,20 +77,20 @@ export class StepEditor {
     const len = this.len;
     const lenBtn = (label, title, fn, dis) => h('button.btn.small', { type: 'button', title, disabled: dis || this._busy, onclick: fn }, label);
     const tools = h('div.steps-tools', {},
-      h('span.len-ctl', {},
+      h('span.len-ctl', { 'data-help': 'ui:steps-len' },
         lenBtn('−', 'Un paso menos', () => this.setLength(len - 1), len <= 1),
         h('b', { title: 'Largo del patrón (LEN)' }, `${len} pasos`),
         lenBtn('+', 'Un paso más', () => this.setLength(len + 1), len >= this.dev.info.nStep),
         lenBtn('×2', 'Duplicar: copia el patrón detrás de sí mismo', () => this.double(), len * 2 > this.dev.info.nStep)),
-      this.drum ? null : h('span.seg', { role: 'group', 'aria-label': 'Herramienta' },
+      this.drum ? null : h('span.seg', { role: 'group', 'aria-label': 'Herramienta', 'data-help': 'ui:steps-tool' },
         ...[['note', '✏ Notas'], ['tie', '⁀ Ligar']].map(([k, label]) => h(`button.btn.small${this.tool === k ? '.on' : ''}`, {
           type: 'button', 'aria-pressed': String(this.tool === k), onclick: () => { this.tool = k; this.render(); },
         }, label))),
-      this.drum ? null : h('span.seg', {},
+      this.drum ? null : h('span.seg', { 'data-help': 'ui:steps-oct' },
         h('button.btn.small', { type: 'button', title: 'Octava abajo', onclick: () => { this.octave--; this.render(); } }, '▼ 8va'),
         h('button.btn.small', { type: 'button', title: 'Octava arriba', onclick: () => { this.octave++; this.render(); } }, '▲ 8va')),
       h(`button.btn.small${this.audition ? '.on' : ''}`, {
-        type: 'button', 'aria-pressed': String(this.audition), title: 'Escuchar cada golpe o nota al ponerlo',
+        type: 'button', 'data-help': 'ui:steps-hear', 'aria-pressed': String(this.audition), title: 'Escuchar cada golpe o nota al ponerlo',
         onclick: () => { this.audition = !this.audition; this.render(); },
       }, this.audition ? '🔊 Escuchar' : '🔇 Escuchar'),
       h('button.btn.small.danger', { type: 'button', disabled: this._busy, onclick: () => this.clearAll() }, 'Borrar todo'));
@@ -99,7 +99,7 @@ export class StepEditor {
       : this.tool === 'tie'
         ? 'Toca un paso para alargar la nota anterior hasta ahí (ligadura); otra vez para quitarla'
         : 'Clic o arrastra para poner/quitar notas (hasta 4 por paso = acordes)');
-    this.grid = h('div.step-grid', { style: { '--c': color } });
+    this.grid = h('div.step-grid', { style: { '--c': color }, 'data-help': 'ui:steps-grid' });
     clear(this.root, tools, hint, h('div.step-scroll', {}, this.grid));
     this._bindPaint();
     if (this.drum) this._renderDrums(); else this._renderRoll();

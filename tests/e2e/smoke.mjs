@@ -23,7 +23,7 @@ async function main() {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(`http://127.0.0.1:${PORT}/?nosw`);
+  await page.goto(`http://127.0.0.1:${PORT}/?nosw&notour`);
   await page.evaluate(() => indexedDB.deleteDatabase('m-jolnir'));
   await page.reload();
   await page.getByRole('button', { name: 'Probar en modo demo' }).click();
@@ -111,6 +111,43 @@ async function main() {
   await cell.click();
   await page.waitForFunction(([i, n]) => window.mjolnir.mock.tracks[0].steps[i].notes.includes(n), [rest, note]);
   await page.screenshot({ path: `${OUT}/roll.png` });
+
+  // learning mode: pointing at a knob explains it
+  await page.getByRole('tab', { name: 'Sonido' }).click();
+  await page.locator('.knob[data-help="p:ATK"]').first().hover();
+  await page.waitForSelector('.help-tip:not([hidden])');
+  assert.match(await page.locator('.help-tip').innerText(), /Ataque/);
+  await page.screenshot({ path: `${OUT}/learn.png` });
+  await page.mouse.move(5, 5);
+
+  // the session: two loops in a row, launch the scene, record into the arrangement
+  await page.getByRole('tab', { name: 'Sesión' }).click();
+  await page.waitForSelector('.sess-grid');
+  const cards = page.locator('.loop-card');
+  for (let k = 0; k < 2; k++) {
+    await page.locator('.track-btn').first().click().catch(() => {});
+    await cards.nth(k).locator('button[title^="Añadir"]').click();
+  }
+  await page.waitForFunction(() => document.querySelectorAll('.sess-cell.full').length === 2);
+  const clipsBefore = await page.evaluate(() => window.mjolnir.project.clips.length);
+  await page.getByRole('button', { name: '● Grabar al arreglo' }).click();
+  await page.locator('.sess-scene').first().click();
+  await page.waitForSelector('.sess-cell.playing', { timeout: 5000 });
+  await page.screenshot({ path: `${OUT}/session.png` });
+  await sleep(240 / 122 * 1000 * 2 + 400);
+  await page.getByRole('button', { name: '■ Terminar grabación' }).click();
+  await page.waitForFunction((n) => window.mjolnir.project.clips.length >= n + 2, clipsBefore);
+  await page.getByRole('button', { name: '■ Parar todo' }).click();
+  assert.equal(await page.evaluate(() => window.mjolnir.session.running), false);
+  await page.getByRole('tab', { name: 'Arreglo' }).click();
+
+  // the tour runs from settings
+  await page.locator('.settings-btn').click();
+  await page.getByRole('button', { name: 'Ver el recorrido' }).click();
+  await page.waitForSelector('.tour-card');
+  await page.screenshot({ path: `${OUT}/tour.png` });
+  for (let k = 0; k < 12 && await page.locator('.tour-card').count(); k++) await page.locator('.tour-card .primary').click();
+  assert.equal(await page.locator('.tour-card').count(), 0);
 
   // the timeline plays
   await page.locator('.arr-toolbar .btn.big').click();

@@ -54,9 +54,11 @@ export function toast(msg, { kind = 'info', ms = 3200 } = {}) {
  */
 export function dialog(title, body, buttons = [{ label: 'Cerrar', value: true, primary: true }], { wide = false } = {}) {
   return new Promise((resolve) => {
+    // body may be a function of close(value), for dialogs whose own content answers them (a list to pick from)
+    const content = typeof body === 'function' ? body((v) => close(v)) : body;
     const dlg = h(`dialog.modal${wide ? '.wide' : ''}`, {},
       h('h2', {}, title),
-      h('div.modal-body', {}, body),
+      h('div.modal-body', {}, content),
       h('div.modal-actions', {}, buttons.map((b) => h(`button.btn${b.primary ? '.primary' : ''}${b.danger ? '.danger' : ''}`, {
         type: 'button', onclick: () => close(b.value),
       }, b.label))));

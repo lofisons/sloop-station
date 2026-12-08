@@ -3,10 +3,11 @@
 // the global pages, a keyboard. Every control moves the device and follows it (pushes, LIVE state).
 import { h, clear, toast, dialog, pressable } from './dom.js';
 import { Knob } from './knob.js';
-import { buildPages, P, G } from '../protocol/params.js';
+import { buildPages, P, G, TRACK_PARAMS, GLOBAL_PARAMS } from '../protocol/params.js';
 import { SCOPE, LAYER, DRUM_LANES } from '../protocol/sysex.js';
 import { DRUM_TRACK } from '../protocol/device.js';
 import { StepEditor } from './steps.js';
+import { knobHelpKey } from './help-texts.js';
 
 export const TRACK_COLORS = ['#ff7a45', '#36cfc9', '#b37feb', '#ffd666'];
 const TRACK_NAMES = ['T1', 'T2', 'T3', 'DRUMS'];
@@ -57,7 +58,7 @@ export class DevicePanel {
       return;
     }
     const tabs = [['mix', 'Mezcla'], ['sound', 'Sonido'], ['steps', 'Pasos'], ['global', 'Global']];
-    this.tabsEl = h('div.tabs', { role: 'tablist' }, tabs.map(([id, label]) => h(`button.tab${this.tab === id ? '.on' : ''}`, {
+    this.tabsEl = h('div.tabs', { role: 'tablist', 'data-help': 'ui:tabs' }, tabs.map(([id, label]) => h(`button.tab${this.tab === id ? '.on' : ''}`, {
       role: 'tab', 'aria-selected': String(this.tab === id), onclick: () => { this.tab = id; this.render(); },
     }, label)));
     this.body = h('div.device-body');
@@ -93,6 +94,8 @@ export class DevicePanel {
         p.then((clamped) => { if (clamped !== v) knob.set(clamped); this._afterLocal(scope, track, id); }).catch(() => {});
       },
     });
+    const table = scope === SCOPE.GLOBAL ? GLOBAL_PARAMS : TRACK_PARAMS;
+    knob.el.dataset.help = knobHelpKey(scope, table[id]?.key);
     this._regKnob(scope, track, id, knob);
     return knob;
   }
@@ -107,15 +110,15 @@ export class DevicePanel {
     const dev = this.dev;
     const live = dev.hasLive;
     const transport = h('div.transport-fm1', {},
-      h('button.btn.big.play', { title: 'PLAY / STOP del FM-1', disabled: !live, onclick: () => dev.play(2).catch(this._err) }, '▶'),
-      h('button.btn.big.rec', { title: 'REC (graba en el secuenciador del FM-1)', disabled: !live, onclick: () => dev.live(4).catch(this._err) }, '●'),
-      h('button.btn', { title: 'FILL mientras lo mantienes', disabled: !live,
+      h('button.btn.big.play', { 'data-help': 'ui:fm1-play', title: 'PLAY / STOP del FM-1', disabled: !live, onclick: () => dev.play(2).catch(this._err) }, '▶'),
+      h('button.btn.big.rec', { 'data-help': 'ui:fm1-rec', title: 'REC (graba en el secuenciador del FM-1)', disabled: !live, onclick: () => dev.live(4).catch(this._err) }, '●'),
+      h('button.btn', { 'data-help': 'ui:fm1-fill', title: 'FILL mientras lo mantienes', disabled: !live,
         onpointerdown: () => dev.layerKey(LAYER.GLO, 8, true).catch(this._err),
         onpointerup: () => dev.layerKey(LAYER.GLO, 8, false).catch(this._err),
         onpointerleave: (e) => { if (e.buttons) dev.layerKey(LAYER.GLO, 8, false).catch(() => {}); } }, 'FILL'),
-      h('button.btn', { title: 'Deshacer en el FM-1', disabled: !live, onclick: () => dev.live(5, 0).catch(this._err) }, '↶'),
-      h('button.btn', { title: 'Rehacer en el FM-1', disabled: !live, onclick: () => dev.live(5, 1).catch(this._err) }, '↷'),
-      h('button.btn', { title: 'TAP tempo', disabled: !live, onclick: () => dev.layerTap(LAYER.GLO, 15).catch(this._err) }, 'TAP'),
+      h('button.btn', { 'data-help': 'ui:fm1-undo', title: 'Deshacer en el FM-1', disabled: !live, onclick: () => dev.live(5, 0).catch(this._err) }, '↶'),
+      h('button.btn', { 'data-help': 'ui:fm1-undo', title: 'Rehacer en el FM-1', disabled: !live, onclick: () => dev.live(5, 1).catch(this._err) }, '↷'),
+      h('button.btn', { 'data-help': 'ui:fm1-tap', title: 'TAP tempo', disabled: !live, onclick: () => dev.layerTap(LAYER.GLO, 15).catch(this._err) }, 'TAP'),
       h('div.bpm-knob', {}, this._knob(SCOPE.GLOBAL, G.BPM, null, { size: 'sm' }).el));
     this.playBtn = transport.querySelector('.play');
     this.recBtn = transport.querySelector('.rec');
@@ -125,7 +128,7 @@ export class DevicePanel {
       pressable(b, { onClick: () => this._section(k, this.storeMode), onLong: () => this._section(k, true) });
       return b;
     });
-    const sections = h('div.sections', {},
+    const sections = h('div.sections', { 'data-help': 'ui:sections' },
       h('div.sections-head', {}, h('span', {}, 'Secciones (loops del FM-1)'),
         h('label.switch', {}, h('input', { type: 'checkbox', checked: this.storeMode, onchange: (e) => { this.storeMode = e.target.checked; } }), ' Guardar')),
       h('div.section-row', {}, this.sectionBtns),
@@ -163,15 +166,15 @@ export class DevicePanel {
     const drum = dev.isDrum(i);
     const name = h('div.strip-name');
     const meter = h('div.meter', {}, h('div.meter-fill'));
-    const fader = h('input.fader', {
+    const fader = h('input.fader', { 'data-help': 'ui:strip',
       type: 'range', min: 0, max: 127, step: 1, 'aria-label': `Nivel ${TRACK_NAMES[i]}`, orient: 'vertical',
       oninput: (e) => dev.setMix(i, { level: Number(e.target.value) }).catch(() => {}),
       ondblclick: () => dev.setMix(i, { level: drum ? 100 : 104 }).catch(() => {}),
     });
     const pan = this._knob(SCOPE.TRACK, P.PAN, i, { size: 'xs' });
-    const mute = h('button.mini.mute', { title: 'Mute', onclick: () => this._mute(i) }, 'M');
-    const solo = h('button.mini.solo', { title: 'Solo', disabled: !dev.hasLive, onclick: () => dev.layerTap(LAYER.GLO, 4 + i).catch(this._err) }, 'S');
-    const select = h('button.mini.sel', { title: 'Editar esta pista (la selecciona en el FM-1)', onclick: () => this._select(i, 'sound') }, '✎');
+    const mute = h('button.mini.mute', { 'data-help': 'ui:mute', title: 'Mute', onclick: () => this._mute(i) }, 'M');
+    const solo = h('button.mini.solo', { 'data-help': 'ui:solo', title: 'Solo', disabled: !dev.hasLive, onclick: () => dev.layerTap(LAYER.GLO, 4 + i).catch(this._err) }, 'S');
+    const select = h('button.mini.sel', { 'data-help': 'ui:edit', title: 'Editar esta pista (la selecciona en el FM-1)', onclick: () => this._select(i, 'sound') }, '✎');
     const steps = h('div.step-dots');
     const el = h('div.strip', { style: { '--c': color } },
       h('div.strip-head', {}, h('span.strip-tag', {}, TRACK_NAMES[i]), name),
@@ -246,7 +249,7 @@ export class DevicePanel {
   // ---- sound pages -------------------------------------------------------------------------------------
   _trackPicker(tab) {
     const dev = this.dev;
-    return h('div.track-picker', {}, dev.tracks.map((t, i) => h(`button.track-btn${dev.sel === i ? '.on' : ''}`, {
+    return h('div.track-picker', { 'data-help': 'ui:track-pick' }, dev.tracks.map((t, i) => h(`button.track-btn${dev.sel === i ? '.on' : ''}`, {
       style: { '--c': TRACK_COLORS[i] }, onclick: () => this._select(i, tab),
     }, h('b', {}, TRACK_NAMES[i]), h('span', {}, dev.engineName(i)))));
   }
@@ -256,14 +259,14 @@ export class DevicePanel {
     const sel = dev.sel;
     const drum = dev.isDrum(sel);
     const pages = buildPages(dev.info, { drum }).filter((p) => !p.global);
-    const engineRow = drum ? null : h('div.engine-row', {},
+    const engineRow = drum ? null : h('div.engine-row', { 'data-help': 'ui:engine' },
       h('label', {}, 'Motor ',
         h('select', {
           onchange: (e) => dev.setGlobal(G.ENGSEL, Number(e.target.value)).catch(this._err),   // the device answers with RELOAD
         }, dev.info.engines.map((n, k) => h('option', { value: k, selected: dev.tracks[sel].engine === k }, n)))),
       h('span.hint', {}, 'Cambiar el motor carga sus valores por defecto.'));
     const grid = h('div.pages', {}, pages.map((pg) => h('section.page', {},
-      h('h4', {}, pg.title),
+      h('h4', { 'data-help': `page:${pg.title}` }, pg.title),
       h('div.page-knobs', {}, pg.ids.map((id) => this._knob(SCOPE.TRACK, id, sel).el)))));
     clear(this.body, this._trackPicker('sound'), engineRow, grid, this._keyboard());
   }
@@ -271,7 +274,7 @@ export class DevicePanel {
   _renderGlobal() {
     const pages = buildPages(this.dev.info).filter((p) => p.global);
     clear(this.body, h('div.pages', {}, pages.map((pg) => h('section.page', {},
-      h('h4', {}, pg.title),
+      h('h4', { 'data-help': `page:${pg.title}` }, pg.title),
       h('div.page-knobs', {}, pg.ids.map((id) => this._knob(SCOPE.GLOBAL, id, null).el))))),
     h('p.hint', {}, 'MIDI 3 › CLOCK = OUT hace que el FM-1 mande su reloj MIDI: m-jolnir lo usa para cortar los loops justo en el compás.'));
   }
@@ -301,7 +304,7 @@ export class DevicePanel {
     };
     if (dev.isDrum(sel)) {
       const pads = DRUM_LANES.map((ln) => { const b = h('button.pad', {}, ln.name); bindKey(b, ln.gm); return b; });
-      return h('div.keyboard-wrap', {}, h('div.kb-head', {}, h('span', {}, `Pads · canal ${ch || 'OFF'}`)), h('div.pads', {}, pads));
+      return h('div.keyboard-wrap', { 'data-help': 'ui:keyboard' }, h('div.kb-head', {}, h('span', {}, `Pads · canal ${ch || 'OFF'}`)), h('div.pads', {}, pads));
     }
     const base = 12 * (this.octave + 1);
     const keys = [];
@@ -312,7 +315,7 @@ export class DevicePanel {
       bindKey(k, note);
       keys.push(k);
     }
-    return h('div.keyboard-wrap', {},
+    return h('div.keyboard-wrap', { 'data-help': 'ui:keyboard' },
       h('div.kb-head', {},
         h('button.mini', { onclick: () => { this.octave = Math.max(0, this.octave - 1); this.render(); } }, 'OCT−'),
         h('span', {}, `C${this.octave} · canal ${ch || 'OFF'}`),

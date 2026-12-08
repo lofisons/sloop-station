@@ -2,9 +2,10 @@
 // The arrangement: the captured loops (library) and the lanes they are put on. Clips move by dragging, grow to
 // the right (they repeat their loop), go to other lanes; the ruler seeks and sets the loop region.
 import { h, clear, toast, dialog, fmtTime } from './dom.js';
+import { SessionView } from './session.js';
 import {
   addClip, moveClip, resizeClip, duplicateClip, splitClip, deleteClip, projectEnd, barDur, addLane, removeLane,
-  removeSource, sourceBars, snap,
+  removeSource, sourceBars, snap, setCell,
 } from '../model/project.js';
 
 const HEAD_W = 132;
@@ -18,6 +19,7 @@ export class Timeline {
     this.selected = null;       // clip id
     this.selectedLane = null;
     this.peaks = new Map();     // srcId → {min: Float32Array, max: Float32Array, per: seconds per bucket}
+    this.view = 'arr';          // 'arr' (the timeline) | 'session' (the clip launcher)
     this._build();
     this._bindKeys();
     this.app.player.on('play', () => this._animate());
@@ -36,18 +38,25 @@ export class Timeline {
     this.loopBtn = h('button.btn', { title: 'Repetir la región marcada en la regla (arrástrala sobre la regla)', onclick: () => this._toggleLoop() }, '⟲ Loop');
     this.snapSel = h('select', { title: 'Ajuste a la rejilla', onchange: (e) => { this.grid = Number(e.target.value); } },
       [[1, 'Compás'], [0.5, '1/2'], [0.25, 'Tiempo'], [0, 'Libre']].map(([v, l]) => h('option', { value: v, selected: v === this.grid }, l)));
+    this.viewBtns = [['arr', 'Arreglo', 'ui:view-arr'], ['session', 'Sesión', 'ui:view-session']].map(([v, label, help]) => h('button.btn', {
+      role: 'tab', 'data-help': help, dataset: { v }, onclick: () => this.setView(v),
+    }, label));
+    this.playBtn.dataset.help = 'ui:tl-play';
+    this.loopBtn.dataset.help = 'ui:tl-loop';
     const toolbar = h('div.arr-toolbar', {},
-      this.playBtn,
-      h('button.btn', { title: 'Al inicio', onclick: () => player.seek(0) }, '⏮'),
-      h('div.time-box', {}, this.barEl, this.timeEl),
-      this.loopBtn,
-      h('label.inline', {}, 'Rejilla ', this.snapSel),
-      h('div.zoom', {},
-        h('button.mini', { title: 'Alejar', onclick: () => this.zoom(1 / 1.4) }, '−'),
-        h('button.mini', { title: 'Acercar', onclick: () => this.zoom(1.4) }, '+')),
+      h('div.seg.view-switch', { role: 'tablist', 'aria-label': 'Vista' }, this.viewBtns),
+      h('div.arr-only', {},
+        this.playBtn,
+        h('button.btn', { title: 'Al inicio', onclick: () => player.seek(0) }, '⏮'),
+        h('div.time-box', {}, this.barEl, this.timeEl),
+        this.loopBtn,
+        h('label.inline', { 'data-help': 'ui:tl-grid' }, 'Rejilla ', this.snapSel),
+        h('div.zoom', {},
+          h('button.mini', { title: 'Alejar', onclick: () => this.zoom(1 / 1.4) }, '−'),
+          h('button.mini', { title: 'Acercar', onclick: () => this.zoom(1.4) }, '+'))),
       h('div.spacer'),
-      h('button.btn', { onclick: () => { addLane(this.p); this.app.commit(); } }, '+ Pista'),
-      h('button.btn.primary', { onclick: () => this.app.exportDialog() }, 'Exportar MP3'));
+      h('button.btn', { 'data-help': 'ui:tl-lane', onclick: () => { addLane(this.p); this.app.commit(); } }, '+ Pista'),
+      h('button.btn.primary', { 'data-help': 'ui:export', onclick: () => this.app.exportDialog() }, 'Exportar MP3'));
     this.libEl = h('div.library');
     this.scroll = h('div.tl-scroll');
     this.inner = h('div.tl-inner');
@@ -58,8 +67,16 @@ export class Timeline {
     this.inner.append(this.ruler, this.lanesEl, this.playhead);
     this.scroll.append(this.inner);
     this.clipBar = h('div.clip-bar', { hidden: true });
-    clear(this.root, toolbar, this.libEl, this.scroll, this.clipBar);
+    this.sessEl = h('div.session', { hidden: true });
+    this.sessionView = new SessionView(this.sessEl, this.app);
+    this.libEl.dataset.help = 'ui:library';
+    clear(this.root, toolbar, this.libEl, this.scroll, this.sessEl, this.clipBar);
     this._bindRuler();
+  }
+
+  setView(v) {
+    this.view = v;
+    this.render();
   }
 
   zoom(k) {
@@ -96,6 +113,12 @@ export class Timeline {
     this._renderRuler(bars);
     this._renderLanes();
     this._renderLibrary();
+    const sess = this.view === 'session';
+    this.root.classList.toggle('mode-session', sess);
+    this.viewBtns.forEach((b) => { const on = b.dataset.v === this.view; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+    this.scroll.hidden = sess;
+    this.sessEl.hidden = !sess;
+    if (sess) { this.sessionView.render(); this.clipBar.hidden = true; return; }
     this._renderClipBar();
     this.loopBtn.classList.toggle('on', !!p.loop);
     this._paintPlayhead();
@@ -308,7 +331,7 @@ export class Timeline {
       if (document.querySelector('dialog[open]')) return;
       if (!this.root.offsetParent) return;
       const mod = e.ctrlKey || e.metaKey;
-      if (e.code === 'Space' && !e.target.closest?.('.device')) { e.preventDefault(); this.togglePlay(); }
+      if (e.code === 'Space' && !e.target.closest?.('.device')) { e.preventDefault(); if (this.view === 'session') this.app.session.stopAll(); else this.togglePlay(); }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && this.selected) { e.preventDefault(); this._op('del'); }
       else if (mod && e.key.toLowerCase() === 'd' && this.selected) { e.preventDefault(); this._op('dup'); }
       else if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) this.app.redo(); else this.app.undo(); }
@@ -381,7 +404,7 @@ export class Timeline {
     const cards = srcs.map((src) => this._card(src));
     clear(this.libEl,
       h('div.lib-head', {}, h('b', {}, `Loops (${srcs.length})`),
-        h('span.hint', {}, srcs.length ? 'Arrastra un loop a una pista, o tócalo y pulsa +' : 'Captura loops del FM-1 con los botones de captura de arriba, o importa un audio.'),
+        h('span.hint', {}, srcs.length ? (this.view === 'session' ? 'Arrastra un loop a una casilla, o pulsa + para ponerlo en la primera libre' : 'Arrastra un loop a una pista, o tócalo y pulsa +') : 'Captura loops del FM-1 con los botones de captura de arriba, o importa un audio.'),
         h('label.btn.small', {}, 'Importar audio', h('input', { type: 'file', accept: 'audio/*', hidden: true, onchange: (e) => { const f = e.target.files[0]; if (f) this.app.importAudio(f); e.target.value = ''; } }))),
       h('div.lib-cards', {}, cards));
   }
@@ -396,7 +419,7 @@ export class Timeline {
       h('div.loop-meta', {}, `${+sourceBars(p, src).toFixed(2)} c · ${src.bpm} BPM${src.meta?.section ? ` · sec ${src.meta.section}` : ''}`),
       h('div.loop-btns', {},
         h('button.mini', { title: 'Escuchar', onclick: (e) => { e.stopPropagation(); this.app.player.preview(src.id); } }, '▶'),
-        h('button.mini', { title: 'Añadir a la pista elegida, en el cabezal', onclick: (e) => { e.stopPropagation(); this.addToLane(src.id); } }, '+'),
+        h('button.mini', { title: 'Añadir (al arreglo en el cabezal, o a la sesión)', onclick: (e) => { e.stopPropagation(); if (this.view === 'session') this.sessionView.place(src.id); else this.addToLane(src.id); } }, '+'),
         h('button.mini', { title: 'Renombrar', onclick: (e) => { e.stopPropagation(); this._renameSource(src); } }, '✎'),
         h('button.mini', { title: 'Borrar de la biblioteca', onclick: (e) => { e.stopPropagation(); this._deleteSource(src, used); } }, '🗑')));
     requestAnimationFrame(() => {
@@ -431,7 +454,10 @@ export class Timeline {
       drag = null;
       if (!d.ghost) return;
       d.ghost.remove();
-      const body = document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.classList?.contains('lane-body'));
+      const under = document.elementsFromPoint(e.clientX, e.clientY);
+      const cell = under.find((x) => x.classList?.contains('sess-cell'));
+      if (cell) { setCell(this.p, cell.dataset.lane, Number(cell.dataset.row), src.id); this.app.commit(); return; }
+      const body = under.find((x) => x.classList?.contains('lane-body'));
       if (!body) return;
       const bar = (e.clientX - body.getBoundingClientRect().left) / this.pxPerBar;
       const clip = addClip(this.p, { laneId: body.dataset.lane, srcId: src.id, start: snap(Math.max(0, bar), this.grid || 0.25) });

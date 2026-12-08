@@ -19,6 +19,12 @@
   acaban de sonar: captura retroactiva) o *● Toma libre*. "Auto" mide el largo del patrón.
 - **Timeline para armar el beat.** Arrastra los loops a las pistas, estíralos (se repiten), muévelos,
   divídelos, duplícalos, silencia/solo por pista, región de loop, deshacer/rehacer.
+- **Sesión (lanzador de loops).** Una cuadrícula como la vista Session de un DAW: cada columna es una pista,
+  cada fila una escena. Toca un loop y entra en el próximo compás; lanza una fila entera; *● Grabar al arreglo*
+  convierte lo que vas lanzando en clips del timeline. Para probar combinaciones antes de arreglar.
+- **Modo aprendizaje.** Pasa el cursor (o toca) cualquier control y te explica qué hace en palabras sencillas
+  (qué es una envolvente, un LFO, un arpegiador, el swing…) con un tip práctico; además un recorrido guiado de
+  1 minuto. Se enciende y apaga en ⚙ Ajustes.
 - **Exportar a MP3** (o WAV) en un toque. En Android se abre el menú de compartir.
 - **Modo demo** con un FM-1 simulado, para probar todo sin el aparato.
 - Funciona sin conexión (PWA) y guarda tus proyectos en el dispositivo; `.mr` para pasarlos del teléfono a la

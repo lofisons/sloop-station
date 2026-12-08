@@ -89,3 +89,21 @@ test('normalize repairs and rejects', () => {
   removeLane(back, back.lanes[0].id);
   assert.equal(back.lanes.length, 3);
 });
+
+test('session cells follow sources and lanes; takes become clips', async () => {
+  const { setCell, cellOf } = await import('../src/model/project.js');
+  const { writeTakes } = await import('../src/audio/session.js');
+  const { p, src } = setup();
+  setCell(p, p.lanes[1].id, 5, src.id);
+  assert.equal(p.scenes, 6);
+  assert.equal(cellOf(p, p.lanes[1].id, 5), src.id);
+  const back = normalizeProject(JSON.parse(JSON.stringify(p)));
+  assert.equal(cellOf(back, p.lanes[1].id, 5), src.id);
+  // played 2.9 bars from bar 1, joined the loop 0.5 s in (a 1-bar loop at 120 BPM = 2 s)
+  const n = writeTakes(p, [{ laneId: p.lanes[0].id, srcId: src.id, startBar: 1, endBar: 3.9, offset: 0.5 }], 4);
+  assert.equal(n, 1);
+  const c = p.clips.at(-1);
+  assert.deepEqual([c.start, c.length, c.offset], [5, 3, 0.25]);
+  removeSource(p, src.id);
+  assert.equal(cellOf(p, p.lanes[1].id, 5), null);
+});

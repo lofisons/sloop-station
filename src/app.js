@@ -11,6 +11,8 @@ import { MockSynth } from './audio/mock-synth.js';
 import { Player } from './audio/player.js';
 import { renderProject, wavBlob, mp3Blob, saveBlob } from './audio/render.js';
 import { inArtifact } from './util/host.js';
+import { Session } from './audio/session.js';
+import { Learn } from './ui/learn.js';
 import { encodeWav } from './audio/wav.js';
 import { store } from './store/db.js';
 import { createProject, addSource, normalizeProject, projectEnd, barDur } from './model/project.js';
@@ -28,19 +30,23 @@ class App {
     this.buffers = new Map();
     this.project = createProject();
     this.player = new Player(this.ctx, () => this.project, this.buffers);
+    this.session = new Session(this.ctx, this.player, () => this.project);
+    this.player.on('play', () => this.session.stopAll());   // one or the other: the arrangement or the session
     this.dev = null;
     this.mock = null;
     this.synth = null;
     this.undoStack = [];
     this.redoStack = [];
     this.pendingDeletes = new Set();
-    this.settings = { latencyMs: 0, autoAdd: true, bars: 'auto', mp3kbps: 192, monitor: false, inputId: null };
+    this.settings = { latencyMs: 0, autoAdd: true, bars: 'auto', mp3kbps: 192, monitor: false, inputId: null, learn: true, tourSeen: false };
     this.capturing = null;
   }
 
   async init() {
     this.settings = { ...this.settings, ...(await store.get('settings', {}).catch(() => ({}))) };
     this.capture.latency = this.settings.latencyMs / 1000;
+    this.learn = new Learn();
+    this.learn.set(this.settings.learn);
     this._buildShell();
     this.panel = new DevicePanel(document.getElementById('device'), this);
     this.timeline = new Timeline(document.getElementById('arrange'), this);
@@ -53,6 +59,7 @@ class App {
       this.startDemo();
       toast('Dentro de Claude solo funciona el modo demo. Para conectar tu FM-1 abre m-jolnir en Chrome (Linux o Android).', { kind: 'warn', ms: 9000 });
       this._meterLoop();
+      this._offerTour();
       return;
     }
     if (!midiSupported()) {
@@ -60,19 +67,26 @@ class App {
     }
     this._meterLoop();
     if (new URLSearchParams(location.search).has('demo')) this.startDemo();
+    this._offerTour();
+  }
+
+  /** First visit with the learning mode on: offer the tour once (not over a ?demo link, which tests use). */
+  _offerTour() {
+    if (!this.settings.learn || this.settings.tourSeen || /[?&](demo|notour)\b/.test(location.search)) return;
+    setTimeout(() => this.learn.offer(() => { this.settings.tourSeen = true; this._saveSettings(); }), 1200);
   }
 
   // ---- shell -------------------------------------------------------------------------------------------
   _buildShell() {
-    this.statusEl = h('button.status', { onclick: () => (this.dev ? this.disconnectDialog() : this.connect()) }, h('i.dot'), h('span', {}, 'Sin conectar'));
+    this.statusEl = h('button.status', { 'data-help': 'ui:status', onclick: () => (this.dev ? this.disconnectDialog() : this.connect()) }, h('i.dot'), h('span', {}, 'Sin conectar'));
     this.projName = h('button.proj-name', { title: 'Proyectos', onclick: () => this.projectsDialog() }, this.project.name);
-    this.barsSel = h('select', { title: 'Compases a capturar', onchange: (e) => { this.settings.bars = e.target.value; this._saveSettings(); } },
+    this.barsSel = h('select', { 'data-help': 'ui:bars', title: 'Compases a capturar', onchange: (e) => { this.settings.bars = e.target.value; this._saveSettings(); } },
       [['auto', 'Auto'], ['1', '1'], ['2', '2'], ['4', '4'], ['8', '8'], ['16', '16']].map(([v, l]) => h('option', { value: v, selected: String(this.settings.bars) === v }, l)));
-    this.capNextBtn = h('button.btn.capture', { title: 'Graba los próximos compases del FM-1, empezando en el siguiente compás', onclick: () => this.captureLoop('next') }, '⚡ Capturar');
-    this.capLastBtn = h('button.btn', { title: 'Guarda los compases que acaban de sonar (captura retroactiva)', onclick: () => this.captureLoop('last') }, '⟲ Lo último');
-    this.freeBtn = h('button.btn', { title: 'Graba libremente (una toma larga) hasta que lo vuelvas a pulsar', onclick: () => this.toggleFree() }, '● Toma libre');
-    this.inMeter = h('div.in-meter', { title: 'Nivel de entrada (audio USB del FM-1)' }, h('div'));
-    this.syncEl = h('span.sync', { title: 'Cómo sabe m-jolnir dónde empieza cada compás' }, 'sin sincronía');
+    this.capNextBtn = h('button.btn.capture', { 'data-help': 'ui:capture', title: 'Graba los próximos compases del FM-1, empezando en el siguiente compás', onclick: () => this.captureLoop('next') }, '⚡ Capturar');
+    this.capLastBtn = h('button.btn', { 'data-help': 'ui:capture-last', title: 'Guarda los compases que acaban de sonar (captura retroactiva)', onclick: () => this.captureLoop('last') }, '⟲ Lo último');
+    this.freeBtn = h('button.btn', { 'data-help': 'ui:capture-free', title: 'Graba libremente (una toma larga) hasta que lo vuelvas a pulsar', onclick: () => this.toggleFree() }, '● Toma libre');
+    this.inMeter = h('div.in-meter', { 'data-help': 'ui:meter', title: 'Nivel de entrada (audio USB del FM-1)' }, h('div'));
+    this.syncEl = h('span.sync', { 'data-help': 'ui:sync', title: 'Cómo sabe m-jolnir dónde empieza cada compás' }, 'sin sincronía');
     this.capStatus = h('span.cap-status');
     const header = h('header.top', {},
       h('div.brand', {}, h('img', { src: 'assets/icon.svg', alt: '', width: 28, height: 28 }), h('span', {}, 'm-jolnir')),
@@ -82,7 +96,7 @@ class App {
         h('label.inline', {}, 'Compases ', this.barsSel),
         this.capNextBtn, this.capLastBtn, this.freeBtn, this.inMeter, this.syncEl, this.capStatus),
       h('div.spacer'),
-      h('button.btn.icon', { title: 'Ajustes', onclick: () => this.settingsDialog() }, '⚙'));
+      h('button.btn.icon.settings-btn', { title: 'Ajustes', 'data-help': 'ui:settings', onclick: () => this.settingsDialog() }, '⚙'));
     const nav = h('nav.mobile-nav', {},
       h('button.on', { dataset: { view: 'device' } }, 'FM-1'),
       h('button', { dataset: { view: 'arrange' } }, 'Timeline'));
@@ -465,6 +479,7 @@ class App {
     if (!raw) throw new Error('no existe');
     await this._gcAudio();
     this.player.stop(true);
+    this.session.stopAll();
     const p = normalizeProject(raw);
     for (const srcId of Object.keys(p.sources)) {
       if (this.buffers.has(srcId)) continue;
@@ -485,6 +500,7 @@ class App {
   async newProject() {
     await this._gcAudio();
     this.player.stop(true);
+    this.session.stopAll();
     this.project = createProject({ bpm: this.dev?.g[G.BPM] || 90 });
     this.undoStack = [];
     this.redoStack = [];
@@ -604,7 +620,11 @@ class App {
     const mon = h('input', { type: 'checkbox', checked: s.monitor });
     const dev = this.dev;
     const clockOut = dev && dev.g[G.CLKOUT] !== undefined ? h('input', { type: 'checkbox', checked: !!dev.g[G.CLKOUT] }) : null;
+    const learn = h('input', { type: 'checkbox', checked: s.learn });
     const body = h('div.form-grid', {},
+      h('label', {}, 'Modo aprendizaje'), learn,
+      h('p.hint.span2', {}, 'Explica cada control al pasar el cursor (o al tocarlo en el teléfono): qué es un LFO, una envolvente, un arpegiador… ',
+        h('button.btn.small', { type: 'button', onclick: () => { document.querySelector('dialog.modal[open]')?.dispatchEvent(new Event('cancel')); this.learn.tour(); } }, 'Ver el recorrido')),
       h('label', {}, 'Añadir cada captura al timeline'), auto,
       h('label', {}, 'Escuchar la entrada (monitor)'), mon,
       h('label', {}, 'Compensación de latencia (ms)'), lat,
@@ -617,6 +637,8 @@ class App {
     s.latencyMs = Number(lat.value) || 0;
     s.autoAdd = auto.checked;
     s.monitor = mon.checked;
+    s.learn = learn.checked;
+    this.learn.set(s.learn);
     this.capture.latency = this.mock ? 0 : s.latencyMs / 1000;
     this.capture.setMonitor(s.monitor && !this.mock);
     this._saveSettings();
