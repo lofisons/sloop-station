@@ -2,8 +2,9 @@
 // The session view: a grid of loops to launch and combine before arranging. Columns are the FM-1's tracks
 // (T1, T2, T3, DRUMS, then any extra layer), rows its song sections A–D: a loop captured while section B
 // played lands in row B. A launch waits for the next bar; ● Grabar writes what you play into the arrangement.
-import { h, clear, toast, dialog } from './dom.js';
+import { h, clear, toast, dialog, icon, setKey } from './dom.js';
 import { cellOf, setCell, sourceBars, sceneHasClips, isTrackLane, SECTION_NAMES } from '../model/project.js';
+import { bandStyle } from '../model/bands.js';
 
 export class SessionView {
   constructor(root, app) {
@@ -29,9 +30,9 @@ export class SessionView {
     const grid = h('div.sess-grid', { style: { gridTemplateColumns: `56px repeat(${lanes.length}, minmax(110px, 1fr))` } });
     grid.append(this.posEl);
     for (const lane of lanes) {
-      grid.append(h('div.sess-head', { style: { '--c': lane.color } },
+      grid.append(h('div.sess-head', { style: bandStyle(lane.hue) },
         h('span', {}, lane.name, isTrackLane(lane) ? h('small', {}, ` ${this.app.trackSound(lane.track)}`) : null),
-        h('button.mini', { title: `Parar ${lane.name} en el próximo compás`, 'data-help': 'ui:sess-stop-lane', onclick: () => this.s.stopLane(lane.id) }, '■')));
+        h('button.mini', { title: `Parar ${lane.name} en el próximo compás`, 'data-help': 'ui:sess-stop-lane', 'aria-label': `Parar ${lane.name}`, onclick: () => this.s.stopLane(lane.id) }, icon('stop', 12))));
     }
     for (let row = 0; row < scenes; row++) {
       grid.append(h(`button.sess-scene${sceneHasClips(p, row) ? '' : '.empty'}`, {
@@ -39,9 +40,9 @@ export class SessionView {
       }, `▶ ${SECTION_NAMES[row]}`));
       for (const lane of lanes) grid.append(this._cell(lane, row));
     }
-    this.recBtn = h('button.btn', { 'data-help': 'ui:sess-rec', onclick: () => this._toggleRec() }, '● Grabar al arreglo');
+    this.recBtn = h('button.btn', { 'data-help': 'ui:sess-rec', onclick: () => this._toggleRec() }, icon('record'), 'Grabar al arreglo');
     const foot = h('div.sess-foot', {},
-      h('button.btn', { 'data-help': 'ui:sess-stop-all', onclick: () => this.s.stopAll() }, '■ Parar todo'),
+      h('button.btn', { 'data-help': 'ui:sess-stop-all', onclick: () => this.s.stopAll() }, icon('stop'), 'Parar todo'),
       this.recBtn,
       h('span.hint', {}, Object.keys(p.sources).length
         ? 'Arrastra loops de arriba a las casillas. Toca una para lanzarla: entra en el próximo compás y se repite.'
@@ -65,7 +66,7 @@ export class SessionView {
     } else {
       const bar = h('div.sess-prog');
       el = h('div.sess-cell.full', {
-        dataset: { lane: lane.id, row }, role: 'button', tabindex: 0, style: { '--c': lane.color }, 'data-help': 'ui:sess-cell',
+        dataset: { lane: lane.id, row }, role: 'button', tabindex: 0, style: bandStyle(lane.hue), 'data-help': 'ui:sess-cell',
         'aria-label': `${src.name} en ${lane.name}, sección ${SECTION_NAMES[row]}`,
         onclick: (e) => { if (!e.target.closest('.sess-x')) this.s.launch(lane.id, row); },
         onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.s.launch(lane.id, row); } },
@@ -73,7 +74,7 @@ export class SessionView {
       h('span.sess-icon', {}, '▶'),
       h('span.sess-name', {}, src.name),
       h('span.sess-meta', {}, `${+sourceBars(p, src).toFixed(2)} c`),
-      h('button.sess-x', { title: 'Quitar de la casilla', 'aria-label': 'Quitar', onclick: () => { this.s.stopLane(lane.id); setCell(p, lane.id, row, null); this.app.commit(); } }, '×'),
+      h('button.sess-x', { title: 'Quitar de la casilla', 'aria-label': 'Quitar', onclick: () => { this.s.stopLane(lane.id); setCell(p, lane.id, row, null); this.app.commit(); } }, icon('close', 12)),
       bar);
       el._bar = bar;
     }
@@ -123,7 +124,7 @@ export class SessionView {
   _paintRec() {
     if (!this.recBtn) return;
     this.recBtn.classList.toggle('rec-on', !!this.s.rec);
-    this.recBtn.textContent = this.s.rec ? '■ Terminar grabación' : '● Grabar al arreglo';
+    setKey(this.recBtn, this.s.rec ? 'stop' : 'record', this.s.rec ? 'Terminar grabación' : 'Grabar al arreglo');
   }
 
   _paint() {

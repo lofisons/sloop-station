@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The arrangement: the captured loops (library) and the lanes they are put on. Clips move by dragging, grow to
 // the right (they repeat their loop), go to other lanes; the ruler seeks and sets the loop region.
-import { h, clear, toast, dialog, fmtTime } from './dom.js';
+import { h, clear, toast, dialog, fmtTime, icon, setKey } from './dom.js';
 import { SessionView } from './session.js';
+import { bandStyle } from '../model/bands.js';
 import {
   addClip, moveClip, resizeClip, duplicateClip, splitClip, deleteClip, projectEnd, barDur, addLane, removeLane, isTrackLane,
   removeSource, sourceBars, snap, setCell,
@@ -32,10 +33,10 @@ export class Timeline {
   // ---- static layout ---------------------------------------------------------------------------------------
   _build() {
     const player = this.app.player;
-    this.playBtn = h('button.btn.big', { title: 'Reproducir el timeline (Espacio)', onclick: () => this.togglePlay() }, '▶');
+    this.playBtn = h('button.btn.big', { title: 'Reproducir el timeline · espacio', 'aria-label': 'Reproducir el timeline', onclick: () => this.togglePlay() }, icon('play'));
     this.timeEl = h('div.time', {}, '0:00.0');
     this.barEl = h('div.time.bar', {}, '1.1');
-    this.loopBtn = h('button.btn', { title: 'Repetir la región marcada en la regla (arrástrala sobre la regla)', onclick: () => this._toggleLoop() }, '⟲ Loop');
+    this.loopBtn = h('button.btn', { title: 'Repetir la región marcada en la regla (arrástrala sobre la regla)', onclick: () => this._toggleLoop() }, icon('loop'), 'Loop');
     this.snapSel = h('select', { title: 'Ajuste a la rejilla', onchange: (e) => { this.grid = Number(e.target.value); } },
       [[1, 'Compás'], [0.5, '1/2'], [0.25, 'Tiempo'], [0, 'Libre']].map(([v, l]) => h('option', { value: v, selected: v === this.grid }, l)));
     this.viewBtns = [['arr', 'Arreglo', 'ui:view-arr'], ['session', 'Sesión', 'ui:view-session']].map(([v, label, help]) => h('button.btn', {
@@ -47,15 +48,15 @@ export class Timeline {
       h('div.seg.view-switch', { role: 'tablist', 'aria-label': 'Vista' }, this.viewBtns),
       h('div.arr-only', {},
         this.playBtn,
-        h('button.btn', { title: 'Al inicio', onclick: () => player.seek(0) }, '⏮'),
+        h('button.btn', { title: 'Al inicio', 'aria-label': 'Al inicio', onclick: () => player.seek(0) }, icon('start')),
         h('div.time-box', {}, this.barEl, this.timeEl),
         this.loopBtn,
         h('label.inline', { 'data-help': 'ui:tl-grid' }, 'Rejilla ', this.snapSel),
         h('div.zoom', {},
-          h('button.mini', { title: 'Alejar', onclick: () => this.zoom(1 / 1.4) }, '−'),
-          h('button.mini', { title: 'Acercar', onclick: () => this.zoom(1.4) }, '+'))),
+          h('button.mini', { title: 'Alejar', 'aria-label': 'Alejar', onclick: () => this.zoom(1 / 1.4) }, '−'),
+          h('button.mini', { title: 'Acercar', 'aria-label': 'Acercar', onclick: () => this.zoom(1.4) }, '+'))),
       h('div.spacer'),
-      this.layerBtn = h('button.btn', { 'data-help': 'ui:tl-lane', title: 'Una capa extra, aparte de las 4 pistas del FM-1', onclick: () => { addLane(this.p); this.app.commit(); } }, '+ Capa'),
+      this.layerBtn = h('button.btn', { 'data-help': 'ui:tl-lane', title: 'Una capa extra, aparte de las 4 pistas del FM-1', onclick: () => { addLane(this.p); this.app.commit(); } }, icon('add'), 'Capa'),
       h('button.btn.primary', { 'data-help': 'ui:export', onclick: () => this.app.exportDialog() }, 'Exportar MP3'));
     this.libEl = h('div.library');
     this.scroll = h('div.tl-scroll');
@@ -72,6 +73,8 @@ export class Timeline {
     this.libEl.dataset.help = 'ui:library';
     clear(this.root, toolbar, this.libEl, this.scroll, this.sessEl, this.clipBar);
     this._bindRuler();
+    // the waves are drawn in the theme's ink: draw them again when the system turns light or dark
+    document.addEventListener('themechange', () => this.render());
   }
 
   setView(v) {
@@ -157,14 +160,14 @@ export class Timeline {
       const name = track
         ? h('div.lane-name.track', { 'data-help': 'ui:tl-track', title: `Pista ${lane.name} del FM-1` }, h('b', {}, lane.name), h('small', {}, this.app.trackSound(lane.track)))
         : h('input.lane-name', { value: lane.name, 'aria-label': 'Nombre de la capa', onchange: (e) => { lane.name = e.target.value || lane.name; this.app.commit({ quiet: true }); } });
-      const head = h('div.lane-head', { style: { '--c': lane.color } },
+      const head = h('div.lane-head', { style: bandStyle(lane.hue) },
         name,
         h('div.lane-btns', {},
           h(`button.mini.mute${lane.mute ? '.on' : ''}`, { title: 'Silenciar', onclick: () => { lane.mute = !lane.mute; this.app.player.syncMix(); this.app.commit({ quiet: true }); } }, 'M'),
           h(`button.mini.solo${lane.solo ? '.on' : ''}`, { title: 'Solo', onclick: () => { lane.solo = !lane.solo; this.app.player.syncMix(); this.app.commit({ quiet: true }); } }, 'S'),
-          track ? null : h('button.mini', { title: 'Quitar capa', onclick: () => this._removeLane(lane) }, '×')),
+          track ? null : h('button.mini', { title: 'Quitar capa', 'aria-label': `Quitar ${lane.name}`, onclick: () => this._removeLane(lane) }, icon('close', 12))),
         vol);
-      return h(`div.lane${this.selectedLane === lane.id ? '.sel' : ''}`, { style: { '--c': lane.color } }, head, body);
+      return h(`div.lane${this.selectedLane === lane.id ? '.sel' : ''}`, { style: bandStyle(lane.hue) }, head, body);
     });
     clear(this.lanesEl, lanes);
   }
@@ -184,7 +187,7 @@ export class Timeline {
     const p = this.p;
     const src = p.sources[clip.srcId];
     const el = h(`div.clip${this.selected === clip.id ? '.sel' : ''}${clip.mute ? '.muted' : ''}`, {
-      style: { left: `${clip.start * this.pxPerBar}px`, width: `${clip.length * this.pxPerBar}px`, '--c': lane.color },
+      style: { left: `${clip.start * this.pxPerBar}px`, width: `${clip.length * this.pxPerBar}px`, ...bandStyle(lane.hue) },
       tabindex: 0, 'aria-label': `${clip.name}, compás ${clip.start + 1}, ${clip.length} compases`,
     });
     const canvas = h('canvas.wave');
@@ -209,7 +212,8 @@ export class Timeline {
     const bd = barDur(this.p);
     const secPerPx = (clip.length * bd) / w;
     const mid = hgt / 2;
-    g.fillStyle = 'rgba(255,255,255,0.75)';
+    // the wave in the lane's own ink (--tone-ink, through the canvas's CSS colour: a canvas can't read a token)
+    g.fillStyle = getComputedStyle(canvas).color;
     const offset = clip.offset * bd;
     for (let x = 0; x < w; x++) {
       const t0 = ((offset + x * secPerPx) % src.duration + src.duration) % src.duration;
@@ -220,10 +224,11 @@ export class Timeline {
       g.fillRect(x, mid - hi * mid * 0.95, 1, Math.max(1, (hi - lo) * mid * 0.95));
     }
     // where the loop starts over
-    g.fillStyle = 'rgba(0,0,0,0.45)';
+    g.globalAlpha = 0.45;
     for (let t = src.duration - (offset % src.duration); t < clip.length * bd - 1e-6; t += src.duration) {
       g.fillRect(Math.round(t / secPerPx), 0, 2, hgt);
     }
+    g.globalAlpha = 1;
   }
 
   _peaks(srcId) {
@@ -380,7 +385,7 @@ export class Timeline {
     const beat = Math.floor((bars % 1) * 4);
     this.barEl.textContent = `${Math.floor(bars) + 1}.${beat + 1}`;
     const playing = this.app.player.playing;
-    this.playBtn.textContent = playing ? '■' : '▶';
+    if (this.playBtn.dataset.playing !== String(playing)) { this.playBtn.dataset.playing = String(playing); setKey(this.playBtn, playing ? 'stop' : 'play'); }
     this.playBtn.classList.toggle('on', playing);
     return HEAD_W + bars * this.pxPerBar;
   }
@@ -423,10 +428,10 @@ export class Timeline {
       h('div.loop-name', {}, src.name),
       h('div.loop-meta', {}, `${+sourceBars(p, src).toFixed(2)} c · ${src.bpm} BPM${src.meta?.section ? ` · sec ${src.meta.section}` : ''}`),
       h('div.loop-btns', {},
-        h('button.mini', { title: 'Escuchar', onclick: (e) => { e.stopPropagation(); this.app.player.preview(src.id); } }, '▶'),
-        h('button.mini', { title: 'Añadir (al arreglo en el cabezal, o a la sesión)', onclick: (e) => { e.stopPropagation(); if (this.view === 'session') this.sessionView.place(src.id); else this.addToLane(src.id); } }, '+'),
-        h('button.mini', { title: 'Renombrar', onclick: (e) => { e.stopPropagation(); this._renameSource(src); } }, '✎'),
-        h('button.mini', { title: 'Borrar de la biblioteca', onclick: (e) => { e.stopPropagation(); this._deleteSource(src, used); } }, '🗑')));
+        h('button.mini', { title: 'Escuchar', 'aria-label': 'Escuchar', onclick: (e) => { e.stopPropagation(); this.app.player.preview(src.id); } }, icon('play', 12)),
+        h('button.mini', { title: 'Añadir (al arreglo en el cabezal, o a la sesión)', 'aria-label': 'Añadir', onclick: (e) => { e.stopPropagation(); if (this.view === 'session') this.sessionView.place(src.id); else this.addToLane(src.id); } }, icon('add', 12)),
+        h('button.mini', { title: 'Renombrar', 'aria-label': 'Renombrar', onclick: (e) => { e.stopPropagation(); this._renameSource(src); } }, icon('text', 12)),
+        h('button.mini', { title: 'Borrar de la biblioteca', 'aria-label': 'Borrar', onclick: (e) => { e.stopPropagation(); this._deleteSource(src, used); } }, icon('delete', 12))));
     requestAnimationFrame(() => {
       const fake = { length: src.duration / barDur(p), offset: 0 };
       const keep = this.pxPerBar;

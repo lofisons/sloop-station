@@ -53,7 +53,7 @@ async function main() {
   await page.getByRole('button', { name: 'Probar en modo demo' }).click();
   await page.waitForFunction(() => window.mjolnir.dev, null, { timeout: 10000 });
   await page.locator('header select[title="Compases a capturar"]').selectOption('1');
-  await page.getByRole('button', { name: '⚡ Capturar' }).click();
+  await page.getByRole('button', { name: 'Capturar', exact: true }).click();
   await page.waitForFunction(() => Object.keys(window.mjolnir.project.sources).length === 1, null, { timeout: 20000 });
 
   // outside links do not navigate the window

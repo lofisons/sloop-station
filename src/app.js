@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // m-jolnir: the app. Wires the FM-1 (or the demo device), the capture engine, the arrangement and the UI.
 import './platform/install.js';
-import { h, clear, toast, dialog, fmtTime } from './ui/dom.js';
+import { h, clear, toast, dialog, fmtTime, icon, setKey } from './ui/dom.js';
 import { SloopDevice } from './protocol/device.js';
 import { MockSloop } from './protocol/mock.js';
 import { G, P, patternBars } from './protocol/params.js';
@@ -78,28 +78,30 @@ class App {
 
   // ---- shell -------------------------------------------------------------------------------------------
   _buildShell() {
-    this.statusEl = h('button.status', { 'data-help': 'ui:status', onclick: () => (this.dev ? this.disconnectDialog() : this.connect()) }, h('i.dot'), h('span', {}, 'Sin conectar'));
+    // the FM-1's state: an LED beside its word (lofisounds: the LED is the only colour a key has)
+    this.statusEl = h('button.btn.status', { 'data-help': 'ui:status', onclick: () => (this.dev ? this.disconnectDialog() : this.connect()) }, h('i.dot', { 'data-slot': 'led' }), h('span', {}, 'Sin conectar'));
     this.projName = h('button.proj-name', { title: 'Proyectos', onclick: () => this.projectsDialog() }, this.project.name);
-    this.barsSel = h('select', { 'data-help': 'ui:bars', title: 'Compases a capturar', onchange: (e) => { this.settings.bars = e.target.value; this._saveSettings(); } },
+    this.barsSel = h('select', { 'aria-label': 'Compases a capturar', 'data-help': 'ui:bars', title: 'Compases a capturar', onchange: (e) => { this.settings.bars = e.target.value; this._saveSettings(); } },
       [['auto', 'Auto'], ['1', '1'], ['2', '2'], ['4', '4'], ['8', '8'], ['16', '16']].map(([v, l]) => h('option', { value: v, selected: String(this.settings.bars) === v }, l)));
-    this.capNextBtn = h('button.btn.capture', { 'data-help': 'ui:capture', title: 'Graba los próximos compases del FM-1, empezando en el siguiente compás', onclick: () => this.captureLoop('next') }, '⚡ Capturar');
-    this.capLastBtn = h('button.btn', { 'data-help': 'ui:capture-last', title: 'Guarda los compases que acaban de sonar (captura retroactiva)', onclick: () => this.captureLoop('last') }, '⟲ Lo último');
-    this.freeBtn = h('button.btn', { 'data-help': 'ui:capture-free', title: 'Graba libremente (una toma larga) hasta que lo vuelvas a pulsar', onclick: () => this.toggleFree() }, '● Toma libre');
+    this.capNextBtn = h('button.btn.capture', { 'aria-label': 'Capturar', 'data-help': 'ui:capture', title: 'Graba los próximos compases del FM-1, empezando en el siguiente compás', onclick: () => this.captureLoop('next') }, icon('record'), h('span', {}, 'Capturar'));
+    this.capLastBtn = h('button.btn', { 'aria-label': 'Lo último', 'data-help': 'ui:capture-last', title: 'Guarda los compases que acaban de sonar (captura retroactiva)', onclick: () => this.captureLoop('last') }, icon('back'), h('span', {}, 'Lo último'));
+    this.freeBtn = h('button.btn', { 'aria-label': 'Toma libre', 'data-help': 'ui:capture-free', title: 'Graba libremente (una toma larga) hasta que lo vuelvas a pulsar', onclick: () => this.toggleFree() }, icon('mic'), h('span', {}, 'Toma libre'));
     this.targetSel = h('select', { 'aria-label': 'Qué capturar', onchange: (e) => { this.settings.capTarget = e.target.value === 'mix' ? 'mix' : Number(e.target.value); this._saveSettings(); } });
     this._fillTargets();
     this.inMeter = h('div.in-meter', { 'data-help': 'ui:meter', title: 'Nivel de entrada (audio USB del FM-1)' }, h('div'));
     this.syncEl = h('span.sync', { 'data-help': 'ui:sync', title: 'Cómo sabe m-jolnir dónde empieza cada compás' }, 'sin sincronía');
     this.capStatus = h('span.cap-status');
     const header = h('header.top', {},
-      h('div.brand', {}, h('img', { src: 'assets/icon.svg', alt: '', width: 28, height: 28 }), h('span', {}, 'm-jolnir')),
+      // lofisons' identity: the app's name in lowercase in its corner, no logo (the icon is for the system); the key home
+      h('button.brand', { title: 'Proyectos', onclick: () => this.projectsDialog() }, 'm-jolnir'),
       this.projName,
       this.statusEl,
       h('div.capture-box', {},
-        h('label.inline.cap-target', { 'data-help': 'ui:cap-target' }, 'Pista ', this.targetSel),
-        h('label.inline', {}, 'Compases ', this.barsSel),
+        h('label.inline.cap-target', { 'data-help': 'ui:cap-target' }, h('span.lbl', {}, 'Pista '), this.targetSel),
+        h('label.inline', {}, h('span.lbl', {}, 'Compases '), this.barsSel),
         this.capNextBtn, this.capLastBtn, this.freeBtn, this.inMeter, this.syncEl, this.capStatus),
       h('div.spacer'),
-      h('button.btn.icon.settings-btn', { title: 'Ajustes', 'data-help': 'ui:settings', onclick: () => this.settingsDialog() }, '⚙'));
+      h('button.btn.icon.settings-btn', { title: 'Ajustes', 'aria-label': 'Ajustes', 'data-help': 'ui:settings', onclick: () => this.settingsDialog() }, icon('settings')));
     const nav = h('nav.mobile-nav', {},
       h('button.on', { dataset: { view: 'device' } }, 'FM-1'),
       h('button', { dataset: { view: 'arrange' } }, 'Timeline'));
@@ -116,7 +118,10 @@ class App {
   }
 
   _setStatus(text, kind) {
-    this.statusEl.className = `status ${kind || ''}`;
+    this.statusEl.className = `btn status ${kind || ''}`;
+    const led = this.statusEl.firstChild;
+    if (kind === 'ok') led.dataset.signal = 'go'; else if (kind === 'busy') led.dataset.signal = 'warn'; else delete led.dataset.signal;
+    led.toggleAttribute('data-blink', kind === 'busy');
     this.statusEl.lastChild.textContent = text;
   }
 
@@ -440,12 +445,12 @@ class App {
       if (!this._canCapture()) return;
       this.capture.startFree();
       this.freeBtn.classList.add('on');
-      this.freeBtn.textContent = '■ Parar toma';
+      setKey(this.freeBtn, 'stop', 'Parar toma');
       return;
     }
     const res = this.capture.stopFree({ snap: this.clock.known });
     this.freeBtn.classList.remove('on');
-    this.freeBtn.textContent = '● Toma libre';
+    setKey(this.freeBtn, 'mic', 'Toma libre');
     if (!res || res.channels[0].length < this.ctx.sampleRate * 0.2) { toast('Toma demasiado corta', { kind: 'warn' }); return; }
     const bpm = Math.round((240 / res.barDur) * 10) / 10;
     this._addCaptured(res, { bars: res.bars || res.channels[0].length / this.ctx.sampleRate / res.barDur, bpm, mode: 'free', target: this._target() });

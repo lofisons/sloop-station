@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The learning mode: an explanation next to whatever you point at (any element with data-help), and a short
 // guided tour. Turned on and off from ⚙ Ajustes; nothing here gets in the way of the controls themselves.
-import { h } from './dom.js';
+import { h, clear } from './dom.js';
 import { HELP, TOUR } from './help-texts.js';
 
 export class Learn {
@@ -51,7 +51,7 @@ export class Learn {
     const entry = HELP[el.dataset.help];
     if (!entry) return;
     const [title, body, tip] = entry;
-    this.tip.replaceChildren(h('b', {}, title), h('p', {}, body), tip ? h('p.help-tip-hint', {}, tip) : null);
+    clear(this.tip, h('b', {}, title), h('p', {}, body), tip ? h('p.help-tip-hint', {}, tip) : null);   // (replaceChildren would write "null")
     this.tip.hidden = false;
     this._place(this.tip, el.getBoundingClientRect());
   }

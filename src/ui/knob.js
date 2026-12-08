@@ -3,32 +3,39 @@
 // default. set(value, {fromDevice}) moves it without calling onInput, and flashes it when the FM-1 moved it.
 import { h, svg } from './dom.js';
 import { formatValue } from '../protocol/params.js';
+import { knob as knobGeometry, knobSize } from '../lofisounds/core/geometry.js';
+import { bandStyle } from '../model/bands.js';
 
-const A0 = -135, A1 = 135;
-
-function arc(r, a0, a1) {
-  const p = (a) => {
-    const rad = ((a - 90) * Math.PI) / 180;
-    return `${50 + r * Math.cos(rad)} ${50 + r * Math.sin(rad)}`;
-  };
-  const large = Math.abs(a1 - a0) > 180 ? 1 : 0;
-  return `M ${p(a0)} A ${r} ${r} 0 ${large} ${a1 > a0 ? 1 : 0} ${p(a1)}`;
-}
+// lofisounds' knob: eleven ticks, a hairline ring, the travel as a 1.5 px arc in the thing's colour (--tone; ink
+// without one), a 2 px needle in ink; its word under it and its value at rest under the word. Sizes in px, made
+// fit for a finger on a touch screen (44 at least).
+const SIZES = { md: 44, sm: 36, xs: 32 };
+const coarse = () => globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
 
 export class Knob {
-  constructor({ desc, value, color = 'var(--accent)', onInput, size = 'md' }) {
+  constructor({ desc, value, hue = null, onInput, size = 'md' }) {
     this.desc = desc;
     this.value = value ?? desc.def ?? 0;
     this.onInput = onInput;
-    this.track = svg('path', { class: 'knob-track', d: arc(38, A0, A1) });
-    this.fill = svg('path', { class: 'knob-fill', stroke: color });
-    this.dot = svg('circle', { class: 'knob-dot', r: 4, fill: color });
-    this.svg = svg('svg', { viewBox: '0 0 100 100', class: 'knob-svg', 'aria-hidden': 'true' }, this.track, this.fill, this.dot);
-    this.valueEl = h('div.knob-value');
+    this.px = knobSize(SIZES[size] || SIZES.md, coarse());
+    const px = this.px;
+    const g = knobGeometry(px, 0);
+    const line = (cls) => svg('line', { class: cls });
+    this.ticks = g.ticks.map((t) => {
+      const l = line(t.long ? 'knob-tick long' : 'knob-tick');
+      l.setAttribute('x1', t.from[0]); l.setAttribute('y1', t.from[1]); l.setAttribute('x2', t.to[0]); l.setAttribute('y2', t.to[1]);
+      return l;
+    });
+    this.ring = svg('circle', { class: 'knob-ring', cx: g.ring.c, cy: g.ring.c, r: g.ring.r });
+    this.fill = svg('path', { class: 'knob-fill' });
+    this.needle = line('knob-needle');
+    this.svg = svg('svg', { width: px, height: px, viewBox: `0 0 ${px} ${px}`, class: 'knob-svg', 'aria-hidden': 'true', 'data-slot': 'knob-control' },
+      ...this.ticks, this.ring, this.fill, this.needle);
+    this.valueEl = h('div.knob-value', { 'data-slot': 'knob-value' });
     this.labelEl = h('div.knob-label');
     this.el = h(`div.knob.knob-${size}`, {
-      tabindex: 0, role: 'slider',
-    }, this.svg, this.valueEl, this.labelEl);
+      tabindex: 0, role: 'slider', style: hue === null ? undefined : bandStyle(hue),
+    }, this.svg, this.labelEl, this.valueEl);
     this._bind();
     this.setDesc(desc);
   }
@@ -63,13 +70,12 @@ export class Knob {
   _draw() {
     const { min, max } = this.desc;
     const f = Math.max(0, Math.min(1, this._frac()));
-    const bipolar = min < 0 && max > 0;
-    const zero = bipolar ? A0 + (A1 - A0) * this._frac(0) : A0;
-    const a = A0 + (A1 - A0) * f;
-    this.fill.setAttribute('d', Math.abs(a - zero) < 0.5 ? '' : arc(38, Math.min(zero, a), Math.max(zero, a)));
-    const rad = ((a - 90) * Math.PI) / 180;
-    this.dot.setAttribute('cx', 50 + 26 * Math.cos(rad));
-    this.dot.setAttribute('cy', 50 + 26 * Math.sin(rad));
+    const anchor = min < 0 && max > 0 ? this._frac(0) : 0;          // a bipolar value (pan, detune) from its middle
+    const g = knobGeometry(this.px, f, anchor);
+    this.fill.setAttribute('d', g.travel);
+    const [a, b] = [g.needle.from, g.needle.to];
+    this.needle.setAttribute('x1', a[0]); this.needle.setAttribute('y1', a[1]);
+    this.needle.setAttribute('x2', b[0]); this.needle.setAttribute('y2', b[1]);
     const text = formatValue(this.desc, this.value);
     this.valueEl.textContent = text;
     this.el.setAttribute('aria-valuenow', this.value);
@@ -93,6 +99,7 @@ export class Knob {
       el.setPointerCapture(e.pointerId);
       start = { x: e.clientX, y: e.clientY, v: this.value };
       el.classList.add('active');
+      el.dataset.dragging = '';
       e.preventDefault();
     });
     el.addEventListener('pointermove', (e) => {
@@ -102,7 +109,7 @@ export class Knob {
       const d = (e.clientX - start.x) - (e.clientY - start.y);
       this._commit(start.v + (d / px) * range);
     });
-    const end = () => { start = null; el.classList.remove('active'); };
+    const end = () => { start = null; el.classList.remove('active'); delete el.dataset.dragging; };
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
     el.addEventListener('dblclick', () => this._commit(this.desc.def ?? 0));
@@ -113,6 +120,8 @@ export class Knob {
       this._commit(this.value + (e.deltaY < 0 ? step : -step));
     }, { passive: false });
     el.addEventListener('keydown', (e) => {
+      // lofisounds: Escape lets a drag go back where it started
+      if (e.key === 'Escape' && start) { e.preventDefault(); this._commit(start.v); end(); return; }
       const step = this._step(e.shiftKey);
       const k = { ArrowUp: step, ArrowRight: step, ArrowDown: -step, ArrowLeft: -step, PageUp: step * 8, PageDown: -step * 8 }[e.key];
       if (k) { e.preventDefault(); this._commit(this.value + k); }

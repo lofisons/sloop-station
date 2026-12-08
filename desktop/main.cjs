@@ -3,7 +3,7 @@
 // served from inside the app over an app:// scheme (a secure context, as Web MIDI and the microphone need, with
 // no local server); the window may use MIDI with SysEx and audio input, nothing else. A .mr file opened from
 // the file manager (or given on the command line) is handed to the page.
-const { app, BrowserWindow, protocol, net, session, shell, ipcMain, Menu } = require('electron');
+const { app, BrowserWindow, protocol, net, session, shell, ipcMain, Menu, nativeTheme } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const { pathToFileURL } = require('node:url');
@@ -42,7 +42,7 @@ const filesIn = (argv) => argv.slice(app.isPackaged ? 1 : 2).filter((a) => !a.st
 function createWindow() {
   win = new BrowserWindow({
     width: 1400, height: 900, minWidth: 360, minHeight: 520,
-    backgroundColor: '#14161c', title: 'm-jolnir', autoHideMenuBar: true,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0a0a0a' : '#ffffff', // the theme's ground, before the page paints title: 'm-jolnir', autoHideMenuBar: true,
     icon: path.join(ROOT, 'assets', 'icon-512.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),

@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "skills": {
+    "lofisounds": {
+      "source": "lofisons/lofisounds",
+      "commit": "fe384a91d00f37c012da4cbd6174e00b3f66fe02",
+      "sourceType": "github",
+      "skillPath": "skills/lofisounds/SKILL.md"
+    }
+  }
+}

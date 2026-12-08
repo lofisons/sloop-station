@@ -54,9 +54,13 @@ El FM-1 se sigue usando igual que siempre: lo que se hace en el aparato se refle
     - los enlaces externos se abren fuera;
     - no hay service worker.
 12. Nada de GitHub Actions. Las apps se compilan en una máquina propia con `npm run dist:*` (ver `docs/COMPILAR.md`).
+13. (0.3.0) El aspecto sigue las convenciones de lofisounds (ver `AGENTS.md`):
+    - tema claro u oscuro según el sistema, colores solo por tokens o bandas, esquinas rectas, Geist Mono;
+    - cada pista y capa guarda su color como banda (`hue`); un proyecto con colores antiguos toma la banda más cercana;
+    - en Android la app va en horizontal (`sensorLandscape`); en una pantalla baja y apaisada el FM-1 y el timeline
+      se alternan con una barra lateral.
 
 ## Fuera de alcance (por ahora)
 
 - macOS e iOS.
 - Firma de código en Windows (no hay certificado) y publicación en Play Store.
-- Un nuevo sistema de diseño.

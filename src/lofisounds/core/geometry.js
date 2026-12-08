@@ -1,0 +1,390 @@
+/* lofisounds 1.4.0 · lofisounds/core/geometry.ts · copied by tools/lofisounds.mjs: ours to edit, anything not m-jolnir's alone goes back to lofisounds first */
+// lofisounds' drawing, as numbers: where a knob's ticks, ring, travel and
+// needle go, where a fader's travel, cap and marks are, how a keyboard lays
+// out its keys. Pure and framework-free: the React components and the showcase
+// draws from these, so the look is one module, tested once.
+//
+// Behaviour (pointer, wheel, keys, typing, ARIA, change and commit) is not
+// here: it is the headless primitives' (audio/ui's, on the UI SDK).
+
+/**
+ * The knob's sweep: the headless knob's own (its START_ANGLE, 216°, is −144°
+ * from twelve o'clock; its SWEEP_ANGLE is 288°), so the thumb it turns and
+ * the travel drawn agree. A test reads the primitive and checks it.
+ */
+export const SWEEP = 288;
+export const START = -144;
+
+                                     
+
+const polar = (c        , deg        , r        )        => {
+  const a = ((deg - 90) * Math.PI) / 180;
+  return [c + r * Math.cos(a), c + r * Math.sin(a)];
+};
+
+                           
+               
+                                 
+                                                                                                   
+                                                     
+                                                                                           
+                 
+                                                                             
+                                     
+                                                                          
+                                       
+  
+
+/**
+ * A knob of `size` px at `fraction` (0..1) of its travel, drawn from
+ * `anchor` (0 for most, 0.5 for a pan).
+ */
+export function knob(size        , fraction        , anchor = 0)              {
+  const f = Number.isFinite(fraction) ? Math.min(1, Math.max(0, fraction)) : 0;
+  anchor = Number.isFinite(anchor) ? Math.min(1, Math.max(0, anchor)) : 0;
+  const c = size / 2;
+  const r = size / 2 - 7;
+  const at = (x        ) => START + SWEEP * x;
+  // a small knob keeps only its three long ticks: eleven would be a sunburst
+  const ticks = Array.from({ length: 11 }, (_, i) => {
+    const long = i === 0 || i === 5 || i === 10;
+    return { from: polar(c, at(i / 10), r + (long ? 3 : 3.5)), to: polar(c, at(i / 10), r + (long ? 7 : 5)), long };
+  }).filter((t) => t.long || size >= 36);
+  const [lo, hi] = f < anchor ? [f, anchor] : [anchor, f];
+  let travel = "";
+  if (hi - lo > 1e-4) {
+    const [x0, y0] = polar(c, at(lo), r);
+    const [x1, y1] = polar(c, at(hi), r);
+    const large = (hi - lo) * SWEEP > 180 ? 1 : 0;
+    travel = `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  }
+  return { size, ring: { c, r }, ticks, travel, needle: { from: polar(c, at(f), r * 0.2), to: polar(c, at(f), r - 1.5) }, needleUp: { from: [c, c - r * 0.2], to: [c, c - r + 1.5] } };
+}
+
+/** The knob size a use asks for, made fit for a finger on a touch screen. */
+export const knobSize = (asked        , coarse         ) => (coarse ? Math.max(44, asked) : asked);
+
+/**
+ * A level in dB as a share of a meter's length, on the curve of IEC
+ * 60268-18 (the digital peak meter's): little room below −40, most of it in
+ * the last 20 dB where a mix is judged. 0 dB sits at 0.9; +6 at the top.
+ */
+export function levelShare(db        )         {
+  if (!Number.isFinite(db) || db <= -70) return 0;
+  if (db > 0) return Math.min(1, 0.9 + (0.1 * db) / 6);
+  const pct =
+    db < -60 ? (db + 70) * 0.25 :
+    db < -50 ? (db + 60) * 0.5 + 2.5 :
+    db < -40 ? (db + 50) * 0.75 + 7.5 :
+    db < -30 ? (db + 40) * 1.5 + 15 :
+    db < -20 ? (db + 30) * 2 + 30 :
+    (db + 20) * 2.5 + 50;
+  return (0.9 * pct) / 100;
+}
+
+/** The marks of a level's scale, as their dB and where they sit. */
+export const levelMarks = (dbs           = [-40, -20, -12, -6, 0]) => dbs.map((db) => ({ db, share: levelShare(db) }));
+
+/**
+ * A fader that sets a level in dB, on a square-law travel (gain = k × p²,
+ * the usual audio taper): `scale` for the headless fader, its `min` and
+ * `max` in dB, and where 0 dB (unity) sits on the travel. `k` is the gain at
+ * the top (1.5 is +3.5 dB above unity at the top, Mjolnir's).
+ */
+export function dbTaper(k = 1, floor = -60) {
+  const to = (db        ) => Math.sqrt(Math.pow(10, Math.max(floor, db) / 20) / k);
+  const from = (p        ) => (p <= 0 ? floor : Math.max(floor, 20 * Math.log10(k * p * p)));
+  const max = 20 * Math.log10(k);
+  const lo = to(floor);
+  return { scale: { to, from }, min: floor, max, unity: (to(0) - lo) / (to(max) - lo) };
+}
+
+/** A level in dB as it is read: "−3.5", "0.0", "+1.2", and "−∞" at the floor. */
+export const dbText = (db        , floor = -60) => (db <= floor ? "−∞" : `${db > 0.05 ? "+" : db < -0.05 ? "−" : ""}${Math.abs(db).toFixed(1)}`);
+
+/**
+ * The marks of a fader's dB scale, beside its groove: each dB as where it
+ * sits on the travel (0 at the floor, 1 at the top) on `taper`, and as it is
+ * written ("0", "−6", "−∞" at the floor).
+ */
+export const faderMarks = (taper                            , dbs           = [0, -6, -12, -24, -48]) => {
+  const lo = taper.scale.to(taper.min);
+  const span = taper.scale.to(taper.max) - lo;
+  return dbs.map((db) => ({ db, share: (taper.scale.to(db) - lo) / span, text: db <= taper.min ? "−∞" : db === 0 ? "0" : `${db > 0 ? "+" : "−"}${Math.abs(db)}` }));
+};
+
+const WHITE = [0, 2, 4, 5, 7, 9, 11];
+const isWhite = (p        ) => WHITE.includes(((p % 12) + 12) % 12);
+
+/**
+ * The keys from `lo` to `hi` (MIDI pitches, both kept; a black key at either
+ * end is left out, as a keyboard ends on white keys): its white keys in
+ * order, and its black keys, each placed between two white ones (`at`, in
+ * white keys from the left). An 88-key piano is `keys(21, 108)`.
+ */
+export function keys(lo        , hi        ) {
+  const whites           = [];
+  for (let p = Math.round(lo); p <= Math.round(hi); p++) if (isWhite(p)) whites.push(p);
+  const blacks                                  = [];
+  whites.forEach((p, i) => {
+    if (i < whites.length - 1 && whites[i + 1] - p === 2) blacks.push({ pitch: p + 1, at: i + 1 });
+  });
+  return { whites, blacks };
+}
+
+/** A keyboard of `octaves` from `low` (a C): `keys` from it to the C `octaves` above. */
+export const keyboard = (low        , octaves        ) => keys(low, low + octaves * 12);
+
+
+
+/** Cents off as a needle's place on a ±50 ruler (0..1), and whether it is in tune (±5). */
+export const tuning = (cents        ) => ({ share: 0.5 + Math.max(-50, Math.min(50, cents)) / 100, inTune: Math.abs(cents) <= 5 });
+
+// ------------------------------------------------------------- envelope
+
+/** The stages of an envelope, each as a share (0..1) of its travel; the sustain is a level. */
+                                                                                                        
+
+/** How much of the width each stage may take at its longest: the shape keeps its proportions whatever the times, and every handle stays reachable. */
+export const STAGE_SHARE = { attack: 0.22, hold: 0.14, decay: 0.22, plateau: 0.16, release: 0.26 };
+
+/**
+ * The envelope's points (x across 0..1, y up 0..1): the start, the attack's
+ * peak, the hold's end (when it has one), the decay down to the sustain, the
+ * sustain's plateau, the release's end.
+ */
+export function envelopePoints(s        , share = STAGE_SHARE) {
+  const c = (n        ) => Math.min(1, Math.max(0, Number.isFinite(n) ? n : 0));
+  const x1 = c(s.attack) * share.attack;
+  const x2 = x1 + (s.hold === undefined ? 0 : c(s.hold) * share.hold);
+  const x3 = x2 + c(s.decay) * share.decay;
+  const x4 = x3 + share.plateau;
+  const x5 = x4 + c(s.release) * share.release;
+  const pts = [
+    { x: 0, y: 0 },
+    { x: x1, y: 1 },
+    ...(s.hold === undefined ? [] : [{ x: x2, y: 1 }]),
+    { x: x3, y: c(s.sustain) },
+    { x: x4, y: c(s.sustain) },
+    { x: x5, y: 0 },
+  ];
+  return pts;
+}
+
+/**
+ * The stages read back from points that a hand moved: each handle says only
+ * its own stage (the attack's how far across, the sustain how high, the
+ * release how far from the plateau), so whatever else the point did is
+ * undone on the next drawing. `was` gives the sustain a moved plateau does
+ * not change.
+ */
+export function envelopeStages(pts                            , was        , share = STAGE_SHARE)         {
+  const c = (n        ) => Math.min(1, Math.max(0, n));
+  const held = was.hold !== undefined;
+  const [, a, h, d, p, r] = held ? pts : [pts[0], pts[1], pts[1], pts[2], pts[3], pts[4]];
+  const sustain = Math.abs(d.y - was.sustain) > 1e-9 ? d.y : p.y;
+  return {
+    attack: c(a.x / share.attack),
+    ...(held ? { hold: c((h.x - a.x) / share.hold) } : {}),
+    decay: c((d.x - h.x) / share.decay),
+    sustain: c(sustain),
+    release: c((r.x - p.x) / share.release),
+  };
+}
+
+// ------------------------------------------------------------- plot
+
+/** Where a frequency sits across a plot on a log ruler from `lo` to `hi` Hz (0..1). */
+export const plotX = (hz        , lo = 20, hi = 20000) => Math.log(Math.max(lo, Math.min(hi, hz)) / lo) / Math.log(hi / lo);
+
+/** Where a level in dB sits up a plot from `min` to `max` dB (0 at the foot, 1 at the top). */
+export const plotY = (db        , min = -24, max = 24) => (Math.max(min, Math.min(max, db)) - min) / (max - min);
+
+/** The frequency at a share across a plot's log ruler: `plotX` turned round (a band dragged there). */
+export const plotHz = (share        , lo = 20, hi = 20000) => lo * (hi / lo) ** Math.max(0, Math.min(1, share));
+
+/** The level at a share up a plot: `plotY` turned round. */
+export const plotDb = (share        , min = -24, max = 24) => min + Math.max(0, Math.min(1, share)) * (max - min);
+
+/** A band's step from the keyboard: a semitone across, half a dB up, a Q 12 % narrower; fine (shift) a quarter of each. */
+export const PLOT_STEP = { octaves: 1 / 12, db: 0.5, q: 1.12, fine: { octaves: 1 / 48, db: 0.1, q: 1.03 } };
+
+/**
+ * A response drawn on a plot `w` × `h`: `db(hz)` sampled at `n` frequencies
+ * on the log ruler, as an SVG path; and its grid (the decades across, the dB
+ * lines up, the 0 dB line marked).
+ */
+export function plot(db                        , w        , h        , { lo = 20, hi = 20000, min = -24, max = 24, n = 120, step = 12 } = {}) {
+  let d = "";
+  for (let i = 0; i <= n; i++) {
+    const hz = lo * (hi / lo) ** (i / n);
+    const y = h - plotY(db(hz), min, max) * h;
+    d += `${i ? "L" : "M"}${((i / n) * w).toFixed(1)} ${y.toFixed(1)}`;
+  }
+  const decades                              = [];
+  for (let hz = 100; hz < hi; hz *= 10) decades.push({ hz, x: plotX(hz, lo, hi) * w });
+  const levels                                             = [];
+  for (let l = Math.ceil(min / step) * step; l <= max; l += step) levels.push({ db: l, y: h - plotY(l, min, max) * h, zero: l === 0 });
+  return { path: d, decades, levels };
+}
+
+// ------------------------------------------------------------- wavetable
+
+/**
+ * A wavetable drawn as a screen draws it, `w` × `h`: every frame one behind
+ * the other in perspective, the first at the front and the foot, the last at
+ * the back and the top, fading with distance; the frame at `at` in front of
+ * them, as its line and its area down to its middle. At most `most` frames
+ * are drawn behind (a dozen read as the table's shape; more is a smear). The
+ * table's own loudest point fills the height, so a quiet table reads too.
+ */
+export function wavetable(frames                                , at        , w        , h        , most = 12) {
+  const n = frames.length;
+  const pad = 10;
+  const deepX = w * 0.08;
+  const deepY = h * 0.2;
+  const width = w - pad * 2 - deepX;
+  const peak = frames.reduce((m, f) => f.reduce((mm, v) => Math.max(mm, Math.abs(v)), m), 0) || 1;
+  const amp = (h - pad * 2 - deepY) / 2.1 / peak;
+  const now = n ? Math.max(0, Math.min(n - 1, Math.round(at))) : 0;
+  const place = (i        ) => {
+    const d = n > 1 ? i / (n - 1) : 0;
+    return { x: pad + d * deepX, y: pad + deepY * (1 - d) + amp * peak * 1.05, k: 1 - d * 0.12 };
+  };
+  const line = (i        ) => {
+    const f = frames[i];
+    const p = place(i);
+    return f.map((v, k) => `${k ? "L" : "M"}${(p.x + (k / Math.max(1, f.length - 1)) * width * p.k).toFixed(1)} ${(p.y - v * amp * p.k).toFixed(1)}`).join("");
+  };
+  const every = Math.max(1, Math.ceil(n / most));
+  const back = frames
+    .map((_, i) => i)
+    .filter((i) => i !== now && (i % every === 0 || i === n - 1))
+    .reverse()
+    .map((i) => {
+      const far = n > 1 ? Math.abs(i - now) / (n - 1) : 0;
+      // behind the one that plays, the table's shape; in front of it, a whisper that never hides it
+      return { path: line(i), opacity: +(i > now ? 0.4 - far * 0.25 : 0.12).toFixed(3) };
+    });
+  if (!n) return { back, front: "", area: "", zero: { x1: 0, x2: 0, y: h / 2 }, at: 0, count: 0 };
+  const p = place(now);
+  const end = p.x + width * p.k;
+  const front = line(now);
+  return { back, front, area: `${front}L${end.toFixed(1)} ${p.y.toFixed(1)}L${p.x.toFixed(1)} ${p.y.toFixed(1)}Z`, zero: { x1: p.x, x2: end, y: p.y }, at: now, count: n };
+}
+
+
+/**
+ * A moment as a clock reads it: "0:49", "5:01", "1:02:05". It reads the
+ * second it is in (it does not round up to the next), and nothing below 0.
+ */
+export function clock(seconds        )         {
+  const s = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+
+/** Where a moment sits along a recording of `length` seconds, 0..1. */
+export const positionShare = (seconds        , length        ) =>
+  length > 0 && Number.isFinite(seconds) ? Math.min(1, Math.max(0, seconds / length)) : 0;
+
+/**
+ * A time as the transport reads it: "1:43.2" (tenths while it matters),
+ * "1:43" without them, "1:02:03.4" past an hour. Never negative.
+ */
+export function clockText(seconds        , tenths = true)         {
+  const t = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+  // rounded once, so 59.96 reads 1:00.0 and never 0:60.0
+  const units = tenths ? Math.floor(t * 10 + 1e-6) : Math.floor(t + 1e-6);
+  const whole = tenths ? Math.floor(units / 10) : units;
+  const h = Math.floor(whole / 3600);
+  const m = Math.floor((whole % 3600) / 60);
+  const s = whole % 60;
+  const ss = `${String(s).padStart(2, "0")}${tenths ? `.${units % 10}` : ""}`;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+
+/** Where a time falls in the music, as the transport reads it: "2.4" (bar 2, beat 4), from 1.1 at `downbeat`. */
+export function barBeat(seconds        , bpm        , beatsPerBar = 4, downbeat = 0)         {
+  if (!(bpm > 0) || !Number.isFinite(seconds)) return "1.1";
+  const beat = Math.max(0, Math.floor(((seconds - downbeat) * bpm) / 60 + 1e-6));
+  return `${Math.floor(beat / beatsPerBar) + 1}.${(beat % beatsPerBar) + 1}`;
+}
+
+/** Times on a song's position bar (its sections, the songs of a set) as shares of its length, inside it only. */
+export const positionMarks = (times                   , duration        ) =>
+  duration > 0 ? times.map((t) => t / duration).filter((s) => s > 0 && s < 1) : [];
+
+// ---------------------------------------------------------------- transport
+
+/** What the LED beside a transport key says. */
+                                                 
+
+/**
+ * The transport's two LEDs. Play: go while playing, off when stopped. Rec:
+ * off when not armed; blinking stop when armed and not yet recording
+ * (stopped, or counting in); steady stop while it records.
+ */
+export function transportLeds(s                                                            )                          {
+  const recording = s.playing && s.armed && !s.countingIn;
+  return {
+    play: s.playing && !s.countingIn ? "go" : s.countingIn ? "armed" : "off",
+    rec: !s.armed ? "off" : recording ? "rec" : "armed",
+  };
+}
+
+
+/** Where the song is: bar.beat (from 1) and the time it took to get there. */
+export function position(bar        , beat        , seconds        )                               {
+  return { at: `${Math.max(0, bar) + 1}.${Math.max(0, beat) + 1}`, time: clock(seconds) };
+}
+
+// ------------------------------------------------------------- gain reduction
+
+/**
+ * A compressor's reduction, as its meter shows it: what it takes off now, or
+ * what it took a moment ago falling slowly (6 % and a little more each
+ * sixtieth of a second, by the time that passed, whatever the frame rate), so
+ * a pump is read, not a flicker; under 0.05 dB it is nothing.
+ */
+export const reductionHeld = (taken        , held        , seconds = 1 / 60) => {
+  const frames = Math.max(0, seconds) * 60;
+  const next = Math.max(Math.max(0, taken), held * 0.94 ** frames - 0.02 * frames);
+  return next < 0.05 ? 0 : next;
+};
+
+/** Where a reduction of `db` reaches along its line from the right, on a scale of `range` dB. */
+export const reductionShare = (db        , range = 12) => Math.max(0, Math.min(1, db / range));
+
+/** Its scale: every 6 dB from 0 to the range, each at its share from the right. */
+export const reductionMarks = (range = 12) => {
+  const marks                                  = [];
+  for (let db = 0; db <= range; db += 6) marks.push({ db, share: db / range });
+  return marks;
+};
+
+// ------------------------------------------------------------- waveform
+
+/**
+ * A recording as the shape of its peaks (each 0..1, one a column), on a box
+ * `peaks.length` across and `h` high: one closed outline, the tops left to
+ * right and the bottoms back, mirrored about the middle, reaching `reach` of
+ * the half height at full scale.
+ */
+export function waveShape(peaks                   , h = 100, reach = 0.92) {
+  const mid = h / 2;
+  const amp = (v        ) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0)) * mid * reach;
+  if (!peaks.length) return `M0 ${mid}Z`;
+  let d = `M0 ${mid}`;
+  peaks.forEach((v, i) => (d += `L${i + 0.5} ${(mid - amp(v)).toFixed(2)}`));
+  d += `L${peaks.length} ${mid}`;
+  for (let i = peaks.length - 1; i >= 0; i--) d += `L${i + 0.5} ${(mid + amp(peaks[i])).toFixed(2)}`;
+  return `${d}Z`;
+}
+
+/** Where a time sits across a recording of `seconds` (0..1), and the time at a share across. */
+export const waveX = (at        , seconds        ) => (seconds > 0 ? Math.max(0, Math.min(1, at / seconds)) : 0);
+export const waveAt = (share        , seconds        ) => Math.max(0, Math.min(1, share)) * seconds;
+

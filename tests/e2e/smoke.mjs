@@ -42,7 +42,7 @@ async function main() {
 
   // play, capture 1 bar
   await page.locator('header select[title="Compases a capturar"]').selectOption('1');
-  await page.getByRole('button', { name: '⚡ Capturar' }).click();
+  await page.getByRole('button', { name: 'Capturar', exact: true }).click();
   await page.waitForFunction(() => Object.keys(window.mjolnir.project.sources).length === 1, null, { timeout: 15000 });
   await page.waitForSelector('.clip');
   const src = await page.evaluate(() => Object.values(window.mjolnir.project.sources)[0]);
@@ -65,7 +65,7 @@ async function main() {
   // retroactive capture of 2 bars
   await page.locator('header select[title="Compases a capturar"]').selectOption('2');
   await sleep(240 / 122 * 2 * 1000 + 300);
-  await page.getByRole('button', { name: '⟲ Lo último' }).click();
+  await page.getByRole('button', { name: 'Lo último', exact: true }).click();
   await page.waitForFunction(() => Object.keys(window.mjolnir.project.sources).length === 2, null, { timeout: 10000 });
   assert.equal(await page.locator('.clip').count(), 2);
   // the whole mix does not go on a track: it gets its own layer
@@ -141,14 +141,14 @@ async function main() {
   }
   await page.waitForFunction(() => document.querySelectorAll('.sess-cell.full').length === 2);
   const clipsBefore = await page.evaluate(() => window.mjolnir.project.clips.length);
-  await page.getByRole('button', { name: '● Grabar al arreglo' }).click();
+  await page.getByRole('button', { name: 'Grabar al arreglo' }).click();
   await page.locator('.sess-scene').first().click();
   await page.waitForSelector('.sess-cell.playing', { timeout: 5000 });
   await page.screenshot({ path: `${OUT}/session.png` });
   await sleep(240 / 122 * 1000 * 2 + 400);
-  await page.getByRole('button', { name: '■ Terminar grabación' }).click();
+  await page.getByRole('button', { name: 'Terminar grabación' }).click();
   await page.waitForFunction((n) => window.mjolnir.project.clips.length >= n + 2, clipsBefore);
-  await page.getByRole('button', { name: '■ Parar todo' }).click();
+  await page.getByRole('button', { name: 'Parar todo' }).click();
   assert.equal(await page.evaluate(() => window.mjolnir.session.running), false);
   await page.getByRole('tab', { name: 'Arreglo' }).click();
 

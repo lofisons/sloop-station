@@ -3,17 +3,17 @@
 // small piano roll. Edits go to the FM-1 step by step; edits made on the FM-1 come back (STEP_CHANGED).
 // Writing a beat or a melody by hand: click or drag to paint (mouse/pen), tap on touch screens, hear each hit as it
 // goes in, ties for long notes, pattern length, ×2 (copy the pattern after itself), clear, octave up/down.
-import { h, clear, toast, dialog } from './dom.js';
+import { h, clear, toast, dialog, icon } from './dom.js';
 import { P, noteName } from '../protocol/params.js';
 import { DRUM_LANES, LEVEL_NAMES, STEP_TIME } from '../protocol/sysex.js';
 
 const LEVEL_CLASS = ['norm', 'ghost', 'soft', 'hard'];
 
 export class StepEditor {
-  constructor(root, dev, colors) {
+  constructor(root, dev, toneOf) {
     this.root = root;
     this.dev = dev;
-    this.colors = colors;
+    this.toneOf = toneOf;               // a track's band style (--tone inside it)
     this.track = null;
     this.steps = [];
     this.playhead = null;
@@ -73,7 +73,6 @@ export class StepEditor {
   }
 
   render() {
-    const color = this.colors[this.track];
     const len = this.len;
     const lenBtn = (label, title, fn, dis) => h('button.btn.small', { type: 'button', title, disabled: dis || this._busy, onclick: fn }, label);
     const tools = h('div.steps-tools', {},
@@ -92,14 +91,14 @@ export class StepEditor {
       h(`button.btn.small${this.audition ? '.on' : ''}`, {
         type: 'button', 'data-help': 'ui:steps-hear', 'aria-pressed': String(this.audition), title: 'Escuchar cada golpe o nota al ponerlo',
         onclick: () => { this.audition = !this.audition; this.render(); },
-      }, this.audition ? '🔊 Escuchar' : '🔇 Escuchar'),
+      }, icon(this.audition ? 'volume' : 'headphone'), 'Escuchar'),
       h('button.btn.small.danger', { type: 'button', disabled: this._busy, onclick: () => this.clearAll() }, 'Borrar todo'));
     const hint = h('p.hint', {}, this.drum
       ? 'Clic o arrastra para poner/quitar golpes · clic derecho o mantén pulsado para el nivel (GHOST/SOFT/HARD)'
       : this.tool === 'tie'
         ? 'Toca un paso para alargar la nota anterior hasta ahí (ligadura); otra vez para quitarla'
         : 'Clic o arrastra para poner/quitar notas (hasta 4 por paso = acordes)');
-    this.grid = h('div.step-grid', { style: { '--c': color }, 'data-help': 'ui:steps-grid' });
+    this.grid = h('div.step-grid', { style: this.toneOf(this.track), 'data-help': 'ui:steps-grid' });
     clear(this.root, tools, hint, h('div.step-scroll', {}, this.grid));
     this._bindPaint();
     if (this.drum) this._renderDrums(); else this._renderRoll();

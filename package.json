@@ -1,6 +1,6 @@
 {
   "name": "m-jolnir",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Sidekick DAW for the M-VAVE FM-1 running SLOOP: mirror the device, capture loops, arrange them on a timeline, export MP3.",
   "license": "GPL-3.0-only",
   "private": true,
@@ -25,6 +25,8 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^7.6.11",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
     "electron": "^45.6.1",
     "electron-builder": "^26.18.0",
     "resedit": "^2.0.3"

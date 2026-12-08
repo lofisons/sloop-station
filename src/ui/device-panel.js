@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The FM-1, bigger: its tracks (mixer), transport and sections, every page of the selected track's sound and
 // the global pages, a keyboard. Every control moves the device and follows it (pushes, LIVE state).
-import { h, clear, toast, dialog, pressable } from './dom.js';
+import { h, clear, toast, dialog, pressable, icon, setKey } from './dom.js';
 import { Knob } from './knob.js';
 import { buildPages, P, G, TRACK_PARAMS, GLOBAL_PARAMS } from '../protocol/params.js';
 import { SCOPE, LAYER, DRUM_LANES } from '../protocol/sysex.js';
@@ -9,11 +9,13 @@ import { DRUM_TRACK } from '../protocol/device.js';
 import { StepEditor } from './steps.js';
 import { knobHelpKey } from './help-texts.js';
 import { TRACK_NAMES, SECTION_NAMES } from '../model/project.js';
+import { bandHue, bandStyle } from '../model/bands.js';
 
 /** A knob's key: global params have no track. */
 const knobKey = (scope, track, id) => `${scope}:${scope ? '' : track}:${id}`;
 
-export const TRACK_COLORS = ['#ff7a45', '#36cfc9', '#b37feb', '#ffd666'];
+// each FM-1 track is drawn in its band (src/model/bands.js): --tone inside it
+export const trackStyle = (i) => bandStyle(bandHue(i));
 
 export class DevicePanel {
   constructor(root, app) {
@@ -93,7 +95,7 @@ export class DevicePanel {
     const dev = this.dev;
     const desc = dev.descOf(scope, id, track);
     const knob = new Knob({
-      desc, value: dev.valueOf(scope, id, track), color: scope ? 'var(--accent)' : TRACK_COLORS[track] || 'var(--accent)',
+      desc, value: dev.valueOf(scope, id, track), hue: scope ? null : bandHue(track),
       size: opts.size || 'md',
       onInput: (v) => {
         const p = scope === SCOPE.GLOBAL ? dev.setGlobal(id, v) : dev.setParam(track, id, v);
@@ -117,14 +119,14 @@ export class DevicePanel {
     const dev = this.dev;
     const live = dev.hasLive;
     const transport = h('div.transport-fm1', {},
-      h('button.btn.big.play', { 'data-help': 'ui:fm1-play', title: 'PLAY / STOP del FM-1', disabled: !live, onclick: () => dev.play(2).catch(this._err) }, '▶'),
-      h('button.btn.big.rec', { 'data-help': 'ui:fm1-rec', title: 'REC (graba en el secuenciador del FM-1)', disabled: !live, onclick: () => dev.live(4).catch(this._err) }, '●'),
+      h('button.btn.big.play', { 'data-help': 'ui:fm1-play', title: 'PLAY / STOP del FM-1', disabled: !live, 'aria-label': 'Play / Stop', onclick: () => dev.play(2).catch(this._err) }, icon('play')),
+      h('button.btn.big.rec', { 'data-help': 'ui:fm1-rec', title: 'REC (graba en el secuenciador del FM-1)', disabled: !live, 'aria-label': 'Grabar en el FM-1', onclick: () => dev.live(4).catch(this._err) }, icon('record')),
       h('button.btn', { 'data-help': 'ui:fm1-fill', title: 'FILL mientras lo mantienes', disabled: !live,
         onpointerdown: () => dev.layerKey(LAYER.GLO, 8, true).catch(this._err),
         onpointerup: () => dev.layerKey(LAYER.GLO, 8, false).catch(this._err),
         onpointerleave: (e) => { if (e.buttons) dev.layerKey(LAYER.GLO, 8, false).catch(() => {}); } }, 'FILL'),
-      h('button.btn', { 'data-help': 'ui:fm1-undo', title: 'Deshacer en el FM-1', disabled: !live, onclick: () => dev.live(5, 0).catch(this._err) }, '↶'),
-      h('button.btn', { 'data-help': 'ui:fm1-undo', title: 'Rehacer en el FM-1', disabled: !live, onclick: () => dev.live(5, 1).catch(this._err) }, '↷'),
+      h('button.btn', { 'data-help': 'ui:fm1-undo', title: 'Deshacer en el FM-1', disabled: !live, 'aria-label': 'Deshacer en el FM-1', onclick: () => dev.live(5, 0).catch(this._err) }, icon('undo')),
+      h('button.btn', { 'data-help': 'ui:fm1-undo', title: 'Rehacer en el FM-1', disabled: !live, 'aria-label': 'Rehacer en el FM-1', onclick: () => dev.live(5, 1).catch(this._err) }, icon('redo')),
       h('button.btn', { 'data-help': 'ui:fm1-tap', title: 'TAP tempo', disabled: !live, onclick: () => dev.layerTap(LAYER.GLO, 15).catch(this._err) }, 'TAP'),
       h('div.bpm-knob', {}, this._knob(SCOPE.GLOBAL, G.BPM, null, { size: 'sm' }).el));
     this.playBtn = transport.querySelector('.play');
@@ -169,7 +171,6 @@ export class DevicePanel {
 
   _strip(i) {
     const dev = this.dev;
-    const color = TRACK_COLORS[i];
     const drum = dev.isDrum(i);
     const name = h('div.strip-name');
     const meter = h('div.meter', {}, h('div.meter-fill'));
@@ -181,9 +182,9 @@ export class DevicePanel {
     const pan = this._knob(SCOPE.TRACK, P.PAN, i, { size: 'xs' });
     const mute = h('button.mini.mute', { 'data-help': 'ui:mute', title: 'Mute', onclick: () => this._mute(i) }, 'M');
     const solo = h('button.mini.solo', { 'data-help': 'ui:solo', title: 'Solo', disabled: !dev.hasLive, onclick: () => dev.layerTap(LAYER.GLO, 4 + i).catch(this._err) }, 'S');
-    const select = h('button.mini.sel', { 'data-help': 'ui:edit', title: 'Editar esta pista (la selecciona en el FM-1)', onclick: () => this._select(i, 'sound') }, '✎');
+    const select = h('button.mini.sel', { 'data-help': 'ui:edit', title: 'Editar esta pista (la selecciona en el FM-1)', 'aria-label': `Editar ${TRACK_NAMES[i]}`, onclick: () => this._select(i, 'sound') }, icon('draw', 12));
     const steps = h('div.step-dots');
-    const el = h('div.strip', { style: { '--c': color } },
+    const el = h('div.strip', { style: trackStyle(i) },
       h('div.strip-head', {}, h('span.strip-tag', {}, TRACK_NAMES[i]), name),
       h('div.strip-mid', {}, meter, fader), pan ? h('div.strip-pan', {}, pan.el) : null,
       h('div.strip-btns', {}, mute, solo, select), steps);
@@ -226,7 +227,7 @@ export class DevicePanel {
     if (this.tab === 'steps') this.steps?.setPlayhead(st.playing ? st.tracks[this.dev.sel]?.step : null);
     if (this.tab !== 'mix') return;
     this.playBtn?.classList.toggle('on', st.playing);
-    if (this.playBtn) this.playBtn.textContent = st.playing ? '■' : '▶';
+    if (this.playBtn && this.playBtn.dataset.playing !== String(st.playing)) { this.playBtn.dataset.playing = String(st.playing); setKey(this.playBtn, st.playing ? 'stop' : 'play'); }
     this.recBtn?.classList.toggle('on', !!st.recTracks || st.recWait);
     this.sectionBtns?.forEach((b, k) => {
       b.classList.toggle('stored', !!((st.sectionsStored >> k) & 1));
@@ -307,7 +308,7 @@ export class DevicePanel {
   _trackPicker(tab) {
     const dev = this.dev;
     return h('div.track-picker', { 'data-help': 'ui:track-pick' }, dev.tracks.map((t, i) => h(`button.track-btn${dev.sel === i ? '.on' : ''}`, {
-      style: { '--c': TRACK_COLORS[i] }, onclick: () => this._select(i, tab),
+      style: trackStyle(i), onclick: () => this._select(i, tab),
     }, h('b', {}, TRACK_NAMES[i]), h('span', {}, dev.engineName(i)))));
   }
 
@@ -339,7 +340,7 @@ export class DevicePanel {
   _renderSteps() {
     const wrap = h('div.steps-wrap');
     clear(this.body, this._trackPicker('steps'), wrap);
-    this.steps = new StepEditor(wrap, this.dev, TRACK_COLORS);
+    this.steps = new StepEditor(wrap, this.dev, trackStyle);
     this.steps.load(this.dev.sel);
   }
 

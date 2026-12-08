@@ -3,7 +3,7 @@
 // apart (store/db.js) under its source id. Positions are in bars of the project's tempo; a clip repeats its
 // source (a captured loop) for as long as it lasts.
 
-export const LANE_COLORS = ['#ff7a45', '#36cfc9', '#b37feb', '#ffd666', '#73d13d', '#ff85c0', '#69c0ff', '#ffa940'];
+import { bandHue, bandOf, hueOfColor } from './bands.js';
 
 export function uid(prefix = 'id') {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -35,8 +35,8 @@ export function ensureTrackLanes(p) {
   TRACK_NAMES.forEach((name, t) => {
     if (trackLane(p, t)) return;
     const reuse = free.shift();
-    if (reuse) Object.assign(reuse, { track: t, name, color: LANE_COLORS[t] });
-    else p.lanes.push({ id: uid('lane'), track: t, name, color: LANE_COLORS[t], gain: 1, mute: false, solo: false });
+    if (reuse) Object.assign(reuse, { track: t, name, hue: bandHue(t) });
+    else p.lanes.push({ id: uid('lane'), track: t, name, hue: bandHue(t), gain: 1, mute: false, solo: false });
   });
   p.lanes.sort((a, b) => (isTrackLane(a) ? a.track : 99) - (isTrackLane(b) ? b.track : 99));
 }
@@ -44,7 +44,7 @@ export function ensureTrackLanes(p) {
 /** An extra layer (not one of the FM-1's tracks). */
 export function addLane(p, name) {
   const n = p.lanes.filter((l) => !isTrackLane(l)).length;
-  const lane = { id: uid('lane'), track: null, name: name || `Capa ${n + 1}`, color: LANE_COLORS[(TRACK_NAMES.length + n) % LANE_COLORS.length], gain: 1, mute: false, solo: false };
+  const lane = { id: uid('lane'), track: null, name: name || `Capa ${n + 1}`, hue: bandHue(TRACK_NAMES.length + n), gain: 1, mute: false, solo: false };
   p.lanes.push(lane);
   return lane;
 }
@@ -192,7 +192,8 @@ export function normalizeProject(x) {
     if (t !== null) seen.add(t);
     return {
       id: String(l.id), track: t, name: t !== null ? TRACK_NAMES[t] : String(l.name || `Capa ${i + 1}`),
-      color: l.color || LANE_COLORS[i % LANE_COLORS.length], gain: Number(l.gain ?? 1), mute: !!l.mute, solo: !!l.solo,
+      // a colour of its own: the track's band, or the layer's (a hex from before the bands: the nearest band)
+      hue: t !== null ? bandHue(t) : bandOf(Number(l.hue))?.hue ?? hueOfColor(l.color) ?? bandHue(TRACK_NAMES.length + i), gain: Number(l.gain ?? 1), mute: !!l.mute, solo: !!l.solo,
     };
   });
   ensureTrackLanes(p);
