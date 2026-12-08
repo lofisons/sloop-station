@@ -123,3 +123,52 @@ test('a silent device times out and is reported lost', async () => {
   const dev = new SloopDevice({ send() {}, listen: () => () => {} }, { timeoutMs: 20 });
   await assert.rejects(dev.connect());
 });
+
+test('song order: read from the FM-1, written back, refused while it plays another order', async () => {
+  const { dev, mock } = await setup();
+  const song = await dev.readSong();
+  assert.deepEqual(song.entries.map((e) => e.section), [0, 1, 2, 3]);
+  assert.equal(song.stored[0], true);
+  const next = { loop: true, entries: [{ section: 0, bars: 8 }, { section: 1, bars: 2 }] };
+  assert.equal(await dev.writeSong(next), 'ok');
+  const back = await dev.readSong();
+  assert.deepEqual({ loop: back.loop, entries: back.entries }, next);
+  await assert.rejects(dev.writeSong({ loop: false, entries: [] }));
+  mock.playing = true;
+  assert.equal(await dev.writeSong({ loop: false, entries: [{ section: 2, bars: 4 }] }), 'playing');
+  dev.disconnect();
+});
+
+test('notes both ways: the app plays the selected track, the FM-1’s keys come back', async () => {
+  const { dev, mock } = await setup();
+  const heard = [];
+  mock.onNoteIn = (t, n, v) => heard.push([t, n, v]);
+  assert.equal(dev.note(0, 60, 100), true);
+  dev.note(0, 60, 0);
+  await sleep(5);
+  assert.deepEqual(heard, [[0, 60, 100], [0, 60, 0]]);
+  const got = [];
+  dev.on('note', (e) => got.push([e.track, e.note, e.vel]));
+  mock.devKey(64, true);
+  await sleep(5);
+  assert.deepEqual(got, [[dev.sel, 64, 100]]);
+  assert.ok(dev.heldOn(dev.sel).has(64));
+  mock.devKey(64, false);
+  await sleep(5);
+  assert.ok(!dev.heldOn(dev.sel).has(64));
+  dev.disconnect();
+});
+
+test('sound check: why the FM-1 would not sound the app’s notes', async () => {
+  const { dev } = await setup();
+  assert.deepEqual(dev.soundCheck(0), []);
+  dev.g[G.ROUTE] = 1;
+  assert.deepEqual(dev.soundCheck(0), ['in-clock']);
+  dev.g[G.ROUTE] = 3;                                    // CH 2 only
+  assert.deepEqual(dev.soundCheck(0), ['in-channel']);
+  assert.deepEqual(dev.soundCheck(1), []);
+  dev.g[G.ROUTE] = 0;
+  dev.g[G.SYNC] = 1;
+  assert.ok(dev.soundCheck(0).includes('sync-external'));
+  dev.disconnect();
+});

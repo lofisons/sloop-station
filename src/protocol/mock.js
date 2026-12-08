@@ -4,7 +4,7 @@
 // to whoever plays it (src/audio/mock-synth.js in the browser).
 import {
   CMD, SCOPE, LIVE_OP, LAYER, STEP_TIME, FMT, frame, parseFrame, encV14, decV14, encString, encU7n, Reader,
-  readStep, stepBytes, liveStateBytes,
+  readStep, stepBytes, liveStateBytes, BK, SONG, crc32, pack7, unpack7, encodeSong, decodeSong, validSong,
 } from './sysex.js';
 import { TRACK_PARAMS, GLOBAL_PARAMS, ENGINE_NAMES, MOCK_KIT_NAMES } from './param-tables.js';
 import { P, G, divSixteenths } from './params.js';
@@ -12,6 +12,7 @@ import { P, G, divSixteenths } from './params.js';
 const NSTEP = 64;
 const NTRK = 4;
 const DRUM = 3;
+const DRUM_GM = [36, 35, 38, 39, 42, 46, 44, 37, 40, 43, 48, 49, 51, 70, 63, 56];   // sysex.js DRUM_LANES
 const P_E0 = TRACK_PARAMS.length;
 const P_COUNT = P_E0 + 8;
 const ENGINE_PARAM_LABELS = ['SHAPE', 'TONE', 'CUT', 'RES', 'ENV', 'DRIVE', 'SUB', 'NOISE'];
@@ -21,6 +22,13 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function engineDesc(drum, k) {
   if (drum && k === 0) return { label: 'KIT', fmt: FMT.ENUM, min: 0, max: MOCK_KIT_NAMES.length - 1, def: 0, names: MOCK_KIT_NAMES, unit: '' };
   return { label: ENGINE_PARAM_LABELS[k], fmt: FMT.PCT, min: 0, max: 127, def: 64, unit: '' };
+}
+
+/** The settings object: "PER3", the rest opaque here, the song order A B C D, 4 bars each (arr_defaults). */
+function mockSettings() {
+  const b = Uint8Array.from({ length: 88 }, (_, i) => (i * 37 + 5) & 0xff);
+  b.set([0x33, 0x52, 0x45, 0x50]);
+  return encodeSong(b, { loop: false, entries: [0, 1, 2, 3].map((section) => ({ section, bars: 4 })) });
 }
 
 function emptyStep() { return { n: 0, notes: [], time: STEP_TIME.REST, flags: 0, vel: 100, lvl: 0, rat: 0 }; }
@@ -79,6 +87,15 @@ export class MockSloop {
     if (this.opts.demo) demoPattern(this.tracks);
     this.sections = [null, null, null, null];
     this.section = -1;
+    if (this.opts.demo) {
+      // two sections stored: A as it is, B with the keys out and the bass an octave up
+      this._storeSection(0);
+      const b = JSON.parse(JSON.stringify(this.sections[0]));
+      b[1].p[P.MUTE] = 1;
+      b[0].steps.forEach((st) => { st.notes = st.notes.map((n) => n + 12); });
+      this.sections[1] = b;
+      this.section = 0;
+    }
     this.sectionNext = -1;
     this.master = 0;
     this.playing = false;
@@ -91,6 +108,10 @@ export class MockSloop {
     this.bar = 0;
     this.received = [];
     this.onNoteIn = null;  // (track, note, velocity): notes played into the device
+    this.settings = mockSettings();
+    this.songMode = false;
+    this.song = null;      // the song playing: {entry, bar}
+    this.bkPut = null;
   }
 
   // ---- the host side of the "cable" (what SloopDevice uses as its port) --------------------------------
@@ -149,6 +170,28 @@ export class MockSloop {
     if (this.watch & 1) this._send(frame(CMD.STEP_CHANGED, [index, this.sel]));
   }
 
+  /** A key of the FM-1 pressed (down) or let go: its note goes out on the selected track's channel (MIDI OUT = KEYS). */
+  devKey(note, down, vel = 100) {
+    const ch = this.channelOf(this.sel);
+    if (ch) this._send([(down ? 0x90 : 0x80) | (ch - 1), note & 127, down ? vel : 0]);
+  }
+
+  /** A track's MIDI channel (GLO › MIDI), 0: OFF. */
+  channelOf(t) { return t === DRUM ? this.g[G.DRCH] ?? 10 : this.g[[G.CH1, G.CH2, G.CH3][t]] ?? t + 1; }
+
+  /** MIDI OUT = SEQ: the sequencer's notes go out as it plays them (at their time: they are scheduled ahead). */
+  _seqOut(t, time, data, gate) {
+    if (this.g[G.MIDI] !== 1) return;
+    const ch = this.channelOf(t);
+    if (!ch) return;
+    const notes = data.step ? (data.step.time === STEP_TIME.NOTE ? data.step.notes : [])
+      : data.lanes.map((l, k) => (l.on ? DRUM_GM[k] : -1)).filter((n) => n >= 0);
+    if (!notes.length) return;
+    const wait = Math.max(0, (time - this.opts.now()) * 1000);
+    setTimeout(() => notes.forEach((n) => this._send([0x90 | (ch - 1), n, 100])), wait);
+    setTimeout(() => notes.forEach((n) => this._send([0x80 | (ch - 1), n, 0])), wait + gate * 1000);
+  }
+
   // ---- the sequencer ----------------------------------------------------------------------------------
   get bpm() { return this.g[G.BPM]; }
   get barDur() { return (60 / this.bpm) * 4; }
@@ -160,8 +203,25 @@ export class MockSloop {
   }
   lenOf(t) { return clamp(this.tracks[t].p[P.SLEN] || 16, 1, NSTEP); }
 
+  get songOrder() { return decodeSong(this.settings); }
+
+  /** Song mode, at a bar: move through the order (arranger.h arr_next). False when a song without loop has ended. */
+  _songBar() {
+    const order = this.songOrder, s = this.song;
+    if (s.bar === 0 && s.entry === 0 && !s.started) { s.started = true; this.sectionNext = order.entries[0].section; return true; }
+    if (++s.bar < order.entries[s.entry].bars) return true;
+    s.bar = 0;
+    if (++s.entry >= order.entries.length) {
+      if (!order.loop) { this.song = null; return false; }
+      s.entry = 0;
+    }
+    this.sectionNext = order.entries[s.entry].section;
+    return true;
+  }
+
   start(at = this.opts.now() + 0.05) {
     if (this.playing) return;
+    if (this.songMode) this.song = { entry: 0, bar: 0, started: false };
     this.playing = true;
     this.pos.fill(0);
     this.nextStepAt.fill(at);
@@ -173,6 +233,7 @@ export class MockSloop {
   stop() {
     if (!this.playing) return;
     this.playing = false;
+    this.song = null;
     this.onTransport?.(false, this.opts.now());
   }
 
@@ -187,6 +248,7 @@ export class MockSloop {
     if (!this.playing) return;
     while (this.nextBarAt < until) {
       const at = this.nextBarAt;
+      if (this.song && !this._songBar()) { this.stop(); return; }
       if (this.sectionNext >= 0) this._loadSection(this.sectionNext);
       this.onBar?.(at, this.bar++);
       this.nextBarAt += this.barDur;
@@ -195,7 +257,8 @@ export class MockSloop {
       const tr = this.tracks[t];
       while (this.nextStepAt[t] < until) {
         const i = this.pos[t] % this.lenOf(t);
-        if (this.audible(t)) this.onStep?.(t, i, this.nextStepAt[t], tr.drum ? { lanes: tr.dsteps[i] } : { step: tr.steps[i] }, tr);
+        const data = tr.drum ? { lanes: tr.dsteps[i] } : { step: tr.steps[i] };
+        if (this.audible(t)) { this.onStep?.(t, i, this.nextStepAt[t], data, tr); this._seqOut(t, this.nextStepAt[t], data, this.stepDur(t) * 0.8); }
         this.pos[t] = (i + 1) % this.lenOf(t);
         this.nextStepAt[t] += this.stepDur(t);
       }
@@ -225,7 +288,9 @@ export class MockSloop {
         step: this.playing ? (this.pos[i] + this.lenOf(i) - 1) % this.lenOf(i) : 0, len: this.lenOf(i),
         meter: this.playing && this.audible(i) ? 96 + Math.round(16 * Math.abs(Math.sin(now * 7 + i))) : 0,
       })),
-      master: this.master,
+      master: this.master, songMode: this.songMode, songPlays: !!this.song,
+      songEntry: this.song ? this.song.entry : 0, songEntries: this.songOrder.entries.length,
+      songBar: this.song ? this.song.bar : 0, songEntryBars: this.song ? this.songOrder.entries[this.song.entry].bars : 0,
     };
   }
 
@@ -241,6 +306,7 @@ export class MockSloop {
       else if (layer === LAYER.SAVE && key < 4) {
         if (this.playing) this.sectionNext = key; else this._loadSection(key);
       } else if (layer === LAYER.SAVE && key >= 4 && key < 8) this._storeSection(key - 4);
+      else if (layer === LAYER.SAVE && key === 12 && !this.playing) this.songMode = !this.songMode;
     } else if (op === LIVE_OP.REC) this.rec = this.rec ? 0 : 1 << this.sel;
     else if (op === LIVE_OP.MASTER) this.master = a[1] >= 127 ? 0 : a[1] + 1;
     return [op, ...liveStateBytes(this._liveState())];
@@ -358,6 +424,42 @@ export class MockSloop {
         return this._drumStepBytes(a[0]);
       }
       case CMD.LIVE: return this._live(a);
+      case CMD.BK_LIST: {
+        // the snapshot: the settings and the stored sections (a section never stored: length 0)
+        this.bkSnap = new Map([[BK.SETTINGS, Uint8Array.from(this.settings)],
+          ...BK.SECTIONS.map((id, k) => [id, this.sections[k] ? new TextEncoder().encode(JSON.stringify(this.sections[k])) : new Uint8Array(0)])]);
+        const out = [0, this.bkSnap.size];
+        for (const [id, d] of this.bkSnap) out.push(id, ...encU7n(d.length, 5), ...encU7n(crc32(d), 5));
+        return out;
+      }
+      case CMD.BK_GET: {
+        const r = new Reader(a);
+        const id = r.b(), off = r.u(5), n = r.b() | (r.b() << 7);
+        const d = this.bkSnap?.get(id);
+        const rc = !this.bkSnap ? 5 : !d || !n || n > 256 || off + n > d.length ? 1 : 0;
+        return [id, rc, ...encU7n(off, 5), n & 0x7f, (n >> 7) & 0x7f, ...(rc ? [] : pack7(d.subarray(off, off + n)))];
+      }
+      case CMD.BK_PUT: {
+        const r = new Reader(a);
+        const op = r.b(), id = r.b();
+        let rc = 1;
+        if (op === 0) {
+          const len = r.u(5), crc = r.u(5) >>> 0;
+          if (id === BK.SETTINGS) { this.bkPut = { id, len, crc, pos: 0, buf: new Uint8Array(len) }; this.bkSnap = null; rc = 0; }
+        } else if (!this.bkPut || this.bkPut.id !== id) rc = 5;
+        else if (op === 1) {
+          const off = r.u(5), d = Uint8Array.from(unpack7(r.rest()));
+          if (off === this.bkPut.pos && d.length <= this.bkPut.len - off) { this.bkPut.buf.set(d, off); this.bkPut.pos += d.length; rc = 0; }
+        } else if (op === 2) {
+          const put = this.bkPut;
+          this.bkPut = null;
+          const order = put.pos === put.len && crc32(put.buf) === put.crc && put.buf.length >= SONG.OFF + SONG.SIZE ? decodeSong(put.buf) : null;
+          if (!order || !validSong(order)) rc = 2;
+          else if (this.playing && JSON.stringify(order) !== JSON.stringify(this.songOrder)) rc = 3;
+          else { this.settings = put.buf; rc = 0; }
+        } else if (op === 3) { this.bkPut = null; rc = 0; }
+        return [op, id, rc];
+      }
       default: return null;
     }
   }

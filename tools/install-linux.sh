@@ -10,5 +10,5 @@ cp "$HERE/assets/icon.svg" "$ICONS/scalable/apps/m-jolnir.svg"
 cp "$HERE/assets/icon-512.png" "$ICONS/512x512/apps/m-jolnir.png"
 sed "s|^Exec=.*|Exec=$BIN/m-jolnir|" "$HERE/packaging/m-jolnir.desktop" > "$APPS/m-jolnir.desktop"
 command -v update-desktop-database >/dev/null && update-desktop-database "$APPS" || true
-echo "Listo: busca m-jolnir en tu menú, o ejecuta: m-jolnir"
-case ":$PATH:" in *":$BIN:"*) ;; *) echo "(Añade $BIN a tu PATH para usar el comando en la terminal.)";; esac
+echo "Done: find m-jolnir in your menu, or run: m-jolnir"
+case ":$PATH:" in *":$BIN:"*) ;; *) echo "(Add $BIN to your PATH to use the command in a terminal.)";; esac

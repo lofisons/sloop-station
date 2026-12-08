@@ -1,90 +1,97 @@
 # 🔨 m-jolnir
 
-**El sidekick del M-VAVE FM-1 con [SLOOP](https://github.com/isod89/sloop-fm1).** Conecta tu FM-1 al teléfono
-(Android) o a la laptop (Linux) y la pantallita del aparato se vuelve una pantalla grande:
+**The companion app for the M-VAVE FM-1 running [SLOOP](https://github.com/isod89/sloop-fm1).** Plug the FM-1 into
+a phone (Android) or a computer (Linux, Windows) and its small screen becomes a big one: every SLOOP screen, its
+oscilloscope, notes both ways, the song order, and the song's export to WAV or MP3.
 
-- **Controles espejo, en los dos sentidos.** Las 4 pistas (mezcla, pan, mute, solo), todas las páginas de sonido
-  de la pista elegida (ENV, LFO, FX, EDIT 1/2, ARP, PATTERN…), las globales (BPM, MASTER, DELAY, DRUMS…),
-  el transporte y las secciones A–D. Mueves una perilla en la app y se mueve en el FM-1; la giras en el FM-1 y
-  se mueve (y parpadea) en la app.
-- **Componer a mano.** El patrón entero de la pista: la batería como 16 carriles × LEN pasos, los sintes como un
-  piano roll. Clic o arrastra para pintar golpes y notas (acordes de hasta 4), clic derecho / mantener pulsado para el
-  nivel GHOST/SOFT/HARD, *⁀ Ligar* para notas largas, largo del patrón (− / +), *×2* (copia el patrón detrás de sí
-  mismo), *Borrar todo*, octava ▲/▼ y 🔊 para oír cada golpe al ponerlo. Todo se escribe en el FM-1 al momento (y lo
-  que cambies en el aparato aparece aquí), así que suena, se captura y se exporta como cualquier loop.
-- **Captura de loops sincronizada.** SLOOP 2.3+ manda su audio por el mismo cable USB. m-jolnir lo graba sin parar
-  y corta loops **exactos al compás**: *Capturar* (los próximos N compases), *Lo último* (los N compases que
-  acaban de sonar: captura retroactiva) o *Toma libre*. "Auto" mide el largo del patrón.
-- **Las 4 pistas del FM-1, por separado.** El arreglo tiene siempre las pistas de SLOOP: T1, T2, T3 (sintes, con el
-  motor que tengan en el aparato) y DRUMS. Eliges cuál capturar; mientras graba, m-jolnir silencia las otras tres en
-  el FM-1 y luego las deja como estaban, así cada pista queda en su propio loop. *Lo último* y la toma libre graban
-  la mezcla (ya sonó). Las *capas extra* (tomas de la mezcla, audio importado) se activan en ⚙ Ajustes.
-- **Timeline para armar el beat.** Arrastra los loops a sus pistas, estíralos (se repiten), muévelos,
-  divídelos, duplícalos, silencia/solo por pista, región de loop, deshacer/rehacer.
-- **Sesión (lanzador de loops).** Una cuadrícula como la vista Session de un DAW: cada columna es una pista del
-  FM-1, cada fila una de sus secciones A–D (lo que capturas mientras suena la B cae en la fila B). Toca un loop y entra en el próximo compás; lanza una fila entera; *Grabar al arreglo*
-  convierte lo que vas lanzando en clips del timeline. Para probar combinaciones antes de arreglar.
-- **Modo aprendizaje.** Pasa el cursor (o toca) cualquier control y te explica qué hace en palabras sencillas
-  (qué es una envolvente, un LFO, un arpegiador, el swing…) con un tip práctico; además un recorrido guiado de
-  1 minuto. Se enciende y apaga en ⚙ Ajustes.
-- **Exportar a MP3** (o WAV) en un toque. En Android se abre el menú de compartir.
-- **Modo demo** con un FM-1 simulado, para probar todo sin el aparato.
-- **Apps para Linux, Windows y Android**, que funcionan sin conexión y guardan tus proyectos en el dispositivo; `.mr`
-  para pasarlos del teléfono a la laptop y viceversa. También corre en el navegador (Chrome) como PWA.
-- **Lo último que moviste en el FM-1** queda marcado en el panel, con un atajo a su página.
+## Features
 
-## Requisitos
+- **Extended mode.** Every SLOOP screen on demand, from a row of keys as the FM-1's own buttons reach them. The app
+  and the FM-1 each show the screen their player chose, and everything changes both ways: turn a knob in the app and
+  it moves on the FM-1; turn it on the FM-1 and it moves (and flashes) in the app.
+- **The screens:**
+  - **HOME**: SLOOP's real HOME. An oscilloscope draws the FM-1's USB audio, with readings in its corners (track,
+    engine and preset; BPM; section or song position; level), the four HOME knobs SLOOP shows for that engine, and a
+    keyboard.
+  - **TRACKS**: the mixer. A perform row (FILL, undo, redo, TAP, BPM), sections A–D, and a strip per track with
+    level, pan, mute and solo.
+  - **NOTES**: a track picker, the PATTERN page, and the pattern itself: the drum track as 16 lanes × LEN steps, a
+    synth track as a piano roll. Click or drag to paint hits and notes (chords of up to 4), right-click or hold for
+    the GHOST/SOFT/HARD level, ties for long notes, pattern length, ×2 (copy the pattern after itself), clear,
+    octave up/down, and hear each hit as it goes in. Every edit is written to the FM-1 at once, and edits made on
+    the FM-1 show up here.
+  - **SONG**: SLOOP's song order. Up to 16 entries, each a section A–D played for 1–64 bars, drawn as blocks as wide
+    as their bars; a loop flag; a switch between song and loop mode. Changes are saved to the FM-1; while it plays,
+    they wait for a stop. **Export**: the FM-1 plays the song in song mode, the app records its USB audio, trims and
+    normalizes it, and saves it as WAV or MP3 (on Android, where you choose).
+  - The sound pages by family: **ENV**, **LFO**, **FX**, **SCALE**, **EDIT**, **ARP**; then **GLO** (global
+    settings) and **SAVE** (store sections; tools: clear the sequence, init the sound, new project).
+- **Notes both ways.** The app's keyboard (also the computer's keys: A W S E D F…) and the piano roll play the FM-1
+  over MIDI on the track's channel. Keys pressed on the FM-1, and its sequencer's notes with GLO › MIDI 2 › OUT =
+  SEQ, light up in the app's keyboard and in the piano roll's row names. A line under the keyboard says why the FM-1
+  would not sound: MIDI IN set to CLOCK or to a single channel, the track's channel OFF, the track muted, its level
+  at 0, another track soloed, or external sync.
+- **Learning mode.** Point at (or tap) any control and it explains what it does in plain words, with a practical
+  tip; plus a one-minute guided tour. Turned on and off in ⚙ Settings.
+- **Demo mode** with a simulated FM-1, to try everything without the device.
+- **Your language.** The interface follows the device's language: English or Spanish.
+- **No projects of its own.** The FM-1 is the source of truth; the app only stores its own settings, locally.
+- **Apps for Linux, Windows and Android** that work offline. It also runs in the browser (Chrome) as a PWA.
+
+The FM-1 has no USB audio output, so no audio goes back to it: it plays through its own jack. The app can play the
+FM-1's sound through the computer (monitor) if you want to hear it there.
+
+## Requirements
 
 | | |
 | --- | --- |
-| **FM-1** | Con **SLOOP 2.7 o más nuevo** para todo (transporte, secciones, LIVE). Con 2.3–2.6 funcionan los controles, pasos y captura (el audio USB llega desde 2.3). El firmware de fábrica de M-VAVE no habla este protocolo. |
-| **Linux** | x86-64. AppImage (cualquier distribución) o `.deb` (Debian, Ubuntu, Mint…). |
-| **Windows** | Windows 10 u 11 de 64 bits. |
-| **Android** | Android 6 o más nuevo, con USB host (casi todos) y un cable USB-C OTG al FM-1. |
-| **Web** | Si prefieres el navegador: Chrome o Chromium (los únicos con **Web MIDI con SysEx**). |
+| **FM-1** | **SLOOP 2.7 or newer** for everything (transport, sections, song export). The song order needs SLOOP with the backup protocol (2.5 or newer, protocol 6). The USB audio (oscilloscope, export) arrives from 2.3. M-VAVE's factory firmware does not speak this protocol. |
+| **Linux** | x86-64. AppImage (any distribution) or `.deb` (Debian, Ubuntu, Mint…). |
+| **Windows** | Windows 10 or 11, 64-bit. |
+| **Android** | Android 6 or newer, with USB host (almost all) and a USB-C OTG cable to the FM-1. |
+| **Web** | Chrome or Chromium, if you prefer the browser (the only ones with **Web MIDI with SysEx**). |
 
-## Instalar
+## Install
 
-Las versiones listas para instalar están en [Releases](https://github.com/lofisons/m-jolnir/releases).
+Ready-to-install builds are in [Releases](https://github.com/lofisons/m-jolnir/releases).
 
 ### Linux
 
-- **AppImage:** descarga `m-jolnir-…-linux-x86_64.AppImage`, dale permiso de ejecución y ábrelo. Funciona en cualquier
-  distribución, sin instalar nada.
+- **AppImage:** download `m-jolnir-…-linux-x86_64.AppImage`, make it executable and open it. Works on any
+  distribution, with nothing to install.
 
   ```bash
   chmod +x m-jolnir-*-linux-x86_64.AppImage
   ```
 
-- **.deb:** se instala con su icono en el menú, y los archivos `.mr` se abren con m-jolnir al hacer doble clic.
+- **.deb:** installs with its icon in the menu.
 
   ```bash
   sudo apt install ./m-jolnir-*-linux-amd64.deb
   ```
 
-El FM-1 aparece como dispositivo MIDI "Felucca" y como entrada de audio USB. Si m-jolnir no lo encuentra, revisa que
-tu usuario esté en el grupo `audio`.
+The FM-1 shows up as the MIDI device "Felucca" and as a USB audio input. If m-jolnir does not find it, check that your
+user is in the `audio` group.
 
 ### Windows
 
-- **Instalador (recomendado):** `m-jolnir-…-windows-x64-setup.exe`. Se instala solo para tu usuario (no pide
-  administrador), deja m-jolnir en el menú Inicio (y en el escritorio si quieres), abre los `.mr` con doble clic y se
-  desinstala desde *Configuración → Aplicaciones*. Tus proyectos no se borran al desinstalar.
-- **Portable:** `m-jolnir-…-windows-x64-portable.exe` se abre sin instalar.
-- **.zip:** descomprímelo donde quieras y abre `m-jolnir.exe`.
+- **Installer (recommended):** `m-jolnir-…-windows-x64-setup.exe`. Installs for your user only (no administrator
+  needed), in English, or in Spanish on a Spanish Windows; puts m-jolnir in the Start menu (and on the desktop if you
+  want), and uninstalls from *Settings → Apps*.
+- **Portable:** `m-jolnir-…-windows-x64-portable.exe` opens without installing.
+- **.zip:** unzip it anywhere and open `m-jolnir.exe`.
 
-Al no estar firmado, Windows SmartScreen puede avisar la primera vez: *Más información → Ejecutar de todas formas*.
-Cierra cualquier otro programa que use el FM-1 por MIDI (en Windows un puerto MIDI solo lo puede usar una app a la vez).
+The builds are not signed, so Windows SmartScreen may warn the first time: *More info → Run anyway*. Close any other
+program using the FM-1 over MIDI (on Windows a MIDI port can be used by only one app at a time).
 
 ### Android
 
-Instala `m-jolnir-…-android.apk`. Hace falta permitir *instalar apps de origen desconocido* para tu navegador o gestor
-de archivos. Conecta el FM-1 con un cable OTG; la primera captura pide permiso para el "micrófono", que es el audio
-USB del FM-1. Los `.mr` se abren desde el gestor de archivos, y las exportaciones se guardan donde elijas.
-La app va en horizontal (gira con el teléfono, pero no se pone en vertical): el FM-1 y el timeline quedan uno al
-lado del otro, con una barra a la izquierda para cambiar entre ellos.
+Install `m-jolnir-…-android.apk`. You need to allow *install unknown apps* for your browser or file manager. Connect
+the FM-1 with an OTG cable; the FM-1's USB audio is taken as the input by itself (Android asks for the "microphone"
+permission the first time: that is the FM-1's USB audio). The app is landscape (it turns with the phone, but never
+goes portrait). Exports are saved where you choose.
 
-### En el navegador (sin instalar)
+### From source, in the browser
 
 ```bash
 git clone https://github.com/lofisons/m-jolnir.git
@@ -94,72 +101,53 @@ git clone https://github.com/lofisons/m-jolnir.git
 cd m-jolnir && npm start
 ```
 
-y abre <http://127.0.0.1:5173/> en Chrome o Chromium. `./bin/m-jolnir` hace lo mismo en una ventana de Chromium en
-modo app.
+and open <http://127.0.0.1:5173/> in Chrome or Chromium. `./bin/m-jolnir` does the same in a Chromium window in app
+mode, and `tools/install-linux.sh` installs that as the `m-jolnir` command with a menu entry and its icon
+(`~/.local`).
 
-### Primeros pasos
+### Getting started
 
-1. Conecta el FM-1 por USB y pulsa **Conectar FM-1**. m-jolnir busca el puerto MIDI "Felucca" (SLOOP conserva ese
-   nombre) y la entrada de audio del mismo nombre.
-2. Recomendado: en **⚙ Ajustes** activa *Reloj MIDI del FM-1 (CLOCK OUT)* — equivale a GLO › MIDI 3 › CLOCK = OUT —
-   y los cortes serán exactos. Sin reloj, m-jolnir estima el compás con el estado LIVE (indicador "estimado").
-3. Arma un loop en el FM-1 como siempre. Elige la **Pista** (T1, T2, T3 o DRUMS), los **Compases** (o *Auto*) y
-   pulsa **Capturar**. Si el FM-1 está parado, m-jolnir le da PLAY y graba desde el primer compás.
-4. Cada captura cae en la biblioteca **Loops**, en su casilla de la Sesión (pista × sección que sonaba) y, si lo
-   dejas activado, al final de su pista del timeline. Captura las otras pistas, cambia de sección (A–D) y repite.
-   En el FM-1 las secciones se tocan con **SAVE mantenido + teclas blancas 1–4** y se guardan con **SAVE + 5–8**;
-   en m-jolnir, con los botones A–D (mantener pulsado = guardar).
-5. **Exportar MP3**.
+1. Connect the FM-1 over USB and press **Connect FM-1**. m-jolnir looks for the MIDI port "Felucca" (SLOOP keeps
+   that name) and the audio input of the same name. Or press **Try the demo**.
+2. Pick a screen from the row of keys. The FM-1 keeps showing its own; whatever you change on either side shows on
+   the other.
+3. On desktop, choose the FM-1's audio input, and an output to hear it through, in **⚙ Settings**. On Android the
+   FM-1 is the input automatically.
+4. Sections A–D: tap one in TRACKS to play it on the next bar; store to them in SAVE. On the FM-1, hold **SAVE** and
+   press white keys **1–4** to play A–D, or **5–8** to store in them.
+5. Arrange the sections in **SONG** and export the song.
 
-Si los loops capturados quedan corridos unos milisegundos (depende del sistema de audio), ajusta
-*Compensación de latencia* en ⚙ Ajustes.
+### Languages
 
-### Como artifact de Claude
+The interface speaks the device's language: English or Spanish (more later, see the [roadmap](ROADMAP.md)).
+`?lang=es` (or `?lang=en`) in the address forces one.
 
-m-jolnir también abre como artifact de Claude, pero ahí **solo en modo demo**: el artifact corre en un marco aislado
-sin acceso a MIDI ni al audio USB, así que no puede ver tu FM-1. Exporta MP3; el proyecto se guarda como `.mr.json`
-(Claude no deja bajar archivos `.mr`; se abre igual en la app) y no hay WAV.
+### As a Claude artifact
 
-## Archivos `.mr`
+m-jolnir also opens as a Claude artifact, but **only in demo mode** there: the artifact runs in a sandboxed frame
+with no access to MIDI or USB audio, so it cannot see your FM-1. It exports MP3 (not WAV).
 
-Un proyecto completo (timeline + loops) en un solo archivo, para pasarlo del teléfono a la laptop: *Proyectos →
-Guardar archivo .mr*. Se abre con *Abrir archivo…*, arrastrándolo a la ventana o, con la app instalada en Chrome,
-con doble clic (también lee los `.mjolnir` antiguos).
-
-## Atajos
-
-| Tecla | Acción |
-| --- | --- |
-| Espacio | Reproducir / parar el timeline |
-| Supr / Retroceso | Borrar el clip elegido |
-| Ctrl+D | Duplicar el clip |
-| S | Dividir el clip en el cabezal |
-| Ctrl+Z / Ctrl+Shift+Z | Deshacer / rehacer |
-| Perillas | Arrastrar (Shift = fino), rueda, flechas, doble clic = valor por defecto |
-
-## Cómo funciona
+## How it works
 
 ```
-FM-1 (SLOOP) ──USB──┬── MIDI "Felucca" ── SysEx del editor de SLOOP (F0 7D 46 4C …) ⇄ src/protocol/device.js
-                    │                     + reloj MIDI (CLOCK OUT)                    → src/sync/barclock.js
-                    └── audio USB "Felucca" (44.1 kHz) ── AudioWorklet → búfer circular → src/audio/capture.js
-                                                                                          ↓ loops al compás
-                                     timeline (src/model/project.js, src/ui/timeline.js) → mezcla → MP3 (LAME)
+FM-1 (SLOOP) ──USB──┬── MIDI "Felucca" ── SLOOP's editor SysEx (F0 7D 46 4C …) ⇄ src/protocol/device.js
+                    │                     + notes on the tracks' channels       ⇄ src/ui/keyboard.js, steps.js
+                    └── USB audio "Felucca" (44.1 kHz) → src/audio/input.js → HOME's oscilloscope, level, monitor
+                                                                             → the song's export (WAV, MP3 with LAME)
 ```
 
-- **Protocolo:** el mismo que usa el editor web oficial de SLOOP
-  ([`web/EDITOR_PROTOCOL.md`](https://github.com/isod89/sloop-fm1/blob/main/web/EDITOR_PROTOCOL.md)): `WATCH 3` + `PING`
-  para recibir los cambios del aparato (`CHANGED`, `TRACK_CHANGED`, `RELOAD`, `STEP_CHANGED`), `SET`/`TRACK_PARAM`/
-  `TRACK_MIX` para moverlo, `TRACK_STEP`/`DRUM_STEP` para los pasos y `LIVE` (op 0 cada 125 ms) para transporte,
-  secciones, medidores y posición. Una petición a la vez; los giros de perilla se agrupan.
-- **Sincronía:** con CLOCK OUT, el START y los 24 ticks por negra del FM-1 dan el compás exacto (los tiempos MIDI se
-  pasan al reloj de audio con `getOutputTimestamp`). Sin él, la posición de los pasos del estado LIVE, suavizada.
-- **Captura:** se graba todo continuamente (75 s de búfer) con número de muestra absoluto, así que un loop es solo
-  "corta de la muestra X a la Y". La longitud sale del tempo: un loop de 2 compases a 90 BPM dura exactamente
-  5,333 s y se repite sin saltos.
-- **Nada se compila:** HTML + módulos JS. El único tercero es LAME (lamejs, LGPL-3.0) en `vendor/`.
+- **Protocol:** the one SLOOP's official web editor uses
+  ([`web/EDITOR_PROTOCOL.md`](https://github.com/isod89/sloop-fm1/blob/main/web/EDITOR_PROTOCOL.md)): `WATCH 3` +
+  `PING` to get the device's changes (`CHANGED`, `TRACK_CHANGED`, `RELOAD`, `STEP_CHANGED`), `SET`/`TRACK_PARAM`/
+  `TRACK_MIX` to move it, `TRACK_STEP`/`DRUM_STEP` for the steps, `LIVE` for transport, sections, meters and
+  position, and the backup objects (`BK_LIST`/`BK_GET`/`BK_PUT`) for the song order, which lives in the settings
+  object (bytes 48..83). One request at a time; knob turns are coalesced.
+- **Song export:** the app puts the FM-1 in song mode, starts it, records its USB audio until the song ends, trims
+  the silence, normalizes the peak and encodes WAV or MP3.
+- **Nothing is compiled:** HTML + JS modules. The only third-party code at run time is LAME (lamejs, LGPL-3.0) in
+  `vendor/`, and the Geist fonts.
 
-## Desarrollo
+## Development
 
 ```bash
 npm test
@@ -169,49 +157,79 @@ npm test
 npm run e2e
 ```
 
-`npm test` prueba el protocolo contra el FM-1 simulado (`src/protocol/mock.js`), el modelo del timeline, el búfer,
-la sincronía y los codificadores WAV/MP3. `npm run e2e` abre Chromium (Playwright) en modo demo y recorre conectar →
-perillas en los dos sentidos → captura → pasos → timeline → exportar WAV y MP3 → recargar.
+```bash
+xvfb-run -a npm run e2e:desktop
+```
 
-`npm run e2e:desktop` (bajo un display; `xvfb-run -a` en un servidor) abre la app de escritorio y comprueba permisos,
-apertura de `.mr` y captura. Cómo compilar las apps de Linux, Windows y Android: [`docs/COMPILAR.md`](docs/COMPILAR.md).
+```bash
+npm run e2e:android
+```
 
-Para probar con el firmware de verdad sin un FM-1: el emulador [fm1-emu](https://github.com/joakimeriksson/fm1-emu)
-con `fm1-live --fwsc sloop.fwsc --usb` crea en Linux un dispositivo MIDI "Felucca (emu)" al que m-jolnir se conecta
-como a uno real (ver [`docs/EMULADOR.md`](docs/EMULADOR.md)).
+- `npm test`: unit tests: the protocol against the simulated FM-1 (`src/protocol/mock.js`), the MIDI framer, the
+  bands, the audio encoders, the desktop and Android adapters, the service worker's file list, and that every
+  interface string has its Spanish (`tests/i18n.test.mjs`).
+- `npm run e2e`: opens Chromium (Playwright) in demo mode: HOME and its scope, knobs both ways, notes both ways, the
+  step grid and the piano roll, the learning mode in English and Spanish, the tour, the song order and its export
+  to WAV and MP3.
+- `npm run e2e:desktop` (under a display; `xvfb-run -a` on a server): the desktop app loads from `app://`, gets MIDI
+  with SysEx and not the camera, and the demo plays into HOME's scope.
+- `npm run e2e:android`: the Android app's JS side in Chromium, through a stand-in for its MIDI and file plugins.
+
+How to build the Linux, Windows and Android apps: [`docs/BUILDING.md`](docs/BUILDING.md). Builds are made locally;
+there is no CI.
+
+To test with the real firmware and no FM-1: the [fm1-emu](https://github.com/joakimeriksson/fm1-emu) emulator with
+`fm1-live --fwsc sloop.fwsc --usb` creates a MIDI device "Felucca (emu)" on Linux that m-jolnir connects to as to a
+real one (see [`docs/EMULATOR.md`](docs/EMULATOR.md)).
+
+The spec: [`docs/specs/apps-and-sloop-flow.md`](docs/specs/apps-and-sloop-flow.md). How to contribute:
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ```
 src/
-  protocol/   sysex.js (tramas, codificaciones), params.js (páginas, formatos), device.js (el FM-1), mock.js (demo)
-  midi/       access.js (Web MIDI, busca "Felucca"), framer.js (bytes → mensajes MIDI)
-  platform/   android-midi.js, android-host.js (Web MIDI y archivos en la app de Android)
-  sync/       barclock.js (dónde empieza cada compás)
-  audio/      capture*.js, ring.js, player.js, render.js, wav.js, mp3-worker.js, mock-synth.js
-  model/      project.js (pistas, clips, segmentos), bands.js (el color de cada pista y capa)
-  store/      db.js (IndexedDB)
-  lofisounds/ el tema, la escala, los colores, ui.css y la geometría de lofisounds (copiados, ver abajo)
-  ui/         device-panel.js, steps.js, timeline.js, session.js, learn.js, knob.js, dom.js
-desktop/      la app de escritorio (Electron): main.cjs, preload.cjs, paths.cjs
-android/      la app de Android (Capacitor): plugins MidiBridge (USB MIDI) y HostFiles (guardar/abrir)
+  app.js      the shell: header, transport, connecting, settings, the song's export
+  protocol/   sysex.js (frames, encodings), params.js + param-tables.js (pages, formats), device.js (the FM-1),
+              mock.js (the demo device)
+  midi/       access.js (Web MIDI, finds "Felucca"), framer.js (bytes → MIDI messages)
+  platform/   install.js, android-midi.js, android-host.js (Web MIDI and saving files in the Android app)
+  audio/      input.js (the FM-1's USB audio), capture-worklet.js, export.js, wav.js, mp3-worker.js, mock-synth.js
+  ui/         device-panel.js (the screens), scope.js, keyboard.js, steps.js, song.js, tracks.js, knob.js,
+              learn.js + help-texts.js, dom.js
+  i18n.js     the language; i18n/es.js and i18n/help-es.js (Spanish)
+  model/      bands.js (each track's colour)
+  store/      db.js (the app's settings, IndexedDB)
+  lofisounds/ lofisounds' theme, scale, colours, ui.css and geometry (copied, see below)
+desktop/      the desktop app (Electron): main.cjs, preload.cjs, paths.cjs
+android/      the Android app (Capacitor): MidiBridge (USB MIDI) and HostFiles (saving) plugins
 ```
 
-### Diseño: lofisounds
+### Design: lofisounds
 
-El aspecto sigue las convenciones de [lofisounds](https://github.com/lofisons/lofisounds), la librería de
-lofisons: blanco y negro (claro u oscuro según el sistema), esquinas rectas, Geist Mono, líneas finas, y el color
-solo para decir "esta cosa" (cada pista y cada capa tiene su banda; DRUMS lleva el amarillo del martillo). Las
-perillas se dibujan con su geometría y cambian mientras giras; Escape devuelve una perilla a donde estaba.
+The look follows [lofisounds](https://github.com/lofisons/lofisounds), lofisons' library of audio and interface
+parts: black and white (light or dark as the system says), square corners, Geist Mono, hairlines, and colour only to
+say "this thing" (each track has its band; DRUMS takes the hammer's yellow). Knobs are drawn with its geometry and
+change while turned; Escape sends a knob back to where it was.
 
-lofisounds es React; m-jolnir es JavaScript sin compilar, así que toma sus hojas (`ui.css` dibuja por `data-slot`),
-su tema y su geometría, y no sus componentes. Para traer una versión nueva:
+lofisounds is React; m-jolnir is uncompiled JavaScript, so it takes its sheets (`ui.css` draws by `data-slot`), its
+theme and its geometry, not its components. To bring in a new version:
 
 ```bash
 node tools/lofisounds.mjs ../lofisounds
 ```
 
-Las reglas para un agente que cambie la app están en [`AGENTS.md`](AGENTS.md).
+The rules for an agent changing the app are in [`AGENTS.md`](AGENTS.md).
 
-## Licencia
+## License
 
-GPL-3.0 (como SLOOP, del que toma las tablas de parámetros y el protocolo). LAME/lamejs: LGPL-3.0
-(`vendor/lame.LICENSE.txt`). Geist y Geist Mono: SIL OFL 1.1 (`vendor/fonts`). m-jolnir no es un producto de M-VAVE ni de los autores de SLOOP.
+GPL-3.0-only, like SLOOP, from which it takes the parameter tables and the protocol. LAME/lamejs: LGPL-3.0
+(`vendor/lame.LICENSE.txt`). Geist and Geist Mono: SIL OFL 1.1 (`vendor/fonts`).
+
+## Credits
+
+- [SLOOP](https://github.com/isod89/sloop-fm1), the FM-1 firmware m-jolnir talks to, and its editor protocol.
+- [lofisounds](https://github.com/lofisons/lofisounds), the parts and the look.
+- [fm1-emu](https://github.com/joakimeriksson/fm1-emu), for testing against the real firmware.
+
+m-jolnir is not a product of M-VAVE or of SLOOP's authors.
+
+See also: [CHANGELOG](CHANGELOG.md), [ROADMAP](ROADMAP.md), [SECURITY](SECURITY.md).

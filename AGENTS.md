@@ -1,17 +1,19 @@
-# m-jolnir: para un agente
+# m-jolnir: for an agent
 
-🔨 m-jolnir es el compañero del M-VAVE FM-1 con SLOOP: JavaScript en módulos ES, sin compilar y sin framework
-(`index.html` → `src/app.js`), empaquetado para escritorio (Electron, `desktop/`) y Android (Capacitor, `android/`).
-Lee el [README](README.md) y la especificación (`docs/specs/apps-y-flujo-sloop.md`) antes de cambiar algo.
+🔨 m-jolnir is the companion app for the M-VAVE FM-1 running SLOOP: JavaScript as plain ES modules, with no build step
+and no framework (`index.html` → `src/app.js`), packaged for the desktop (Electron, `desktop/`) and Android
+(Capacitor, `android/`). Read the [README](README.md) and the spec (`docs/specs/apps-and-sloop-flow.md`) before
+changing anything.
 
-- Pruebas: `npm test` (unitarias), `npm run e2e` (Chromium, modo demo), `xvfb-run -a npm run e2e:desktop`,
-  `npm run e2e:android`. Todo cambio deja las cuatro en verde.
-- Compilar: [`docs/COMPILAR.md`](docs/COMPILAR.md). Nunca GitHub Actions.
-- La interfaz habla español.
-- Para pulir la interfaz: las skills de Emil Kowalski (`/plugin marketplace add emilkowalski/skills`,
-  `emil@emilkowalski`: `emil-design-eng`, `review-animations`, `break-ui`, `fix-layout-shift`), siempre dentro de
-  las reglas de lofisounds de abajo, que mandan en el aspecto (por ejemplo, una tecla pulsada cambia de fondo, no de
-  escala).
+- Tests: `npm test` (unit), `npm run e2e` (Chromium, demo mode), `xvfb-run -a npm run e2e:desktop`,
+  `npm run e2e:android`. Every change leaves all four green.
+- Building: [`docs/BUILDING.md`](docs/BUILDING.md). Never GitHub Actions.
+- The code and the repo are in English; the interface speaks the device's language (English, Spanish): every
+  string goes through t() and has its Spanish in src/i18n/es.js. The learning mode's texts are in
+  `src/ui/help-texts.js`, their Spanish in `src/i18n/help-es.js`; `tests/i18n.test.mjs` checks that none is missing.
+- To polish the interface: Emil Kowalski's skills (`/plugin marketplace add emilkowalski/skills`,
+  `emil@emilkowalski`: `emil-design-eng`, `review-animations`, `break-ui`, `fix-layout-shift`), always within the
+  lofisounds rules below, which rule the look (for example, a pressed key changes its background, not its scale).
 
 ## lofisounds
 

@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="es" data-app="mjolnir">
+<html lang="en" data-app="mjolnir">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="m-jolnir: el compañero DAW del M-VAVE FM-1 con SLOOP. Captura loops, arma tu beat en un timeline y exporta a MP3.">
+  <meta name="description" content="m-jolnir: the companion for the M-VAVE FM-1 running SLOOP. Every SLOOP screen, bigger: its oscilloscope, mixer, notes, song order and sound pages, both ways. Exports the song to WAV or MP3.">
   <title>m-jolnir</title>
-  <meta name="claude:search" content="m-jolnir is a small DAW companion for a pocket groovebox: mirrored knobs, a drum step grid and piano roll for writing beats and melodies by hand, loop capture and a timeline to arrange them, with MP3 export. Plain square interface, light and dark, in Geist Mono, with a mixer, sequencer and arrangement view. Similar to a step sequencer plus a loop arranger.">
+  <meta name="claude:search" content="m-jolnir is a companion app for a pocket groovebox: every screen of its firmware on a bigger display (an oscilloscope home screen, a mixer, a drum step grid and piano roll, a song order of sections, the sound pages by family), with knobs and keys that move the device and follow it, and song export to WAV or MP3. Plain square interface, light and dark, in Geist Mono.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icon-192.png">
@@ -19,16 +19,15 @@
   <link rel="stylesheet" href="src/lofisounds/scale.css">
   <link rel="stylesheet" href="src/lofisounds/colors.css">
   <link rel="stylesheet" href="src/lofisounds/ui.css">
+  <link rel="stylesheet" href="src/lofisounds/lofisounds.css">
   <link rel="stylesheet" href="src/styles.css">
 </head>
 <body>
   <div id="header"></div>
   <main class="main">
     <section id="device" class="device" aria-label="FM-1"></section>
-    <section id="arrange" class="arrange" aria-label="Timeline"></section>
   </main>
-  <nav id="nav"></nav>
-  <noscript>m-jolnir necesita JavaScript.</noscript>
+  <noscript>m-jolnir needs JavaScript.</noscript>
   <script type="module" src="src/app.js"></script>
 </body>
 </html>

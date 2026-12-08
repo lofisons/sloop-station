@@ -2,7 +2,8 @@
 // The learning mode: an explanation next to whatever you point at (any element with data-help), and a short
 // guided tour. Turned on and off from ⚙ Ajustes; nothing here gets in the way of the controls themselves.
 import { h, clear } from './dom.js';
-import { HELP, TOUR } from './help-texts.js';
+import { helpFor, tourSteps } from './help-texts.js';
+import { t } from '../i18n.js';
 
 export class Learn {
   constructor() {
@@ -45,10 +46,10 @@ export class Learn {
     if (!this.on) this.hide();
   }
 
-  static text(key) { return HELP[key] || null; }
+  static text(key) { return helpFor(key); }
 
   show(el) {
-    const entry = HELP[el.dataset.help];
+    const entry = helpFor(el.dataset.help);
     if (!entry) return;
     const [title, body, tip] = entry;
     clear(this.tip, h('b', {}, title), h('p', {}, body), tip ? h('p.help-tip-hint', {}, tip) : null);   // (replaceChildren would write "null")
@@ -73,14 +74,14 @@ export class Learn {
 
   // ---- the tour -------------------------------------------------------------------------------------------
   tour() {
-    const steps = TOUR.filter(([sel]) => { const el = document.querySelector(sel); return el && el.getClientRects().length; });
+    const steps = tourSteps().filter(([sel]) => { const el = document.querySelector(sel); return el && el.getClientRects().length; });
     if (!steps.length) return;
     this.hide();
     document.querySelector('.tour-offer')?.querySelector('.primary')?.click();   // answers the first-visit offer
     if (this.touring) return;
     this.touring = true;
     const shade = h('div.tour-spot');
-    const card = h('div.tour-card', { role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Recorrido' });
+    const card = h('div.tour-card', { role: 'dialog', 'aria-modal': 'false', 'aria-label': t('Tour') });
     document.body.append(shade, card);
     let i = 0;
     const end = () => { shade.remove(); card.remove(); this.touring = false; window.removeEventListener('resize', draw); document.removeEventListener('keydown', key); };
@@ -93,13 +94,13 @@ export class Learn {
       const pad = 6;
       Object.assign(shade.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
       card.replaceChildren(
-        h('div.tour-count', {}, `${i + 1} de ${steps.length}`),
+        h('div.tour-count', {}, t('{i} of {n}', { i: i + 1, n: steps.length })),
         h('b', {}, title), h('p', {}, text),
         h('div.tour-btns', {},
-          h('button.btn.small', { type: 'button', onclick: end }, 'Salir'),
+          h('button.btn.small', { type: 'button', onclick: end }, t('Exit')),
           h('span.spacer'),
-          i > 0 ? h('button.btn.small', { type: 'button', onclick: () => { i--; draw(); } }, 'Atrás') : null,
-          h('button.btn.small.primary', { type: 'button', onclick: () => { if (i < steps.length - 1) { i++; draw(); } else end(); } }, i < steps.length - 1 ? 'Siguiente' : 'Listo')));
+          i > 0 ? h('button.btn.small', { type: 'button', onclick: () => { i--; draw(); } }, t('Back')) : null,
+          h('button.btn.small.primary', { type: 'button', onclick: () => { if (i < steps.length - 1) { i++; draw(); } else end(); } }, i < steps.length - 1 ? t('Next') : t('Done'))));
       this._place(card, { left: r.left - pad, right: r.right + pad, top: r.top - pad, bottom: r.bottom + pad, width: r.width + pad * 2, height: r.height + pad * 2 });
       card.querySelector('.primary').focus({ preventScroll: true });
     };
@@ -115,11 +116,11 @@ export class Learn {
   /** A small, non-blocking offer of the tour (first visit). */
   offer(onAnswer) {
     const card = h('div.tour-offer', { role: 'status' },
-      h('b', {}, '¿Primera vez con m-jolnir?'),
-      h('p', {}, 'Un recorrido de 1 minuto. Con el modo aprendizaje activo, pasa el cursor (o toca) cualquier control y te explica qué hace.'),
+      h('b', {}, t('First time with m-jolnir?')),
+      h('p', {}, t('A one-minute tour. With the learning mode on, hover (or tap) any control and it tells you what it does.')),
       h('div.tour-btns', {},
-        h('button.btn.small', { type: 'button', onclick: () => { card.remove(); onAnswer(false); } }, 'Ahora no'),
-        h('button.btn.small.primary', { type: 'button', onclick: () => { card.remove(); onAnswer(true); if (!this.touring) this.tour(); } }, 'Ver recorrido')));
+        h('button.btn.small', { type: 'button', onclick: () => { card.remove(); onAnswer(false); } }, t('Not now')),
+        h('button.btn.small.primary', { type: 'button', onclick: () => { card.remove(); onAnswer(true); if (!this.touring) this.tour(); } }, t('Take the tour'))));
     document.body.append(card);
   }
 }

@@ -7,7 +7,7 @@ PORT="${MJOLNIR_PORT:-5173}"
 URL="http://127.0.0.1:${PORT}/"
 
 if ! command -v node >/dev/null 2>&1; then
-  echo "m-jolnir necesita Node.js 18 o más nuevo (sudo apt install nodejs)." >&2
+  echo "m-jolnir needs Node.js 18 or newer (sudo apt install nodejs)." >&2
   exit 1
 fi
 
@@ -24,7 +24,7 @@ for b in chromium chromium-browser google-chrome google-chrome-stable brave-brow
 done
 
 if [ -z "$BROWSER" ]; then
-  echo "No encontré Chromium/Chrome. Abre $URL en un navegador con Web MIDI." >&2
+  echo "Chromium/Chrome not found. Open $URL in a browser with Web MIDI." >&2
   xdg-open "$URL" >/dev/null 2>&1 || true
   wait
   exit 0

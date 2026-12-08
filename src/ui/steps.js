@@ -4,6 +4,7 @@
 // Writing a beat or a melody by hand: click or drag to paint (mouse/pen), tap on touch screens, hear each hit as it
 // goes in, ties for long notes, pattern length, ×2 (copy the pattern after itself), clear, octave up/down.
 import { h, clear, toast, dialog, icon } from './dom.js';
+import { t } from '../i18n.js';
 import { P, noteName } from '../protocol/params.js';
 import { DRUM_LANES, LEVEL_NAMES, STEP_TIME } from '../protocol/sysex.js';
 
@@ -26,6 +27,11 @@ export class StepEditor {
       dev.on('param', (e) => {
         if (e.scope === 0 && e.track === this.track && e.id === P.SLEN && !this._busy) this.load(this.track);
       }),
+      // a key held on the FM-1 (or its sequencer's note, with MIDI OUT = SEQ) lights its row's name
+      dev.on('note', (e) => {
+        if (e.track !== this.track || this.drum) return;
+        this.laneNames?.[e.note]?.toggleAttribute('data-held', this.dev.heldOn(this.track).has(e.note));
+      }),
     ];
   }
 
@@ -39,7 +45,7 @@ export class StepEditor {
     const token = (this._token = {});
     const len = this.len;
     const bar = h('div.progress', {}, h('div.progress-fill'));
-    clear(this.root, h('p.hint', {}, `Leyendo ${len} pasos del FM-1…`), bar);
+    clear(this.root, h('p.hint', {}, t('Reading {n} steps from the FM-1…', { n: len })), bar);
     const steps = [];
     try {
       for (let i = 0; i < len; i++) {
@@ -48,7 +54,7 @@ export class StepEditor {
         bar.firstChild.style.transform = `scaleX(${(i + 1) / len})`;
       }
     } catch (e) {
-      clear(this.root, h('p.error', {}, `No se pudieron leer los pasos: ${e.message}`), h('button.btn', { onclick: () => this.load(track) }, 'Reintentar'));
+      clear(this.root, h('p.error', {}, t('Could not read the steps: {msg}', { msg: e.message })), h('button.btn', { onclick: () => this.load(track) }, t('Try again')));
       return;
     }
     this.steps = steps;
@@ -77,27 +83,27 @@ export class StepEditor {
     const lenBtn = (label, title, fn, dis) => h('button.btn.small', { type: 'button', title, disabled: dis || this._busy, onclick: fn }, label);
     const tools = h('div.steps-tools', {},
       h('span.len-ctl', { 'data-help': 'ui:steps-len' },
-        lenBtn('−', 'Un paso menos', () => this.setLength(len - 1), len <= 1),
-        h('b', { title: 'Largo del patrón (LEN)' }, `${len} pasos`),
-        lenBtn('+', 'Un paso más', () => this.setLength(len + 1), len >= this.dev.info.nStep),
-        lenBtn('×2', 'Duplicar: copia el patrón detrás de sí mismo', () => this.double(), len * 2 > this.dev.info.nStep)),
-      this.drum ? null : h('span.seg', { role: 'group', 'aria-label': 'Herramienta', 'data-help': 'ui:steps-tool' },
-        ...[['note', 'draw', 'Notas'], ['tie', 'cut', 'Ligar']].map(([k, ic, label]) => h(`button.btn.small${this.tool === k ? '.on' : ''}`, {
+        lenBtn('−', t('One step less'), () => this.setLength(len - 1), len <= 1),
+        h('b', { title: t('Pattern length (LEN)') }, t('{n} steps', { n: len })),
+        lenBtn('+', t('One step more'), () => this.setLength(len + 1), len >= this.dev.info.nStep),
+        lenBtn('×2', t('Double: copies the pattern after itself'), () => this.double(), len * 2 > this.dev.info.nStep)),
+      this.drum ? null : h('span.seg', { role: 'group', 'aria-label': t('Tool'), 'data-help': 'ui:steps-tool' },
+        ...[['note', 'draw', t('Notes')], ['tie', 'cut', t('Tie')]].map(([k, ic, label]) => h(`button.btn.small${this.tool === k ? '.on' : ''}`, {
           type: 'button', 'aria-pressed': String(this.tool === k), onclick: () => { this.tool = k; this.render(); },
         }, icon(ic, 12), label))),
       this.drum ? null : h('span.seg', { 'data-help': 'ui:steps-oct' },
-        h('button.btn.small', { type: 'button', title: 'Octava abajo', onclick: () => { this.octave--; this.render(); } }, icon('down', 12), '8va'),
-        h('button.btn.small', { type: 'button', title: 'Octava arriba', onclick: () => { this.octave++; this.render(); } }, icon('up', 12), '8va')),
+        h('button.btn.small', { type: 'button', title: t('Octave down'), onclick: () => { this.octave--; this.render(); } }, icon('down', 12), '8va'),
+        h('button.btn.small', { type: 'button', title: t('Octave up'), onclick: () => { this.octave++; this.render(); } }, icon('up', 12), '8va')),
       h(`button.btn.small${this.audition ? '.on' : ''}`, {
-        type: 'button', 'data-help': 'ui:steps-hear', 'aria-pressed': String(this.audition), title: 'Escuchar cada golpe o nota al ponerlo',
+        type: 'button', 'data-help': 'ui:steps-hear', 'aria-pressed': String(this.audition), title: t('Hear each hit or note as it goes in'),
         onclick: () => { this.audition = !this.audition; this.render(); },
-      }, icon(this.audition ? 'volume' : 'headphone'), 'Escuchar'),
-      h('button.btn.small.danger', { type: 'button', disabled: this._busy, onclick: () => this.clearAll() }, 'Borrar todo'));
+      }, icon(this.audition ? 'volume' : 'headphone'), t('Listen')),
+      h('button.btn.small.danger', { type: 'button', disabled: this._busy, onclick: () => this.clearAll() }, t('Clear all')));
     const hint = h('p.hint.steps-hint', {}, this.drum
-      ? 'Clic o arrastra para poner/quitar golpes · clic derecho o mantén pulsado para el nivel (GHOST/SOFT/HARD)'
+      ? t('Click or drag to add/remove hits · right-click or hold for the level (GHOST/SOFT/HARD)')
       : this.tool === 'tie'
-        ? 'Toca un paso para alargar la nota anterior hasta ahí (ligadura); otra vez para quitarla'
-        : 'Clic o arrastra para poner/quitar notas (hasta 4 por paso = acordes)');
+        ? t('Tap a step to stretch the note before it up to there (a tie); tap again to remove it')
+        : t('Click or drag to add/remove notes (up to 4 per step = chords)'));
     this.grid = h(this.drum ? 'div.step-grid.drums' : 'div.step-grid', { style: this.toneOf(this.track), 'data-help': 'ui:steps-grid' });
     clear(this.root, tools, hint, h('div.step-scroll', {}, this.grid));
     this._bindPaint();
@@ -186,7 +192,7 @@ export class StepEditor {
       this.grid.append(h('button.lane-name', { type: 'button', title: `Escuchar ${ln.name}`, onclick: () => this._hear(ln.gm) }, ln.name));
       this.cells[lane] = [];
       for (let s = 0; s < len; s++) {
-        const c = this._cell(s, { 'aria-label': `${ln.name} paso ${s + 1}` });
+        const c = this._cell(s, { 'aria-label': t('{lane} step {n}', { lane: ln.name, n: s + 1 }) });
         c.dataset.lane = lane;
         this.cells[lane][s] = c;
         this.grid.append(c);
@@ -206,7 +212,7 @@ export class StepEditor {
       if (this.ver[s] === v) this.steps[s] = got;
     } catch (e) {
       if (this.ver[s] === v) this.steps[s] = before;
-      toast(`No se pudo escribir el paso: ${e.message}`, { kind: 'error' });
+      toast(t('Could not write the step: {msg}', { msg: e.message }), { kind: 'error' });
     }
     this._paintColumn(s);
   }
@@ -224,7 +230,7 @@ export class StepEditor {
     const lanes = this.steps[s].map((x) => ({ ...x }));
     const l = lanes[lane];
     lanes[lane] = l.on ? { ...l, level: (l.level + 1) % 4 } : { on: true, level: 3, ratchet: 0 };
-    toast(`${DRUM_LANES[lane].name} · paso ${s + 1}: ${LEVEL_NAMES[lanes[lane].level]}`, { ms: 1200 });
+    toast(t('{lane} · step {n}: {level}', { lane: DRUM_LANES[lane].name, n: s + 1, level: LEVEL_NAMES[lanes[lane].level] }), { ms: 1200 });
     this._hear(DRUM_LANES[lane].gm, [100, 40, 70, 127][lanes[lane].level]);
     this._write(s, lanes);
   }
@@ -249,12 +255,17 @@ export class StepEditor {
     this.grid.style.gridTemplateColumns = `3.5em repeat(${len}, minmax(22px, 1fr))`;
     this.grid.classList.add('roll');
     this.cells = {};
+    this.laneNames = {};
+    const held = this.dev.heldOn(this.track);
     for (let n = hi; n >= lo; n--) {
       const black = [1, 3, 6, 8, 10].includes(n % 12);
-      this.grid.append(h(`button.lane-name${black ? '.black' : ''}`, { type: 'button', onclick: () => this._hear(n) }, noteName(n)));
+      const name = h(`button.lane-name${black ? '.black' : ''}`, { type: 'button', onclick: () => this._hear(n) }, noteName(n));
+      if (held.has(n)) name.setAttribute('data-held', '');
+      this.laneNames[n] = name;
+      this.grid.append(name);
       this.cells[n] = [];
       for (let s = 0; s < len; s++) {
-        const c = this._cell(s, { class: black ? 'black' : '', 'aria-label': `${noteName(n)} paso ${s + 1}` });
+        const c = this._cell(s, { class: black ? 'black' : '', 'aria-label': t('{lane} step {n}', { lane: noteName(n), n: s + 1 }) });
         c.dataset.note = n;
         this.cells[n][s] = c;
         this.grid.append(c);
@@ -275,7 +286,7 @@ export class StepEditor {
   _tieSet(s, on) {
     const st = this.steps[s];
     if ((st.time === STEP_TIME.TIE) === on) return;
-    if (on && !this._held(s).length) { toast('No hay una nota antes para alargar', { kind: 'warn', ms: 1500 }); return; }
+    if (on && !this._held(s).length) { toast(t('There is no note before it to stretch'), { kind: 'warn', ms: 1500 }); return; }
     this._write(s, { ...st, notes: [], n: 0, time: on ? STEP_TIME.TIE : STEP_TIME.REST });
   }
 
@@ -302,14 +313,14 @@ export class StepEditor {
 
   setLength(n) {
     const len = Math.max(1, Math.min(this.dev.info.nStep, n));
-    return this._run('No se pudo cambiar el largo', () => this.dev.setParam(this.track, P.SLEN, len));
+    return this._run(t('Could not change the length'), () => this.dev.setParam(this.track, P.SLEN, len));
   }
 
   double() {
     const len = this.steps.length;
     if (len * 2 > this.dev.info.nStep) return;
     const copy = this.steps.slice(0, len);
-    return this._run('No se pudo duplicar', async () => {
+    return this._run(t('Could not double it'), async () => {
       for (let i = 0; i < len; i++) {
         if (this.drum) await this.dev.writeDrumStep(len + i, copy[i]);
         else await this.dev.writeStep(this.track, len + i, copy[i]);
@@ -319,13 +330,13 @@ export class StepEditor {
   }
 
   async clearAll() {
-    const ok = await dialog('Borrar el patrón', h('p', {}, `Se borran los ${this.steps.length} pasos de esta pista en el FM-1.`), [
-      { label: 'Cancelar', value: false }, { label: 'Borrar todo', value: true, danger: true }]);
+    const ok = await dialog(t('Clear the pattern'), h('p', {}, t('All {n} steps of this track are cleared on the FM-1.', { n: this.steps.length })), [
+      { label: t('Cancel'), value: false }, { label: t('Clear all'), value: true, danger: true }]);
     if (!ok) return;
     const len = this.steps.length;
     const emptyDrum = DRUM_LANES.map(() => ({ on: false, level: 0, ratchet: 0 }));
     const emptyNote = { n: 0, notes: [], time: STEP_TIME.REST, flags: 0, vel: 100, lvl: 0, rat: 0 };
-    await this._run('No se pudo borrar', async () => {
+    await this._run(t('Could not clear it'), async () => {
       for (let i = 0; i < len; i++) {
         if (this.drum) await this.dev.writeDrumStep(i, emptyDrum);
         else await this.dev.writeStep(this.track, i, { ...this.steps[i], ...emptyNote });

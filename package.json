@@ -1,7 +1,7 @@
 {
   "name": "m-jolnir",
-  "version": "0.3.2",
-  "description": "Sidekick DAW for the M-VAVE FM-1 running SLOOP: mirror the device, capture loops, arrange them on a timeline, export MP3.",
+  "version": "0.4.0",
+  "description": "Companion for the M-VAVE FM-1 running SLOOP: every SLOOP screen bigger, its oscilloscope, notes both ways, the song order, and song export to WAV or MP3.",
   "license": "GPL-3.0-only",
   "private": true,
   "type": "module",
@@ -56,15 +56,6 @@
       "package.json",
       "LICENSE"
     ],
-    "fileAssociations": [
-      {
-        "ext": "mr",
-        "name": "Proyecto de m-jolnir",
-        "description": "Proyecto de m-jolnir",
-        "mimeType": "application/x-mjolnir-project",
-        "role": "Editor"
-      }
-    ],
     "linux": {
       "target": [
         "AppImage",
@@ -72,7 +63,7 @@
       ],
       "category": "AudioVideo;Audio;Music",
       "icon": "assets/icon-512.png",
-      "synopsis": "Mini DAW para el M-VAVE FM-1 con SLOOP",
+      "synopsis": "Companion for the M-VAVE FM-1 running SLOOP",
       "executableName": "m-jolnir",
       "artifactName": "m-jolnir-${version}-linux-${arch}.${ext}",
       "maintainer": "lofisons <https://github.com/lofisons/m-jolnir>",

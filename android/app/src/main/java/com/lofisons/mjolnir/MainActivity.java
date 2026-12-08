@@ -12,7 +12,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MidiBridgePlugin.class);
         registerPlugin(HostFilesPlugin.class);
         super.onCreate(savedInstanceState);
-        // a session with the FM-1 (capturing, playing back) should not be cut by the screen going to sleep
+        // playing the FM-1 from the app, or exporting a song, should not be cut by the screen going to sleep
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 }

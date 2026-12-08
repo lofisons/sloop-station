@@ -8,7 +8,7 @@ export const CMD = Object.freeze({
   INFO: 1, GET: 2, SET: 3, DUMP: 4, DESC: 5, STEP_GET: 6, STEP_SET: 7, PRESET: 8, PROJECT: 9, NAMES: 10,
   WATCH: 22, CHANGED: 23, RELOAD: 24, PING: 25, STEP_CHANGED: 26,
   TRACK: 27, TRACK_MIX: 28, TRACK_DUMP: 29, TRACK_STEP: 30, TRACK_PARAM: 31, TRACK_CHANGED: 32,
-  DRUM_STEP: 33, LIVE: 77,
+  DRUM_STEP: 33, BK_LIST: 34, BK_GET: 35, BK_PUT: 36, LIVE: 77,
 });
 
 /** Commands the device sends on its own (never replies). */
@@ -268,9 +268,78 @@ export function liveStateBytes(s) {
   out.push(...encV14(s.bpm));
   b(s.section + 1); b(s.sectionNext + 1); b(s.chainCount || 0); b(s.chainIndex || 0);
   b(s.mutes); b(s.solos); b(s.recTracks); b(s.sel); b((s.fx ?? -1) + 1); b(s.cpu || 0);
-  b(0); b(0); b(0); b(0); b(s.sectionsStored || 0);
+  b(s.songEntry || 0); b(s.songEntries || 0); b(s.songBar || 0); b(s.songEntryBars || 0); b(s.sectionsStored || 0);
   for (const t of s.tracks) { b(t.step); b(t.len); b(t.meter); }
   b(s.master || 0); b(s.throws || 0);
   for (let k = 0; k < 16; k++) b(8 | (4 << 4));
   return out;
 }
+
+// ---- v6 backup objects and the song order (SLOOP 2.5) -----------------------------------------------------
+
+/** Backup object ids: the working project, the settings (which hold the song order), the sections A..D. */
+export const BK = Object.freeze({ PROJECT: 0, SETTINGS: 1, SECTIONS: [2, 3, 4, 5] });
+
+export function parseBkList(args) {
+  const r = new Reader(args);
+  const rc = r.b(), n = r.b(), items = [];
+  for (let i = 0; i < n && r.left >= 11; i++) items.push({ id: r.b(), len: r.u(5), crc: r.u(5) >>> 0 });
+  return { rc, items };
+}
+export const bkGetArgs = (id, off, n) => [id & 0x7f, ...encU7n(off, 5), n & 0x7f, (n >> 7) & 0x7f];
+export function parseBkGet(args) {
+  const r = new Reader(args);
+  const id = r.b(), rc = r.b(), off = r.u(5), count = r.b() | (r.b() << 7);
+  return { id, rc, off, count, data: Uint8Array.from(unpack7(r.rest())) };
+}
+export const bkBeginArgs = (id, len, crc) => [0, id & 0x7f, ...encU7n(len, 5), ...encU7n(crc >>> 0, 5)];
+export const bkDataArgs = (id, off, bytes) => [1, id & 0x7f, ...encU7n(off, 5), ...pack7(bytes)];
+export const bkCommitArgs = (id) => [2, id & 0x7f];
+export const bkAbortArgs = (id) => [3, id & 0x7f];
+export function parseBkPut(args) { const r = new Reader(args); return { op: r.b(), id: r.b(), rc: r.b() }; }
+
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+/** CRC-32 (zlib), as the device checks a backup object. */
+export function crc32(bytes) {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+/**
+ * The song order: bytes 48..83 of the settings object (arranger.h arr_config_t): count 1..16, loop, 2 reserved, then
+ * 16 × {section 0..3 = A..D, bars 1..64}. Bytes 0..3 are the magic "PER3".
+ */
+export const SONG = Object.freeze({ OFF: 48, SIZE: 36, STEPS: 16, MAX_BARS: 64, MAGIC: 0x50455233 });
+
+export const isSettings = (b) => !!b && b.length >= SONG.OFF + SONG.SIZE
+  && ((b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24)) >>> 0) === SONG.MAGIC;
+
+/** {loop, entries: [{section, bars}]} from the settings bytes. */
+export function decodeSong(b) {
+  const count = Math.min(b[SONG.OFF], SONG.STEPS), entries = [];
+  for (let i = 0; i < count; i++) entries.push({ section: b[SONG.OFF + 4 + 2 * i], bars: b[SONG.OFF + 5 + 2 * i] });
+  return { loop: b[SONG.OFF + 1] === 1, entries };
+}
+
+/** The settings bytes with this song order, everything else as it was. */
+export function encodeSong(b, song) {
+  const o = Uint8Array.from(b), e = song.entries;
+  o[SONG.OFF] = e.length;
+  o[SONG.OFF + 1] = song.loop ? 1 : 0;
+  o[SONG.OFF + 2] = o[SONG.OFF + 3] = 0;
+  for (let i = 0; i < SONG.STEPS; i++) {
+    o[SONG.OFF + 4 + 2 * i] = i < e.length ? e[i].section : i % 4;     // unused entries as arr_defaults leaves them
+    o[SONG.OFF + 5 + 2 * i] = i < e.length ? e[i].bars : 4;
+  }
+  return o;
+}
+
+/** arranger.h arr_valid without the "section stored" part: 1..16 entries, sections A..D, 1..64 bars. */
+export const validSong = (song) => song.entries.length >= 1 && song.entries.length <= SONG.STEPS
+  && song.entries.every((e) => Number.isInteger(e.section) && e.section >= 0 && e.section < 4
+    && Number.isInteger(e.bars) && e.bars >= 1 && e.bars <= SONG.MAX_BARS);

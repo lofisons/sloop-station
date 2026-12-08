@@ -2,19 +2,13 @@
 package com.lofisons.mjolnir;
 
 import android.app.Activity;
-import android.content.ContentResolver;
 import android.content.Intent;
-import android.database.Cursor;
 import android.net.Uri;
 import android.provider.DocumentsContract;
-import android.provider.OpenableColumns;
 import android.util.Base64;
-import android.util.Log;
 
 import androidx.activity.result.ActivityResult;
-import androidx.core.content.IntentCompat;
 
-import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -22,28 +16,19 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * Files in and out of the app.
- * Saving: saveBegin({ name, mime }) opens the system's "save as" picker and gives a token (null when cancelled);
+ * Files out of the app (a song's export).
+ * saveBegin({ name, mime }) opens the system's "save as" picker and gives a token (null when cancelled);
  * saveAppend({ token, data: base64 }) writes, saveFinish({ token }) closes, saveAbort({ token }) deletes.
- * Opening: a file opened with the app (a .mr from a file manager, or shared to it) goes to the page as an
- * "openFile" event { name, data: base64 }; pending() gives those that came before the page was listening.
  */
 @CapacitorPlugin(name = "HostFiles")
 public class HostFilesPlugin extends Plugin {
-    private static final String TAG = "HostFiles";
-    private static final int MAX_OPEN = 64 * 1024 * 1024;
-    private static final String HANDLED = "com.lofisons.mjolnir.HANDLED";
 
     private static final class Save {
         final Uri uri;
@@ -52,82 +37,6 @@ public class HostFilesPlugin extends Plugin {
     }
 
     private final Map<String, Save> saves = new HashMap<>();
-    private final List<JSObject> pending = new ArrayList<>();
-    private boolean pageListening = false;
-
-    @Override
-    public void load() {
-        handleIntent(getActivity().getIntent());
-    }
-
-    @Override
-    protected void handleOnNewIntent(Intent intent) {
-        super.handleOnNewIntent(intent);
-        handleIntent(intent);
-    }
-
-    // ---- opening ----------------------------------------------------------------------------------------
-    private void handleIntent(Intent intent) {
-        if (intent == null || intent.getBooleanExtra(HANDLED, false)) return;
-        Uri uri = null;
-        if (Intent.ACTION_VIEW.equals(intent.getAction())) uri = intent.getData();
-        else if (Intent.ACTION_SEND.equals(intent.getAction())) uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri.class);
-        if (uri == null) return;
-        intent.putExtra(HANDLED, true);              // not again when the activity is recreated
-        final Uri from = uri;
-        new Thread(() -> {
-            try {
-                JSObject file = new JSObject();
-                file.put("name", displayName(from));
-                file.put("data", Base64.encodeToString(readAll(from), Base64.NO_WRAP));
-                synchronized (pending) {
-                    // retained until a listener takes it: after a reload the page's listeners are gone for a moment
-                    if (pageListening) notifyListeners("openFile", file, true);
-                    else pending.add(file);
-                }
-            } catch (Exception e) {
-                Log.w(TAG, "could not open " + from + ": " + e.getMessage());
-            }
-        }, "open-file").start();
-    }
-
-    private String displayName(Uri uri) {
-        String name = null;
-        if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) {
-            try (Cursor c = getContext().getContentResolver().query(uri, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null)) {
-                if (c != null && c.moveToFirst()) name = c.getString(0);
-            } catch (Exception ignored) { }
-        }
-        if (name == null) name = uri.getLastPathSegment();
-        return name == null || name.isEmpty() ? "proyecto.mr" : name;
-    }
-
-    private byte[] readAll(Uri uri) throws IOException {
-        try (InputStream in = getContext().getContentResolver().openInputStream(uri)) {
-            if (in == null) throw new IOException("no stream");
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[64 * 1024];
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                out.write(buf, 0, n);
-                if (out.size() > MAX_OPEN) throw new IOException("file too large");
-            }
-            return out.toByteArray();
-        }
-    }
-
-    @PluginMethod
-    public void pending(PluginCall call) {
-        JSArray files = new JSArray();
-        synchronized (pending) {
-            for (JSObject f : pending) files.put(f);
-            pending.clear();
-            pageListening = true;
-        }
-        JSObject res = new JSObject();
-        res.put("files", files);
-        call.resolve(res);
-    }
 
     // ---- saving -----------------------------------------------------------------------------------------
     @PluginMethod

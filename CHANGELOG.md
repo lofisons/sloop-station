@@ -1,50 +1,94 @@
-# Cambios
+# Changelog
+
+## 0.4.0
+
+m-jolnir is now the FM-1's bigger screen rather than a DAW next to it: the FM-1 is the source of truth.
+
+### Removed
+
+- Loop capture (*Capture*, *Last*, free take), the loop library, the session grid, the arrangement timeline and its
+  extra layers, and the app's own `.mr` project files (the Windows installer takes away the old `.mr`
+  association).
+- Mirror mode (the app following the device's screen). It is on the [roadmap](ROADMAP.md), maybe with a future
+  firmware of our own.
+
+### Added
+
+- **Extended mode** (the default): every SLOOP screen on demand, from a row of keys. The app and the FM-1 each show
+  the screen their player chose; everything changes both ways.
+- **HOME**, the real one: an oscilloscope drawing the FM-1's USB audio, with readings in its corners (track, engine
+  and preset; BPM; section or song position; level), the four HOME knobs SLOOP shows for that engine, and a keyboard.
+- **TRACKS**: the mixer, with a perform row (FILL, undo, redo, TAP, BPM), sections A–D, and strips with level, pan,
+  mute and solo.
+- **NOTES**: track picker, the PATTERN page, the drum step grid and the piano roll.
+- **SONG**: SLOOP's song order (up to 16 entries, each a section A–D × 1–64 bars), edited as blocks as wide as their
+  bars, with the loop flag. Saved to the FM-1 over the backup protocol (`BK_LIST`/`BK_GET`/`BK_PUT`, the settings
+  object, bytes 48..83); a change made while the FM-1 plays waits for a stop. A song/loop mode switch.
+- **Song export:** the FM-1 plays the song in song mode, the app records its USB audio, trims and normalizes it, and
+  saves WAV or MP3.
+- The sound pages by family (ENV, LFO, FX, SCALE, EDIT, ARP), GLO, and SAVE (store sections; tools: clear the
+  sequence, init the sound, new project).
+- **Notes both ways:** the app's keyboard and piano roll play the FM-1 over MIDI on the track's channel; keys pressed
+  on the FM-1 (and its sequencer's notes with GLO › MIDI 2 › OUT = SEQ) light up in the app's keyboard and in the
+  piano roll's row names. A line under the keyboard says why the FM-1 would not sound (MIDI IN = CLOCK or a single
+  channel, the track's channel OFF, muted, level 0, another track soloed, external sync).
+- **Languages:** the interface follows the device's language, English or Spanish (`?lang=es` forces one). A test
+  checks that every string has its Spanish.
+- The Windows installer speaks English, or Spanish on a Spanish Windows.
+
+### Changed
+
+- Audio: the FM-1 has no USB audio output, so nothing goes back to it. On desktop the input and the monitor output
+  are chosen in Settings; on Android the FM-1 (USB) is the input automatically.
+- No app projects: only the app's settings are stored locally.
+- The code, the repository and its documentation are in English. `docs/COMPILAR.md` is now `docs/BUILDING.md`,
+  `docs/EMULADOR.md` is `docs/EMULATOR.md`, and the spec is `docs/specs/apps-and-sloop-flow.md`.
+- New: `CONTRIBUTING.md`, `SECURITY.md`, `ROADMAP.md`.
 
 ## 0.3.2
 
-- **Icono nuevo:** el martillo pintado. En escritorio (Linux, Windows, la app web) es un squircle blanco con el
-  martillo al 80 % y aire alrededor; en Android es un círculo (icono adaptativo con el martillo dentro de la zona
-  segura, icono redondo, monocromo para los iconos temáticos) y la pantalla de inicio lo muestra sobre blanco.
-- `tools/icons.py` genera todos los iconos a partir de `packaging/icon/source.png`.
+- **New icon:** the painted hammer. On desktop (Linux, Windows, the web app) it is a white squircle with the hammer
+  at 80 % and room around it; on Android it is a circle (an adaptive icon with the hammer inside the safe zone, a
+  round icon, a monochrome one for themed icons), and the splash screen shows it on white.
+- `tools/icons.py` makes every icon from `packaging/icon/source.png`.
 
 ## 0.3.1
 
-- **Instalador para Windows** (`…-windows-x64-setup.exe`): por usuario, sin administrador, en español; menú Inicio,
-  acceso directo opcional, `.mr` con doble clic, desinstalador. Se compila en Linux sin Wine.
-- **Ondas nuevas**, como las dibuja lofisounds: el contorno de los picos en el color de la pista sobre su tinte, y
-  dentro el cuerpo del sonido (RMS), así un golpe y un pad se distinguen; cada toma a su propio volumen máximo; nítidas
-  en pantallas de alta densidad.
-- **Pulido de la interfaz** (auditoría con las skills de Emil Kowalski, dentro de las reglas de lofisounds):
-  - en pantallas táctiles nada que se toque mide menos de 40 px (M/S, −/+, Notas, la rejilla de batería);
-  - los diálogos y avisos entran y salen con un fundido corto; con *movimiento reducido*, sin desplazamiento;
-  - el foco del teclado se ve en todas las teclas propias; en táctil, el hover ya no se queda pegado;
-  - la biblioteca de loops se pliega, y en el teléfono en horizontal empieza plegada;
-  - nombres largos (proyecto, capas, loops, sesión) con puntos suspensivos y el nombre entero al pasar el cursor;
-  - la sesión ya no ensancha todas sus columnas por un nombre largo;
-  - iconos en lugar de símbolos en Pasos y en la sesión;
-  - en Pasos en horizontal, más filas a la vista.
-- Las apps de escritorio pesan ~60 MB menos (ya no llevan dentro el código de Android).
-
+- **Windows installer** (`…-windows-x64-setup.exe`): per user, no administrator, in Spanish; Start menu, optional
+  shortcut, `.mr` on double click, uninstaller. Built on Linux with no Wine.
+- **New waveforms**, as lofisounds draws them: the outline of the peaks in the track's colour over its tint, and
+  inside it the body of the sound (RMS), so a hit and a pad look different; each take at its own full volume; sharp on
+  high-density screens.
+- **Interface polish** (an audit with Emil Kowalski's skills, within lofisounds' rules):
+  - on touch screens nothing you touch is under 40 px (M/S, −/+, Notes, the drum grid);
+  - dialogs and toasts come and go with a short fade; with *reduced motion*, without movement;
+  - keyboard focus shows on every key of the app's own; on touch, hover no longer sticks;
+  - the loop library folds, and on a landscape phone it starts folded;
+  - long names (project, layers, loops, session) end in an ellipsis and show in full on hover;
+  - the session no longer widens all its columns for one long name;
+  - icons instead of symbols in Steps and in the session;
+  - in Steps, in landscape, more rows in view.
+- The desktop apps are ~60 MB smaller (they no longer carry the Android code).
 
 ## 0.3.0
 
-- **El aspecto de lofisounds.** Blanco y negro, claro u oscuro según el sistema; esquinas rectas, líneas finas,
-  Geist Mono (incluida en la app, funciona sin red). Teclas, avisos y diálogos con el `ui.css` de lofisounds;
-  iconos en lugar de símbolos; la luz de estado es un LED.
-- **Bandas de color.** Cada pista y cada capa tiene su banda (T1 brasa, T2 turquesa, T3 violeta, DRUMS el
-  amarillo del martillo); los proyectos guardados con colores antiguos toman la banda más cercana.
-- **Perillas de lofisounds.** Marcas, recorrido y aguja con su geometría; Escape devuelve el valor mientras arrastras.
-- **Android en horizontal.** La app gira con el teléfono pero se queda en horizontal: barra a la izquierda para
-  cambiar entre el FM-1 y el timeline, cabecera compacta con las teclas de captura en icono.
-- Sin conexión: el service worker guarda todos los archivos de la app (una prueba vigila que no falte ninguno).
-- `AGENTS.md`, la skill de lofisounds en `.agents/skills` y `tools/lofisounds.mjs` para traer versiones nuevas.
+- **lofisounds' look.** Black and white, light or dark as the system says; square corners, hairlines, Geist Mono
+  (shipped with the app, works offline). Keys, toasts and dialogs with lofisounds' `ui.css`; icons instead of
+  symbols; the status light is an LED.
+- **Colour bands.** Each track and layer has its band (T1 ember, T2 teal, T3 violet, DRUMS the hammer's yellow);
+  projects saved with old colours take the nearest band.
+- **lofisounds' knobs.** Ticks, travel and needle with its geometry; Escape restores the value while dragging.
+- **Android in landscape.** The app turns with the phone but stays landscape: a bar on the left to switch between
+  the FM-1 and the timeline, a compact header with the capture keys as icons.
+- Offline: the service worker caches every file of the app (a test checks none is missing).
+- `AGENTS.md`, the lofisounds skill in `.agents/skills` and `tools/lofisounds.mjs` to bring in new versions.
 
 ## 0.2.0
 
-- Apps para Linux (AppImage, deb), Windows (portable, zip) y Android (APK firmado).
-- Las cuatro pistas de SLOOP como carriles fijos, captura por pista, secciones A–D como filas de la sesión.
-- Marca del último control movido en el FM-1.
+- Apps for Linux (AppImage, deb), Windows (portable, zip) and Android (signed APK).
+- SLOOP's four tracks as fixed lanes, capture per track, sections A–D as the session's rows.
+- A mark on the last control moved on the FM-1.
 
 ## 0.1.0
 
-- Primera versión: controles espejo, pasos, captura de loops, timeline, sesión y exportación WAV/MP3.
+- First version: mirrored controls, steps, loop capture, timeline, session, and WAV/MP3 export.

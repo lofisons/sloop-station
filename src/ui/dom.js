@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // A tiny DOM toolkit: h() builds elements, toast() and dialog() talk to the user, icon() draws lofisounds' icons.
+import { t } from '../i18n.js';
 import { ICONS } from '../lofisounds/core/icons.js';
 
 export function h(tag, props = {}, ...children) {
@@ -80,7 +81,7 @@ export function toast(msg, { kind = 'info', ms = 3200 } = {}) {
  * (undefined when closed with Esc or the backdrop).
  */
 let dialogs = 0;
-export function dialog(title, body, buttons = [{ label: 'Cerrar', value: true, primary: true }], { wide = false } = {}) {
+export function dialog(title, body, buttons = [{ label: t('Close'), value: true, primary: true }], { wide = false } = {}) {
   return new Promise((resolve) => {
     // body may be a function of close(value), for dialogs whose own content answers them (a list to pick from)
     const content = typeof body === 'function' ? body((v) => close(v)) : body;

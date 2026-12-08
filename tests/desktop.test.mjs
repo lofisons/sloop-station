@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
-const { resolveAppPath, isProjectPath, isAppUrl, ALLOWED_PERMISSIONS } = createRequire(import.meta.url)('../desktop/paths.cjs');
+const { resolveAppPath, isAppUrl, ALLOWED_PERMISSIONS } = createRequire(import.meta.url)('../desktop/paths.cjs');
 const ROOT = path.resolve('/opt/m-jolnir/resources/app');
 
 test('app:// serves the web app files', () => {
@@ -20,13 +20,8 @@ test('app:// refuses anything outside the web app', () => {
   }
 });
 
-test('project files and permissions', () => {
-  assert.ok(isProjectPath('/home/a/Beat.mr'));
-  assert.ok(isProjectPath('C:\\Users\\a\\Beat.MR'));
-  assert.ok(isProjectPath('beat.mr.json'));
-  assert.ok(!isProjectPath('beat.mp3'));
-  assert.ok(!isProjectPath(null));
-  assert.deepEqual([...ALLOWED_PERMISSIONS].sort(), ['media', 'midi', 'midiSysex']);
+test('the page may use MIDI, audio input and the choice of an output, nothing else', () => {
+  assert.deepEqual([...ALLOWED_PERMISSIONS].sort(), ['media', 'midi', 'midiSysex', 'speaker-selection']);
 });
 
 test('only the app itself counts as the app', () => {

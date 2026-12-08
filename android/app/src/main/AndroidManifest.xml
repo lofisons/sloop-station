@@ -35,24 +35,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- .mr projects opened from a file manager or shared to the app (the page checks the content) -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="content" />
-                <data android:scheme="file" />
-                <data android:mimeType="application/x-mjolnir-project" />
-                <data android:mimeType="application/json" />
-                <data android:mimeType="application/octet-stream" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="application/x-mjolnir-project" />
-                <data android:mimeType="application/json" />
-                <data android:mimeType="application/octet-stream" />
-            </intent-filter>
 
         </activity>
 

@@ -7,6 +7,8 @@ import { Emitter } from '../util/emitter.js';
 import {
   CMD, PUSH_CMDS, SCOPE, LIVE_OP, frame, parseFrame, parseInfo, parseDesc, parseDump, parseTrackDump, parseTrack,
   parseTrackStep, stepBytes, parseDrumStep, drumStepArgs, parseLive, encV14, decV14, Reader,
+  BK, parseBkList, bkGetArgs, parseBkGet, bkBeginArgs, bkDataArgs, bkCommitArgs, parseBkPut, crc32,
+  isSettings, decodeSong, encodeSong, validSong,
 } from './sysex.js';
 import { P, G, TABLE_P_COUNT, TRACK_PARAMS, tableDesc } from './params.js';
 
@@ -31,6 +33,7 @@ export class SloopDevice extends Emitter {
     this.liveState = null;
     this.watchV4 = false;
     this.desc = { common: [], global: [], engine: new Map() };
+    this.held = new Map();          // track → Set of the notes held on it now (the FM-1's keys, or its sequencer)
     this._timers = [];
     this._unlisten = port.listen((data, ts) => this._onMidi(data, ts));
   }
@@ -105,8 +108,15 @@ export class SloopDevice extends Emitter {
     else if (s === 0xfa) this.emit('clock', { type: 'start', time: ts });
     else if (s === 0xfb) this.emit('clock', { type: 'continue', time: ts });
     else if (s === 0xfc) this.emit('clock', { type: 'stop', time: ts });
-    else if ((s & 0xf0) === 0x90 || (s & 0xf0) === 0x80) {
-      this.emit('note', { channel: (s & 15) + 1, note: data[1], vel: (s & 0xf0) === 0x90 ? data[2] : 0, time: ts });
+    else if (((s & 0xf0) === 0x90 || (s & 0xf0) === 0x80) && data.length >= 3) {
+      // a note the FM-1 sends: its own keys (MIDI OUT = KEYS) or its sequencer (OUT = SEQ), on the track's channel
+      const channel = (s & 15) + 1, note = data[1], vel = (s & 0xf0) === 0x90 ? data[2] : 0;
+      const track = this.trackOfChannel(channel);
+      if (track >= 0) {
+        if (!this.held.has(track)) this.held.set(track, new Set());
+        if (vel) this.held.get(track).add(note); else this.held.get(track).delete(note);
+      }
+      this.emit('note', { channel, note, vel, track, time: ts });
     }
   }
 
@@ -401,6 +411,58 @@ export class SloopDevice extends Emitter {
     return parseDrumStep(await this.request(CMD.DRUM_STEP, drumStepArgs(index, lanes), { retries: 1 })).lanes;
   }
 
+  // ---- the song order (v6 backup objects: the settings, SLOOP 2.5+) ----------------------------------------
+
+  get hasSong() { return (this.info?.proto ?? 0) >= 6; }
+
+  async _bkRead(item) {
+    const data = new Uint8Array(item.len);
+    for (let off = 0; off < item.len; off += 256) {
+      const n = Math.min(256, item.len - off);
+      const g = parseBkGet(await this.request(CMD.BK_GET, bkGetArgs(item.id, off, n), { timeout: 1500, retries: 2 }));
+      if (g.rc || g.data.length !== n) throw new Error(`backup read ${item.id}+${off}: rc ${g.rc}`);
+      data.set(g.data, off);
+    }
+    if (crc32(data) !== item.crc) throw new Error(`backup read ${item.id}: CRC`);
+    return data;
+  }
+
+  async _bkWrite(id, d) {
+    let r = parseBkPut(await this.request(CMD.BK_PUT, bkBeginArgs(id, d.length, crc32(d)), { timeout: 1500, retries: 1 }));
+    if (r.rc) throw new Error(`backup write ${id}: begin rc ${r.rc}`);
+    for (let off = 0; off < d.length; off += 256) {
+      r = parseBkPut(await this.request(CMD.BK_PUT, bkDataArgs(id, off, d.subarray(off, off + 256)), { timeout: 1500, retries: 1 }));
+      if (r.rc) throw new Error(`backup write ${id}+${off}: rc ${r.rc}`);
+    }
+    r = parseBkPut(await this.request(CMD.BK_PUT, bkCommitArgs(id), { timeout: 5000 }));
+    return r.rc;
+  }
+
+  /** {loop, entries: [{section, bars}], stored: [bool × 4]}: the song order and which sections hold a loop. */
+  async readSong() {
+    const list = parseBkList(await this.request(CMD.BK_LIST, [], { timeout: 5000 }));
+    if (list.rc) throw new Error(`backup list rc ${list.rc}`);
+    const item = list.items.find((it) => it.id === BK.SETTINGS);
+    if (!item) throw new Error('no settings object');
+    const data = await this._bkRead(item);
+    if (!isSettings(data)) throw new Error('settings without a song order');
+    this._settings = data;
+    const stored = BK.SECTIONS.map((id) => (list.items.find((it) => it.id === id)?.len ?? 0) > 0);
+    return { ...decodeSong(data), stored };
+  }
+
+  /** Writes the song order (only while the FM-1 is stopped: it answers 'playing' then). Resolves 'ok' | 'playing'. */
+  async writeSong(song) {
+    if (!validSong(song)) throw new Error('invalid song order');
+    if (!this._settings) await this.readSong();
+    const data = encodeSong(this._settings, song);
+    const rc = await this._bkWrite(BK.SETTINGS, data);
+    if (rc === 3) return 'playing';
+    if (rc) throw new Error(`song order not taken (rc ${rc})`);
+    this._settings = data;
+    return 'ok';
+  }
+
   // ---- notes ------------------------------------------------------------------------------------------
 
   /** The MIDI channel (1..16) a track listens on, or 0 (GLO > MIDI: CH1..CH3, the drums' CH4). */
@@ -409,6 +471,32 @@ export class SloopDevice extends Emitter {
     const id = [G.CH1, G.CH2, G.CH3][track];
     return id !== undefined && this.g[id] !== undefined ? this.g[id] : track + 1;
   }
+  /** The track a MIDI channel plays (the inverse of channelOf), or -1. */
+  trackOfChannel(ch) {
+    for (let t = 0; t < this.nTrk; t++) if (this.channelOf(t) === ch) return t;
+    return -1;
+  }
+  /** Notes held on a track now. */
+  heldOn(track) { return this.held.get(track) || new Set(); }
+
+  /**
+   * Why a note the app plays on a track, or its steps, may not sound on the FM-1: the settings that stop it, as
+   * codes (the interface words them). An empty list: nothing in the way.
+   */
+  soundCheck(track) {
+    const out = [];
+    const g = this.g, t = this.tracks[track];
+    const route = g[G.ROUTE] ?? 0;                     // MIDI IN: NOTES, CLOCK, or one channel (CH n) only
+    if (!this.channelOf(track)) out.push('channel-off');
+    else if (route === 1) out.push('in-clock');
+    else if (route >= 2 && route - 1 !== this.channelOf(track)) out.push('in-channel');
+    if (t?.mute) out.push('muted');
+    if ((t?.level ?? 1) === 0) out.push('silent');
+    if (this.solo && !((this.solo >> track) & 1)) out.push('solo-other');
+    if ((g[G.SYNC] ?? 0) !== 0) out.push('sync-external');
+    return out;
+  }
+
   note(track, note, vel) {
     const ch = this.channelOf(track);
     if (!ch) return false;

@@ -12,68 +12,69 @@ export const G = Object.freeze(Object.fromEntries(GLOBAL_PARAMS.map((d, i) => [d
 
 export const TABLE_P_COUNT = TRACK_PARAMS.length + 8;
 
-// Pages as the firmware's page table (params.c): label, scope, four parameter keys (E0..E7 = engine).
-const TRACK_PAGES = [
-  ['ENV', ['ATK', 'DEC', 'SUS', 'REL']],
-  ['ENV DEST', ['ED_FLT', 'ED_PIT', 'ED_SHP', 'ESYNC']],
-  ['EDIT 1', ['E0', 'E1', 'E2', 'E3']],
-  ['EDIT 2', ['E4', 'E5', 'E6', 'E7']],
-  ['LFO', ['LRATE', 'LWAVE', 'LPHASE', 'LFADE']],
-  ['LFO 2', ['LSYNC', 'LTRIG', 'LPOL']],
-  ['LFO DEST', ['LD_PIT', 'LD_FLT', 'LD_SHP', 'LD_AMP']],
-  ['FX', ['DIST', 'CHOR', 'DLY', 'REV']],
-  ['FILTER', ['TFLT']],
-  ['SLICER', ['SLCR', 'SLPAT', 'SLRATE', 'SLDEPTH']],
-  ['INSERT', ['ITYPE', 'IA', 'IB', 'IC']],
-  ['INSERT 2', ['IMIX']],
-  ['SEL', ['ROOT', 'SCALE', 'QUANT', 'CHORD']],
-  ['SEL 2', ['TRANS', 'STRUM', 'VLEAD']],
-  ['VOICE', ['VOICE', 'GLIDE', 'GLMODE', 'PRIO']],
-  ['VOICE 2', ['ALLOC', 'DETUNE', 'PAN', 'MUTE']],
-  ['ARP', ['AMODE', 'ARATE', 'AOCT', 'AGATE']],
-  ['ARP 2', ['ASWING', 'APROB', 'AHOLD', 'AORDER']],
-  ['PATTERN', ['SLEN', 'SDIV', 'SSWING', 'SGATE']],
+// Pages as the firmware's page table (params.c PAGES): title, family (the FM-1 button that reaches it), four parameter
+// keys (E0..E7 = the engine's). Global pages carry `g`. The order is the device's within each family.
+const PAGES = [
+  ['ENV', 'ENV', ['ATK', 'DEC', 'SUS', 'REL']],
+  ['ENV DEST', 'ENV', ['ED_FLT', 'ED_PIT', 'ED_SHP', 'ESYNC']],
+  ['LFO', 'LFO', ['LRATE', 'LWAVE', 'LPHASE', 'LFADE']],
+  ['LFO 2', 'LFO', ['LSYNC', 'LTRIG', 'LPOL']],
+  ['LFO DEST', 'LFO', ['LD_PIT', 'LD_FLT', 'LD_SHP', 'LD_AMP']],
+  ['FX', 'FX', ['DIST', 'CHOR', 'DLY', 'REV']],
+  ['FILTER', 'FX', ['TFLT']],
+  ['SLICER', 'FX', ['SLCR', 'SLPAT', 'SLRATE', 'SLDEPTH']],
+  ['INSERT', 'FX', ['ITYPE', 'IA', 'IB', 'IC']],
+  ['INSERT 2', 'FX', ['IMIX']],
+  ['DLY', 'FX', ['DTIME', 'DFDBK', 'DCOLOR', 'DMIX'], 'g'],
+  ['REV/CHO', 'FX', ['RSIZE', 'RDAMP', 'CRATE', 'CDEPTH'], 'g'],
+  ['SEL', 'SCALE', ['ROOT', 'SCALE', 'QUANT', 'CHORD']],
+  ['SEL 2', 'SCALE', ['TRANS', 'STRUM', 'VLEAD']],
+  ['EDIT 1', 'EDIT', ['E0', 'E1', 'E2', 'E3']],
+  ['EDIT 2', 'EDIT', ['E4', 'E5', 'E6', 'E7']],
+  ['VOICE', 'EDIT', ['VOICE', 'GLIDE', 'GLMODE', 'PRIO']],
+  ['VOICE 2', 'EDIT', ['ALLOC', 'DETUNE', 'PAN', 'MUTE']],
+  ['GLOBAL', 'GLO', ['BPM', 'SWING', 'CLOCK', 'TUNE'], 'g'],
+  ['MASTER', 'GLO', ['DUST', 'DUCK', 'FILT', 'ROLL'], 'g'],
+  ['SYSTEM', 'GLO', ['MIDI', 'SYNC', 'ROUTE'], 'g'],
+  ['DRUMS', 'GLO', ['DRCH', 'DRLVL', 'DRREV', 'DRDLY'], 'g'],
+  ['MIDI', 'GLO', ['CH1', 'CH2', 'CH3', 'DRCH'], 'g'],
+  ['MIDI 2', 'GLO', ['ROUTE', 'CHOTH', 'MIDI', 'BEND'], 'g'],
+  ['MIDI 3', 'GLO', ['FXCH', 'DRMAP', 'RMCH', 'CLKOUT'], 'g'],
+  ['TEXTURE', 'GLO', ['TXSRC', 'TXLVL', 'TXTONE', 'TXMOVE'], 'g'],
+  ['TEXTURE 2', 'GLO', ['TXRATE', 'TXWHEN', 'TXDUCK'], 'g'],
+  ['ARP', 'ARP', ['AMODE', 'ARATE', 'AOCT', 'AGATE']],
+  ['ARP 2', 'ARP', ['ASWING', 'APROB', 'AHOLD', 'AORDER']],
+  ['PATTERN', 'SEQ', ['SLEN', 'SDIV', 'SSWING', 'SGATE']],
 ];
-/** Pages that mean something on the drum track (it has no engine: E0 is the kit). */
+/** The families of sound pages, in the FM-1's order. */
+export const FAMILIES = Object.freeze(['ENV', 'LFO', 'FX', 'SCALE', 'EDIT', 'ARP']);
+/** Track pages that mean something on the drum track (params.c page_for_drum: it has no engine; E0 is the kit). */
 const DRUM_PAGES = new Set(['FX', 'FILTER', 'SLICER', 'INSERT', 'INSERT 2', 'PATTERN', 'VOICE 2']);
 
-const GLOBAL_PAGES = [
-  ['GLOBAL', ['BPM', 'SWING', 'CLOCK', 'TUNE']],
-  ['MASTER', ['DUST', 'DUCK', 'FILT', 'ROLL']],
-  ['DELAY', ['DTIME', 'DFDBK', 'DCOLOR', 'DMIX']],
-  ['REVERB · CHORUS', ['RSIZE', 'RDAMP', 'CRATE', 'CDEPTH']],
-  ['DRUMS', ['DRCH', 'DRLVL', 'DRREV', 'DRDLY']],
-  ['TEXTURE', ['TXSRC', 'TXLVL', 'TXTONE', 'TXMOVE']],
-  ['TEXTURE 2', ['TXRATE', 'TXWHEN', 'TXDUCK']],
-  ['MIDI', ['CH1', 'CH2', 'CH3', 'DRCH']],
-  ['MIDI 3', ['FXCH', 'DRMAP', 'RMCH', 'CLKOUT']],
-];
-
 /**
- * The pages for a device. When its parameter layout is the one in the tables (SLOOP 2.6+), the device's own
- * page layout is used; otherwise (older firmware) the track parameters are grouped by four in id order.
- * Each page: {title, scope: 0 track | 1 global, ids: [id...]}.
+ * The pages for a device. When its parameter layout is the one in the tables (SLOOP 2.6+), the device's own page
+ * layout; otherwise (older firmware) the track parameters by four in id order, in EDIT. Each page:
+ * {title, fam, scope: 0 track | 1 global, ids: [id...], global}.
  */
 export function buildPages(info, { drum = false } = {}) {
   const pages = [];
   const known = info.pCount === TABLE_P_COUNT && info.pE0 === TRACK_PARAMS.length;
-  if (known) {
-    for (const [title, keys] of TRACK_PAGES) {
-      if (drum && !DRUM_PAGES.has(title)) continue;
-      const ids = keys.map((k) => (/^E\d$/.test(k) ? info.pE0 + Number(k[1]) : P[k]));
-      pages.push({ title, scope: 0, ids });
+  for (const [title, fam, keys, g] of PAGES) {
+    if (g) {
+      const ids = keys.map((k) => G[k]).filter((id) => id !== undefined && id < info.gCount);
+      if (ids.length) pages.push({ title, fam, scope: 1, ids, global: true });
+      continue;
     }
-    if (drum) pages.unshift({ title: 'KIT', scope: 0, ids: [info.pE0] });
-  } else {
+    if (!known || (drum && !DRUM_PAGES.has(title))) continue;
+    pages.push({ title, fam, scope: 0, ids: keys.map((k) => (/^E\d$/.test(k) ? info.pE0 + Number(k[1]) : P[k])) });
+  }
+  if (known && drum) pages.unshift({ title: 'KIT', fam: 'EDIT', scope: 0, ids: [info.pE0] });
+  if (!known) {
     for (let i = 0; i < info.pCount; i += 4) {
       const ids = [];
       for (let k = i; k < Math.min(info.pCount, i + 4); k++) ids.push(k);
-      pages.push({ title: i >= info.pE0 ? `EDIT ${1 + ((i - info.pE0) >> 2)}` : `P ${i + 1}-${i + ids.length}`, scope: 0, ids });
+      pages.push({ title: i >= info.pE0 ? `EDIT ${1 + ((i - info.pE0) >> 2)}` : `P ${i + 1}-${i + ids.length}`, fam: 'EDIT', scope: 0, ids });
     }
-  }
-  for (const [title, keys] of GLOBAL_PAGES) {
-    const ids = keys.map((k) => G[k]).filter((id) => id !== undefined && id < info.gCount);
-    if (ids.length) pages.push({ title, scope: 1, ids, global: true });
   }
   return pages;
 }
@@ -129,4 +130,24 @@ export function divSixteenths(div) {
 /** Bars a track's pattern lasts: LEN steps of DIV (at least one bar). */
 export function patternBars(len, div) {
   return Math.max(1, Math.ceil((len * divSixteenths(div)) / 16 - 1e-9));
+}
+
+/** The FM-1's tracks and its song sections, as the device names them. */
+export const TRACK_NAMES = Object.freeze(['T1', 'T2', 'T3', 'DRUMS']);
+export const SECTION_NAMES = Object.freeze(['A', 'B', 'C', 'D']);
+
+/**
+ * HOME's four knobs (ui.c home_param): an engine's four main parameters (its `macro`, engines.c order); on the drum
+ * track LEVEL and REV (GLO › DRUMS), PAN and LEN. Each: {scope: 0 track | 1 global, id}. E0..E7 are relative to pE0.
+ */
+const HOME_MACROS = [
+  ['E4', 'E5', 'ATK', 'REL'], ['E4', 'E5', 'E6', 'REL'], ['E2', 'E3', 'E4', 'REL'], ['E1', 'E2', 'E3', 'REL'],
+  ['E0', 'E4', 'ATK', 'REL'], ['E0', 'E4', 'E5', 'E2'], ['E5', 'E6', 'E7', 'E1'], ['E0', 'E4', 'E6', 'E7'],
+  ['E1', 'E2', 'E3', 'E5'], ['E2', 'E3', 'E4', 'E7'], ['E1', 'E2', 'E3', 'E4'], ['E2', 'E3', 'E1', 'REL'],
+  ['E0', 'E1', 'E3', 'E6'],
+];
+export function homeParams(info, engine, drum) {
+  if (drum) return [{ scope: 1, id: G.DRLVL }, { scope: 1, id: G.DRREV }, { scope: 0, id: P.PAN }, { scope: 0, id: P.SLEN }];
+  const keys = HOME_MACROS[engine] || HOME_MACROS[0];
+  return keys.map((k) => ({ scope: 0, id: /^E\d$/.test(k) ? info.pE0 + Number(k[1]) : P[k] }));
 }
