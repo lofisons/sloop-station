@@ -88,8 +88,8 @@ program using the FM-1 over MIDI (on Windows a MIDI port can be used by only one
 
 Install `m-jolnir-…-android.apk`. You need to allow *install unknown apps* for your browser or file manager. Connect
 the FM-1 with an OTG cable; the FM-1's USB audio is taken as the input by itself (Android asks for the "microphone"
-permission the first time: that is the FM-1's USB audio). The app is landscape (it turns with the phone, but never
-goes portrait). Exports are saved where you choose.
+permission the first time: that is the FM-1's USB audio). The app turns with the phone, upright or lying
+down (unless rotation is locked). Exports are saved where you choose.
 
 ### From source, in the browser
 

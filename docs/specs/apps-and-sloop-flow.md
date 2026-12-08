@@ -61,7 +61,7 @@ the other way round. m-jolnir keeps no projects of its own.
 9. The look follows lofisounds (see `AGENTS.md`):
    - light or dark as the system says, colours only from tokens or bands, square corners, Geist Mono;
    - nothing a finger must hit under 40 px; no text under 10 px;
-   - on Android the app is landscape (`sensorLandscape`).
+   - on Android the app turns with the phone, upright or lying down (`fullUser`, which keeps a rotation lock).
 
 ### Apps
 

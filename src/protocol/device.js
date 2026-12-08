@@ -6,7 +6,7 @@
 import { Emitter } from '../util/emitter.js';
 import {
   CMD, PUSH_CMDS, SCOPE, LIVE_OP, frame, parseFrame, parseInfo, parseDesc, parseDump, parseTrackDump, parseTrack,
-  parseTrackStep, stepBytes, parseDrumStep, drumStepArgs, parseLive, encV14, decV14, Reader,
+  parseTrackStep, stepBytes, parseDrumStep, drumStepArgs, STEP_TIME, parseLive, encV14, decV14, Reader,
   BK, parseBkList, bkGetArgs, parseBkGet, bkBeginArgs, bkDataArgs, bkCommitArgs, parseBkPut, crc32,
   isSettings, decodeSong, encodeSong, validSong,
 } from './sysex.js';
@@ -34,6 +34,7 @@ export class SloopDevice extends Emitter {
     this.watchV4 = false;
     this.desc = { common: [], global: [], engine: new Map() };
     this.held = new Map();          // track → Set of the notes held on it now (the FM-1's keys, or its sequencer)
+    this.lit = new Map();           // track → [step → 0 rest | 1 a note or a hit | 2 a tie]: the TRACKS screen's squares
     this._timers = [];
     this._unlisten = port.listen((data, ts) => this._onMidi(data, ts));
   }
@@ -249,6 +250,8 @@ export class SloopDevice extends Emitter {
   _applyLive(args) {
     let st;
     try { st = parseLive(args, this.nTrk); } catch { return; }
+    // another section playing (or loaded) is another pattern: the squares are read again
+    if (this.liveState && st.section !== this.liveState.section) this.forgetPatterns();
     this.liveState = st;
     this.tracks.forEach((t, i) => { t.mute = !!((st.mutes >> i) & 1); });
     this.solo = st.solos;
@@ -281,6 +284,7 @@ export class SloopDevice extends Emitter {
       } else if (cmd === CMD.STEP_CHANGED) {
         const index = r.b();
         const track = r.left ? r.b() : this.sel;
+        this._relight(track, index);
         this.emit('step', { track, index });
       }
     } catch (e) {
@@ -399,16 +403,49 @@ export class SloopDevice extends Emitter {
   // ---- steps ------------------------------------------------------------------------------------------
 
   async readStep(track, index) {
-    return parseTrackStep(await this.request(CMD.TRACK_STEP, [track, index], { retries: 1 })).step;
+    return this._light(track, index, parseTrackStep(await this.request(CMD.TRACK_STEP, [track, index], { retries: 1 })).step);
   }
   async writeStep(track, index, step) {
-    return parseTrackStep(await this.request(CMD.TRACK_STEP, [track, index, ...stepBytes(step)], { retries: 1 })).step;
+    return this._light(track, index, parseTrackStep(await this.request(CMD.TRACK_STEP, [track, index, ...stepBytes(step)], { retries: 1 })).step);
   }
   async readDrumStep(index) {
-    return parseDrumStep(await this.request(CMD.DRUM_STEP, [index], { retries: 1 })).lanes;
+    return this._light(DRUM_TRACK, index, parseDrumStep(await this.request(CMD.DRUM_STEP, [index], { retries: 1 })).lanes);
   }
   async writeDrumStep(index, lanes) {
-    return parseDrumStep(await this.request(CMD.DRUM_STEP, drumStepArgs(index, lanes), { retries: 1 })).lanes;
+    return this._light(DRUM_TRACK, index, parseDrumStep(await this.request(CMD.DRUM_STEP, drumStepArgs(index, lanes), { retries: 1 })).lanes);
+  }
+
+  /** How a step looks among the squares: a drum step's lanes, a synth step's notes or tie. Returns the step. */
+  _light(track, index, step) {
+    const v = Array.isArray(step) ? (step.some((l) => l.on) ? 1 : 0)
+      : step.time === STEP_TIME.NOTE && step.notes.length ? 1 : step.time === STEP_TIME.TIE ? 2 : 0;
+    let row = this.lit.get(track);
+    if (!row) this.lit.set(track, (row = []));
+    if (row[index] !== v) { row[index] = v; this.emit('lit', { track, index }); }
+    return step;
+  }
+
+  /** A step changed on the FM-1: read it again for the squares if they are known (StepEditor reads its own). */
+  _relight(track, index) {
+    if (!this.lit.has(track)) return;
+    const read = this.isDrum(track) ? this.readDrumStep(index) : this.readStep(track, index);
+    read.catch(() => {});
+  }
+
+  /** The patterns changed wholesale (a section, a new project, a cleared sequence): read them again when shown. */
+  forgetPatterns() {
+    this.lit.clear();
+    this.emit('lit', { track: -1 });
+  }
+
+  /** The squares of a track's pattern over its LEN: read once, then kept by every read, write and change. */
+  async pattern(track) {
+    const len = Math.max(1, Math.min(this.info?.nStep || 64, this.tracks[track]?.p[P.SLEN] || 16));
+    const row = this.lit.get(track) || [];
+    for (let i = 0; i < len; i++) {
+      if (row[i] === undefined) await (this.isDrum(track) ? this.readDrumStep(i) : this.readStep(track, i));
+    }
+    return (this.lit.get(track) || []).slice(0, len);
   }
 
   // ---- the song order (v6 backup objects: the settings, SLOOP 2.5+) ----------------------------------------

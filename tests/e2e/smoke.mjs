@@ -53,7 +53,10 @@ async function main() {
 
   // TRACKS: a knob turned on the (simulated) FM-1 moves here, and the app's moves the FM-1
   await screen(page, 'TRACKS');
-  await page.waitForSelector('.strip');
+  await page.waitForSelector('.trk');
+  // each row draws its pattern's squares as the FM-1 does: the demo's drums and first track have notes
+  await page.waitForFunction(() => document.querySelectorAll('.trk')[3]?.querySelectorAll('.trk-cells i.note').length > 0);
+  await page.waitForFunction(() => document.querySelectorAll('.trk')[0]?.querySelectorAll('.trk-cells i.note').length > 0);
   await page.evaluate(() => window.mjolnir.mock.devTurn(1, 0, 123));
   await page.waitForFunction(() => document.querySelector('.bpm-knob .knob-value')?.textContent === '123');
   await page.locator('.bpm-knob .knob').focus();
@@ -115,6 +118,10 @@ async function main() {
   assert.equal(await rows.nth(2).getAttribute('data-held'), '');
   await page.evaluate((n) => window.mjolnir.mock.devKey(n, false), third);
   await page.waitForFunction(() => !document.querySelector('.step-grid.roll .lane-name[data-held]'));
+  // the roll holds C1 to C7 and scrolls: 8va moves it an octave
+  const top = await page.evaluate(() => document.querySelector('.step-scroll').scrollTop);
+  await page.locator('button[title="Octave down"]').click();
+  await page.waitForFunction((t0) => Math.abs(document.querySelector('.step-scroll').scrollTop - t0) > 100, top);
   await page.screenshot({ path: `${OUT}/roll.png` });
 
   // the sound pages by family; the learning mode explains a knob

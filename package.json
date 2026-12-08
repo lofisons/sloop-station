@@ -1,6 +1,6 @@
 {
   "name": "m-jolnir",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Companion for the M-VAVE FM-1 running SLOOP: every SLOOP screen bigger, its oscilloscope, notes both ways, the song order, and song export to WAV or MP3.",
   "license": "GPL-3.0-only",
   "private": true,

@@ -52,6 +52,7 @@ export class DevicePanel {
       on('param', (e) => this._onParam(e));
       on('live', (st) => this._onLive(st));
       on('mix', () => this._onMix());
+      on('lit', (e) => this._onLit(e));
       on('reload', () => this._onReload());
       on('state', () => this._onMix());
     }
@@ -219,30 +220,81 @@ export class DevicePanel {
       h('button.btn', { type: 'button', 'data-help': 'ui:fm1-tap', title: t('Tap tempo'), disabled: !live, onclick: () => dev.layerTap(LAYER.GLO, 15).catch(this._err) }, 'TAP'),
       h('div.bpm-knob', {}, this._knob(SCOPE.GLOBAL, G.BPM, null, { size: 'sm' }).el));
     this.strips = dev.tracks.map((_, i) => this._strip(i));
-    clear(this.body, perform, this._sections(), h('div.strips', {}, this.strips.map((s) => s.el)));
+    clear(this.body, perform, this._sections(),
+      h('div.tracks', { role: 'list' }, this.strips.map((s) => s.el)),
+      this._trackKnobs());
     this._onMix();
+    this._readPatterns();
   }
 
+  // a row a track, as the FM-1 draws its TRACKS screen: its number (selects it), its sound, its pattern's
+  // sixteen squares (lit where a step holds a note, the playhead on the one playing), its level, mute and solo
   _strip(i) {
     const dev = this.dev;
-    const drum = dev.isDrum(i);
-    const name = h('div.strip-name');
-    const meter = h('div.meter', {}, h('div.meter-fill'));
-    const fader = h('input.fader', { 'data-help': 'ui:strip',
-      type: 'range', min: 0, max: 127, step: 1, 'aria-label': t('Level {t}', { t: trackName(i) }), orient: 'vertical',
+    const tile = h('button.trk-num', { type: 'button', 'data-help': 'ui:track-pick', 'aria-label': t('Select {t}', { t: trackName(i) }),
+      onclick: () => this._select(i) }, String(i + 1));
+    const name = h('span.trk-sound');
+    const head = h('button.trk-name', { type: 'button', 'data-help': 'ui:edit', title: t('Edit this track (selects it on the FM-1)'),
+      onclick: () => { this._select(i); this.show('HOME'); } }, h('b', {}, trackName(i)), name);
+    const cells = Array.from({ length: 16 }, () => h('i'));
+    const page = h('span.trk-page');
+    const steps = h('button.trk-steps', { type: 'button', 'data-help': 'ui:trk-steps', 'aria-label': t('Steps of {t}', { t: trackName(i) }),
+      onclick: () => { this._select(i); this.show('NOTES'); } }, h('span.trk-cells', {}, [0, 4, 8, 12].map((k) => h('span', {}, cells.slice(k, k + 4)))), page);
+    const meter = h('div.trk-meter');
+    const fader = h('input.trk-fader', { type: 'range', min: 0, max: 127, step: 1, 'aria-label': t('Level {t}', { t: trackName(i) }),
       oninput: (e) => dev.setMix(i, { level: Number(e.target.value) }).catch(() => {}),
-      ondblclick: () => dev.setMix(i, { level: drum ? 100 : 104 }).catch(() => {}),
-    });
-    const pan = this._knob(SCOPE.TRACK, P.PAN, i, { size: 'xs' });
+      ondblclick: () => dev.setMix(i, { level: dev.isDrum(i) ? 100 : 104 }).catch(() => {}) });
+    const level = h('div.trk-level', { 'data-help': 'ui:strip' }, meter, h('div.trk-amount'), fader);
     const mute = h('button.mini.mute', { type: 'button', 'data-help': 'ui:mute', title: 'Mute', 'aria-label': t('Mute {t}', { t: trackName(i) }), onclick: () => this._mute(i) }, 'M');
     const solo = h('button.mini.solo', { type: 'button', 'data-help': 'ui:solo', title: 'Solo', 'aria-label': t('Solo {t}', { t: trackName(i) }), disabled: !dev.hasLive, onclick: () => dev.layerTap(LAYER.GLO, 4 + i).catch(this._err) }, 'S');
-    const select = h('button.mini.sel', { type: 'button', 'data-help': 'ui:edit', title: t('Edit this track (selects it on the FM-1)'), 'aria-label': t('Edit {t}', { t: trackName(i) }), onclick: () => { this._select(i); this.show('HOME'); } }, icon('draw', 12));
-    const steps = h('div.step-dots');
-    const el = h('div.strip', { style: trackStyle(i) },
-      h('div.strip-head', {}, h('span.strip-tag', {}, trackName(i)), name),
-      h('div.strip-mid', {}, meter, fader), pan ? h('div.strip-pan', {}, pan.el) : null,
-      h('div.strip-btns', {}, mute, solo, select), steps);
-    return { el, name, meter, fader, mute, solo, select, steps, i };
+    const el = h('div.trk', { role: 'listitem', style: trackStyle(i) }, tile, head, steps, level, h('div.trk-btns', {}, mute, solo));
+    return { el, tile, name, cells, page, meter, level, fader, mute, solo, i, at: -1 };
+  }
+
+  // the selected track's SWING, LEVEL, STEPS and PAN, as the FM-1 shows them under its rows
+  _trackKnobs() {
+    const dev = this.dev;
+    const i = dev.sel;
+    const drum = dev.isDrum(i);
+    const knobs = [[SCOPE.TRACK, P.SSWING], drum ? [SCOPE.GLOBAL, G.DRLVL] : [SCOPE.TRACK, P.LEVEL], [SCOPE.TRACK, P.SLEN], [SCOPE.TRACK, P.PAN]]
+      .map(([scope, id]) => this._knob(scope, id, scope === SCOPE.TRACK ? i : null))
+      .filter(Boolean);
+    return h('div.trk-knobs', { style: trackStyle(i), 'data-help': 'ui:trk-knobs' },
+      h('span.trk-knobs-tag', {}, h('b', {}, String(i + 1)), trackName(i)),
+      h('div.page-knobs', {}, knobs.map((k) => k.el)));
+  }
+
+  // reads the steps the rows still lack, one track after another, while TRACKS is on
+  async _readPatterns() {
+    const dev = this.dev;
+    for (const s of this.strips) {
+      if (this.screen !== 'TRACKS' || !s.el.isConnected) return;
+      try { await dev.pattern(s.i); } catch { return; }
+      this._paintSteps(s);
+    }
+  }
+
+  _paintSteps(s) {
+    const dev = this.dev;
+    const lit = dev.lit.get(s.i) || [];
+    const len = Math.max(1, Math.min(dev.info?.nStep || 64, dev.tracks[s.i]?.p[P.SLEN] || 16));
+    const st = dev.liveState?.playing ? dev.liveState.tracks[s.i] : null;
+    const at = st ? st.step % len : -1;
+    const page = at >= 0 ? Math.floor(at / 16) : 0;
+    s.cells.forEach((c, k) => {
+      const n = page * 16 + k;
+      c.className = n >= len ? 'out' : lit[n] === 1 ? 'note' : lit[n] === 2 ? 'tie' : '';
+      if (n === at) c.classList.add('play');
+    });
+    s.page.textContent = len > 16 ? `${page + 1}/${Math.ceil(len / 16)}` : '';
+    s.at = at;
+  }
+
+  _onLit({ track }) {
+    if (this.screen !== 'TRACKS') return;
+    if (track < 0) { this._readPatterns(); return; }
+    const s = this.strips[track];
+    if (s) this._paintSteps(s);
   }
 
   async _mute(i) {
@@ -264,9 +316,11 @@ export class DevicePanel {
       if (!tr) continue;
       s.name.textContent = `${dev.engineName(s.i)}${dev.isDrum(s.i) ? '' : ` · P${tr.preset + 1}`}`;
       if (document.activeElement !== s.fader) s.fader.value = tr.level ?? 0;
+      s.level.style.setProperty('--amount', String((tr.level ?? 0) / 127));
       s.mute.classList.toggle('on', !!tr.mute);
       s.solo.classList.toggle('on', !!((dev.solo >> s.i) & 1));
       s.el.classList.toggle('selected', dev.sel === s.i);
+      s.tile.setAttribute('aria-pressed', String(dev.sel === s.i));
       s.el.classList.toggle('muted', !!tr.mute);
     }
   }
@@ -360,7 +414,7 @@ export class DevicePanel {
     const tool = (id, label, what, danger) => h(`button.btn${danger ? '.danger' : ''}`, {
       type: 'button', onclick: async () => {
         const ok = await dialog(label, h('p', {}, what), [{ label: t('Cancel'), value: false }, { label: t('Do it'), value: true, danger: true }]);
-        if (ok) dev.setGlobal(id, 1).then(() => toast(t('Done on the FM-1'))).catch(this._err);
+        if (ok) dev.setGlobal(id, 1).then(() => { dev.forgetPatterns(); toast(t('Done on the FM-1')); }).catch(this._err);
       },
     }, label);
     clear(this.body,
@@ -388,10 +442,8 @@ export class DevicePanel {
       const tr = st.tracks[s.i];
       if (!tr) continue;
       const lvl = tr.meter ? Math.max(0, Math.min(1, (tr.meter - 48) / 80)) : 0;
-      s.meter.firstChild.style.transform = `scaleY(${lvl})`;
-      const n = Math.min(16, tr.len);
-      if (s.steps.childElementCount !== n) clear(s.steps, Array.from({ length: n }, () => h('i')));
-      [...s.steps.children].forEach((d, k) => d.classList.toggle('on', st.playing && tr.step % n === k));
+      s.meter.style.transform = `scaleX(${lvl})`;
+      this._paintSteps(s);
     }
     this._onMix();
   }
@@ -457,6 +509,7 @@ export class DevicePanel {
     if (e.scope === SCOPE.GLOBAL && e.id === G.BPM) this.app.onDeviceTempo?.(e.value);
     if (e.scope === SCOPE.TRACK && (e.id === P.LEVEL || e.id === P.MUTE)) this._onMix();
     if (e.scope === SCOPE.GLOBAL && e.id === G.DRLVL) this._onMix();
+    if (e.scope === SCOPE.TRACK && e.id === P.SLEN && this.screen === 'TRACKS') this._readPatterns();
     if (e.scope === SCOPE.GLOBAL && [G.CH1, G.CH2, G.CH3, G.DRCH].includes(e.id)) this.keyboard?.render();
     // the engine's own knobs on HOME change with the engine; a step length change redraws NOTES (steps.js)
   }

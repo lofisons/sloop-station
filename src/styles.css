@@ -6,6 +6,11 @@
 
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
+/* a phone's app, not a page: no pull-to-refresh or rubber band behind the screens, no font inflation lying down,
+   taps answer at once (no double-tap zoom wait) and a held control never selects its label */
+html { overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button, [role="button"], [role="tab"], a, label, .cell { touch-action: manipulation; }
+button, [role="button"], [role="tab"] { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 body {
   background: var(--ground); color: var(--ink);
   font: 400 var(--t-body) / 1.45 var(--mono); font-variant-numeric: tabular-nums;
@@ -103,11 +108,9 @@ header.top {
 @media (max-height: 520px) and (orientation: landscape) {
   header.top { min-height: 0; padding: 4px 8px; gap: 6px; }
   .in-meter { width: 40px; }
-  .strip-mid { height: 104px; }
-  /* NOTES: the grid needs the height; the hint is in the learning mode, the track's sound in its strip */
+  /* NOTES: the grid needs the height; the hint is in the learning mode, the track's sound in its row */
   .steps-hint { display: none; }
   .track-picker .track-btn { flex-direction: row; justify-content: center; gap: 8px; padding-block: 0; }
-  input[type=range].fader { height: 104px; }
 }
 
 /* ---- the FM-1 ---- */
@@ -154,41 +157,71 @@ header.top {
 .section:hover { background: var(--hover); }
 .section.playing:hover { background: var(--ink); }
 
-/* the mixer: a strip a track, drawn in its band */
-.strips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid var(--line); }
-.strip {
-  min-width: 0; padding: 8px 6px; border-left: 1px solid var(--line);
-  display: flex; flex-direction: column; align-items: center; gap: 8px; box-shadow: inset 0 3px 0 var(--tone);
+/* TRACKS as the FM-1 draws it: a row a track in its band — its number, its sound, its pattern's sixteen squares,
+   its level, mute and solo — and the selected track's four knobs under them */
+.tracks { border: 1px solid var(--line); }
+.trk {
+  display: grid; align-items: center; column-gap: 10px; padding: 4px 8px 4px 4px; min-height: 48px;
+  grid-template-columns: 40px minmax(104px, 172px) minmax(0, 1fr) minmax(96px, 168px) auto;
+  grid-template-areas: "num name steps level btns";
+  box-shadow: inset 3px 0 0 var(--tone); transition: background-color .15s ease-out;
 }
-.strip:first-child { border-left: 0; }
-.strip.selected { background: var(--selected); }
-.strip.muted .strip-mid { opacity: .45; }
-.strip-head { text-align: center; width: 100%; }
-.strip-tag { font: 600 var(--t) var(--mono); color: var(--tone-ink); }
-.strip-name { font: var(--tick); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.strip-mid { display: flex; gap: 8px; align-items: stretch; height: 140px; }
-/* its level, standing: a 3 px meter in the track's colour on a hairline */
-.meter { width: 3px; background: color-mix(in oklab, var(--line) 60%, transparent); display: flex; align-items: flex-end; }
-.meter-fill { width: 100%; height: 100%; background: var(--tone); transform-origin: bottom; transform: scaleY(0); transition: transform .08s linear; }
-/* lofisounds' upright fader: a 1 px groove, a 20 × 3 cap in ink (input[type=range] to win over the plain range above) */
-input[type=range].fader { writing-mode: vertical-lr; direction: rtl; width: 24px; height: 140px; margin: 0; cursor: ns-resize; }
-input[type=range].fader::-webkit-slider-runnable-track { width: 1px; height: 100%; margin: 0 auto; background: var(--edge); }
-input[type=range].fader::-webkit-slider-thumb { width: 20px; height: 3px; margin: 0 0 0 -10px; }
-input[type=range].fader::-moz-range-track { width: 1px; background: var(--edge); }
-input[type=range].fader::-moz-range-thumb { width: 20px; height: 3px; }
-input[type=range].fader:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.strip-btns { display: flex; gap: 0; }
-.strip-btns > * + * { margin-left: -1px; }
-.strip-btns > * { flex: 1 1 0; min-width: 0; }
-/* four strips on a phone: mute and solo side by side, the track's key under them */
-@media (max-width: 520px) {
-  .strip-btns { display: grid; grid-template-columns: 1fr 1fr; }
-  .strip-btns > * { min-width: 0; padding-inline: 0; }
-  .strip-btns > :last-child { grid-column: 1 / -1; margin: -1px 0 0; }
+.trk + .trk { border-top: 1px solid var(--line); }
+.trk.selected { background: var(--selected); }
+.trk-num {
+  grid-area: num; align-self: stretch; min-height: 40px; margin-left: 3px;
+  background: var(--tone-fill); border: 1px solid var(--tone); color: var(--tone-ink);
+  font: 600 var(--t-title) var(--mono); cursor: pointer; transition: background-color .12s ease-out, color .12s ease-out;
 }
-.step-dots { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; width: 100%; }
-.step-dots i { height: 3px; background: var(--line); }
-.step-dots i.on { background: var(--tone); }
+.trk.selected .trk-num { background: var(--tone); color: var(--ground); }
+.trk-name {
+  grid-area: name; min-width: 0; min-height: 40px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  background: none; border: 0; padding: 0; text-align: left; cursor: pointer; color: var(--ink);
+}
+.trk-name b { font: 600 var(--t) var(--mono); color: var(--tone-ink); }
+.trk-sound { font: var(--tick); color: var(--faint); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trk-steps {
+  grid-area: steps; min-width: 0; min-height: 40px; display: flex; align-items: center; gap: 6px;
+  background: none; border: 0; padding: 0; cursor: pointer;
+}
+.trk-cells { flex: 1 1 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; max-width: 520px; }
+.trk-cells > span { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+.trk-cells i { aspect-ratio: 1; max-height: 24px; background: color-mix(in oklab, var(--line) 70%, transparent); }
+.trk-cells i.note { background: var(--tone); }
+.trk-cells i.tie { background: var(--tone-fill); box-shadow: inset 0 0 0 1px var(--tone); }
+.trk-cells i.out { background: none; box-shadow: inset 0 0 0 1px var(--line); opacity: .5; }
+.trk-cells i.play { box-shadow: inset 0 0 0 2px var(--ink); }
+.trk-page { font: var(--tick); color: var(--faint); min-width: 3ch; }
+.trk-page:empty { display: none; }
+/* the level lying down: the amount in the track's fill, the meter a line in its colour along the bottom; the
+   range on top of it, invisible, takes the drag (a finger still scrolls the page up and down over it) */
+.trk-level { grid-area: level; position: relative; height: 40px; border: 1px solid var(--line); background: var(--ground); }
+.trk-amount { position: absolute; inset: 0 auto 0 0; width: calc(var(--amount, 0) * 100%); background: var(--tone-fill); border-right: 2px solid var(--tone-ink); }
+.trk-meter { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--tone); transform-origin: left; transform: scaleX(0); transition: transform .08s linear; }
+input[type=range].trk-fader { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.trk-level:has(.trk-fader:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.trk-btns { grid-area: btns; display: flex; }
+.trk-btns > * + * { margin-left: -1px; }
+.trk-btns .mini { min-height: 40px; min-width: 40px; }
+.trk.muted :is(.trk-cells, .trk-level) { opacity: .45; }
+.trk-steps:active, .trk-name:active { background: var(--selected); }
+@media (hover: hover) and (pointer: fine) {
+  .trk-steps:hover .trk-cells i:not(.note, .tie, .out) { background: var(--line); }
+  .trk-name:hover b { text-decoration: underline; text-underline-offset: 3px; }
+  .trk-num:hover { background: var(--tone); color: var(--ground); }
+}
+/* narrower: the squares under the name, the full width of the row; the number as tall as both lines */
+@media (max-width: 760px) {
+  .trk {
+    grid-template-columns: 40px minmax(0, 1fr) minmax(84px, 34%) auto; row-gap: 2px; padding-block: 6px;
+    grid-template-areas: "num name level btns" "num steps steps steps";
+  }
+  .trk-cells { max-width: none; }
+}
+.trk-knobs { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-top: 0; padding: 8px; box-shadow: inset 3px 0 0 var(--tone); }
+.trk-knobs-tag { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 48px; font: var(--tick); color: var(--tone-ink); }
+.trk-knobs-tag b { font: 600 var(--t-title) var(--mono); }
+.trk-knobs .page-knobs { flex: 1 1 auto; }
 
 /* choosing a track: keys side by side, each with its band; the chosen one on a 2 px rule in its colour */
 .track-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
@@ -242,7 +275,20 @@ input[type=range].fader:focus-visible { outline: 2px solid var(--ink); outline-o
 /* ---- the step grid (lofisounds' step lanes: notes in the track's colour, a heavier line each beat) ---- */
 .steps-wrap { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
 .steps-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
-.step-scroll { overflow: auto; max-height: 62vh; border: 1px solid var(--line); background: var(--ground); }
+.step-scroll {
+  overflow: auto; border: 1px solid var(--line); background: var(--ground); position: relative;
+  /* as tall as the window leaves under the bar and the screens' keys: the roll scrolls inside it, the page does not
+     drag along (contain), and a fling ends on a row */
+  max-height: max(260px, calc(100dvh - 132px)); overscroll-behavior: contain; scroll-padding-top: 26px;
+}
+/* the ruler: the steps' numbers, sticky over the grid (its corner over the lane names too) */
+.ruler {
+  position: sticky; top: 0; z-index: 2; height: 22px; display: flex; align-items: center; justify-content: center;
+  font: var(--tick); color: var(--faint); background: var(--ground); border-bottom: 1px solid var(--line);
+}
+.ruler.beat { color: var(--soft); }
+.ruler.corner { left: 0; z-index: 3; }
+.ruler.col-on { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
 .step-grid { display: grid; gap: 1px; padding: 4px; min-width: max-content; user-select: none; -webkit-user-select: none; }
 .lane-name { font: var(--tick); color: var(--soft); padding: 0 6px; display: flex; align-items: center; position: sticky; left: 0; background: var(--ground); z-index: 1; white-space: nowrap; }
 .lane-name.black { color: var(--faint); }
@@ -347,8 +393,8 @@ dialog.modal[open]::backdrop { opacity: 1; transition: opacity var(--dur-base) v
    the piano roll's rows as tall as a key */
 @media (pointer: coarse) {
   .mini, .btn.small, .settings-btn { min-height: var(--h-big); min-width: var(--h-big); }
-  .step-grid.drums :is(.cell, .lane-name) { height: var(--h-big); }
-  .step-grid:not(.drums) :is(.cell, .lane-name) { height: var(--h); }
+  .step-grid :is(.cell, .lane-name) { height: var(--h-big); }
+  .step-grid .cell { min-width: var(--h-big); }
   .switch { min-height: var(--h-big); }
 }
 

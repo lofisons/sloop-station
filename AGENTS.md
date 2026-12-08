@@ -37,5 +37,5 @@ React and no bundler, so it takes lofisounds as lofisounds' own showcase does, w
   `grep -nE '#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(' src/styles.css`, which must find nothing.
 - A control changes while it is turned and commits when let go; Escape lets a drag go back.
 - The app's name in lowercase in its corner, no logo; 🔨 stands for it in writing.
-- Before a change to the look is done, look at it at 360, 412 and 1280 wide and in a 915×412 landscape
-  phone, light and dark. On Android the app is landscape (`sensorLandscape`).
+- Before a change to the look is done, look at it at 360, 412 and 1280 wide (phones upright) and in a 915×412 landscape
+  phone, light and dark. On Android the app turns with the phone, upright or lying down (`fullUser`).

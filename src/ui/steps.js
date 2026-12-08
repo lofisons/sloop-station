@@ -20,7 +20,7 @@ export class StepEditor {
     this.playhead = null;
     this.tool = 'note';                 // piano roll: 'note' | 'tie'
     this.audition = true;
-    this.octave = 0;                    // piano roll range shift, in octaves
+    this.view = null;                   // where the roll was scrolled to, kept across redraws {track, top, left}
     this.ver = [];                      // per-step write counters: only the latest write's echo is kept
     this.unsub = [
       dev.on('step', (e) => { if (e.track === this.track) this._reread(e.index); }),
@@ -92,22 +92,61 @@ export class StepEditor {
           type: 'button', 'aria-pressed': String(this.tool === k), onclick: () => { this.tool = k; this.render(); },
         }, icon(ic, 12), label))),
       this.drum ? null : h('span.seg', { 'data-help': 'ui:steps-oct' },
-        h('button.btn.small', { type: 'button', title: t('Octave down'), onclick: () => { this.octave--; this.render(); } }, icon('down', 12), '8va'),
-        h('button.btn.small', { type: 'button', title: t('Octave up'), onclick: () => { this.octave++; this.render(); } }, icon('up', 12), '8va')),
+        h('button.btn.small', { type: 'button', title: t('Octave down'), onclick: () => this._scrollOctave(-1) }, icon('down', 12), '8va'),
+        h('button.btn.small', { type: 'button', title: t('Octave up'), onclick: () => this._scrollOctave(1) }, icon('up', 12), '8va')),
       h(`button.btn.small${this.audition ? '.on' : ''}`, {
         type: 'button', 'data-help': 'ui:steps-hear', 'aria-pressed': String(this.audition), title: t('Hear each hit or note as it goes in'),
         onclick: () => { this.audition = !this.audition; this.render(); },
       }, icon(this.audition ? 'volume' : 'headphone'), t('Listen')),
       h('button.btn.small.danger', { type: 'button', disabled: this._busy, onclick: () => this.clearAll() }, t('Clear all')));
+    const finger = matchMedia('(pointer: coarse)').matches;   // a finger taps squares and drags the roll along
     const hint = h('p.hint.steps-hint', {}, this.drum
-      ? t('Click or drag to add/remove hits · right-click or hold for the level (GHOST/SOFT/HARD)')
+      ? (finger ? t('Tap to add/remove hits · hold for the level (GHOST/SOFT/HARD) · drag to scroll')
+        : t('Click or drag to add/remove hits · right-click or hold for the level (GHOST/SOFT/HARD)'))
       : this.tool === 'tie'
         ? t('Tap a step to stretch the note before it up to there (a tie); tap again to remove it')
-        : t('Click or drag to add/remove notes (up to 4 per step = chords)'));
+        : finger ? t('Tap to add/remove notes (up to 4 per step = chords) · drag to scroll')
+          : t('Click or drag to add/remove notes (up to 4 per step = chords)'));
     this.grid = h(this.drum ? 'div.step-grid.drums' : 'div.step-grid', { style: this.toneOf(this.track), 'data-help': 'ui:steps-grid' });
-    clear(this.root, tools, hint, h('div.step-scroll', {}, this.grid));
+    // keep the view where it was while the same track is redrawn (a length change, a tool, an edit from the FM-1)
+    const old = this.scroller;
+    if (old && this.view?.track === this.track) Object.assign(this.view, { top: old.scrollTop, left: old.scrollLeft });
+    this.scroller = h('div.step-scroll', {}, this.grid);
+    clear(this.root, tools, hint, this.scroller);
     this._bindPaint();
     if (this.drum) this._renderDrums(); else this._renderRoll();
+    this._placeView();
+  }
+
+  /** The first time a track shows: its notes in the middle of the roll (C4 when it has none). Then where it was. */
+  _placeView() {
+    const sc = this.scroller;
+    if (this.view?.track === this.track) { sc.scrollTop = this.view.top; sc.scrollLeft = this.view.left; return; }
+    if (!this.drum && !this.steps?.length) return;   // still reading: place it once the notes are here
+    this.view = { track: this.track, top: 0, left: 0 };
+    if (this.drum) return;
+    const notes = this.steps.flatMap((st) => st.notes || []);
+    const mid = notes.length ? Math.round((Math.min(...notes) + Math.max(...notes)) / 2) : 60;
+    requestAnimationFrame(() => {
+      const now = this.scroller, row = this.laneNames[mid] || this.laneNames[60];
+      if (!now?.isConnected || !row) return;
+      now.scrollTop = Math.max(0, row.offsetTop - now.clientHeight / 2);
+      this.view.top = now.scrollTop;
+    });
+  }
+
+  /** ▲▼ 8va: the roll moves an octave, smoothly (at once when the system asks for less motion). */
+  _scrollOctave(dir) {
+    const sc = this.scroller, row = this.laneNames?.[60];
+    if (!sc || !row) return;
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    sc.scrollBy({ top: -dir * 12 * (row.offsetHeight + 1), behavior: smooth ? 'smooth' : 'auto' });
+  }
+
+  /** The ruler over the steps: their numbers, a beat in ink, sticky on top so it stays while the roll scrolls. */
+  _ruler(len) {
+    this.grid.append(h('span.ruler.corner', { 'aria-hidden': 'true' }));
+    for (let s = 0; s < len; s++) this.grid.append(h(`span.ruler${s % 4 === 0 ? '.beat' : ''}`, { 'aria-hidden': 'true', dataset: { step: s } }, s % 4 === 0 ? String(s + 1) : '·'));
   }
 
   // One gesture handler for the whole grid. Mouse/pen: press and drag paints (or erases, if the first cell was on).
@@ -187,9 +226,10 @@ export class StepEditor {
   _renderDrums() {
     const len = this.steps.length;
     this.grid.style.gridTemplateColumns = `7.5em repeat(${len}, minmax(22px, 1fr))`;
+    this._ruler(len);
     this.cells = [];
     DRUM_LANES.forEach((ln, lane) => {
-      this.grid.append(h('button.lane-name', { type: 'button', title: `Escuchar ${ln.name}`, onclick: () => this._hear(ln.gm) }, ln.name));
+      this.grid.append(h('button.lane-name', { type: 'button', title: t('Hear {lane}', { lane: ln.name }), onclick: () => this._hear(ln.gm) }, ln.name));
       this.cells[lane] = [];
       for (let s = 0; s < len; s++) {
         const c = this._cell(s, { 'aria-label': t('{lane} step {n}', { lane: ln.name, n: s + 1 }) });
@@ -240,12 +280,9 @@ export class StepEditor {
     let lo = 127, hi = 0;
     for (const st of this.steps) for (const n of st.notes || []) { lo = Math.min(lo, n); hi = Math.max(hi, n); }
     const empty = lo > hi;
-    const mid = (empty ? 60 : Math.round((lo + hi) / 2)) + this.octave * 12;
-    // a window of two octaves round the notes, moved by ▲/▼, that always keeps every note in view
-    let a = mid - 12, b = mid + 11;
-    if (a < 0) { b -= a; a = 0; }
-    if (b > 127) { a -= b - 127; b = 127; }
-    if (!empty) { a = Math.min(a, lo - 3); b = Math.max(b, hi + 3); }
+    // C1..C7, the keyboard a synth part lives on, widened to hold every note there is; the roll scrolls through it
+    let a = 24, b = 96;
+    if (!empty) { a = Math.min(a, lo - 2); b = Math.max(b, hi + 2); }
     return [Math.max(0, a), Math.min(127, b)];
   }
 
@@ -254,6 +291,7 @@ export class StepEditor {
     const [lo, hi] = (this.noteRange = this._range());
     this.grid.style.gridTemplateColumns = `3.5em repeat(${len}, minmax(22px, 1fr))`;
     this.grid.classList.add('roll');
+    this._ruler(len);
     this.cells = {};
     this.laneNames = {};
     const held = this.dev.heldOn(this.track);

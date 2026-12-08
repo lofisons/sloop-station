@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.5.0
+
+### Changed
+
+- **TRACKS** is drawn as the FM-1 draws it: a row a track with its number (tap: select it), its sound, its
+  pattern's sixteen squares (lit where a step holds a note, dimmer where a note is tied, the playing step outlined,
+  the page shown past 16 steps), its level lying down with the meter along it, mute and solo; under the rows, the
+  selected track's SWING, LEVEL, STEPS and PAN. Tap the squares to edit them in NOTES.
+- **NOTES**: the piano roll holds C1 to C7 and scrolls (finger or wheel) inside its frame, with a ruler of step
+  numbers that stays on top; it opens on the track's notes, keeps its place while you edit, and the 8va keys
+  scroll it an octave, smoothly. On a touchscreen the hint says tap and drag.
+- **Upright too**: on Android the app turns with the phone (it keeps the system's rotation lock), and every screen
+  is laid out for a phone held upright as well as lying down.
+- A phone's app, not a page: no pull-to-refresh or rubber band behind the screens, taps answer at once, a held
+  key never selects its label, and the keyboard resizes the page on Android.
+
+### Fixed
+
+- The pattern squares follow edits made on the FM-1, a section change and the SAVE tools (clear the pattern, new
+  project).
+
 ## 0.4.0
 
 m-jolnir is now the FM-1's bigger screen rather than a DAW next to it: the FM-1 is the source of truth.
