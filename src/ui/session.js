@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The session view: a grid of loops to launch and combine before arranging. Columns are the FM-1's tracks
 // (T1, T2, T3, DRUMS, then any extra layer), rows its song sections A–D: a loop captured while section B
-// played lands in row B. A launch waits for the next bar; ● Grabar writes what you play into the arrangement.
+// played lands in row B. A launch waits for the next bar; Grabar al arreglo writes what you play into the arrangement.
 import { h, clear, toast, dialog, icon, setKey } from './dom.js';
 import { cellOf, setCell, sourceBars, sceneHasClips, isTrackLane, SECTION_NAMES } from '../model/project.js';
 import { bandStyle } from '../model/bands.js';
@@ -27,17 +27,17 @@ export class SessionView {
     const scenes = SECTION_NAMES.length;
     this.posEl = h('div.sess-pos', { 'data-help': 'ui:sess-pos' }, '—');
     this.cells = [];
-    const grid = h('div.sess-grid', { style: { gridTemplateColumns: `56px repeat(${lanes.length}, minmax(110px, 1fr))` } });
+    const grid = h('div.sess-grid', { style: { gridTemplateColumns: `56px repeat(${lanes.length}, minmax(0, 1fr))`, minWidth: `${56 + lanes.length * 124}px` } });
     grid.append(this.posEl);
     for (const lane of lanes) {
       grid.append(h('div.sess-head', { style: bandStyle(lane.hue) },
-        h('span', {}, lane.name, isTrackLane(lane) ? h('small', {}, ` ${this.app.trackSound(lane.track)}`) : null),
+        h('span.sess-lane', { title: lane.name }, lane.name, isTrackLane(lane) ? h('small', {}, ` ${this.app.trackSound(lane.track)}`) : null),
         h('button.mini', { title: `Parar ${lane.name} en el próximo compás`, 'data-help': 'ui:sess-stop-lane', 'aria-label': `Parar ${lane.name}`, onclick: () => this.s.stopLane(lane.id) }, icon('stop', 12))));
     }
     for (let row = 0; row < scenes; row++) {
       grid.append(h(`button.sess-scene${sceneHasClips(p, row) ? '' : '.empty'}`, {
         title: `Sección ${SECTION_NAMES[row]}: lanza toda la fila`, 'data-help': 'ui:sess-scene', onclick: () => this.s.launchScene(row),
-      }, `▶ ${SECTION_NAMES[row]}`));
+      }, icon('play', 12), SECTION_NAMES[row]));
       for (const lane of lanes) grid.append(this._cell(lane, row));
     }
     this.recBtn = h('button.btn', { 'data-help': 'ui:sess-rec', onclick: () => this._toggleRec() }, icon('record'), 'Grabar al arreglo');
@@ -71,7 +71,7 @@ export class SessionView {
         onclick: (e) => { if (!e.target.closest('.sess-x')) this.s.launch(lane.id, row); },
         onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.s.launch(lane.id, row); } },
       },
-      h('span.sess-icon', {}, '▶'),
+      h('span.sess-icon', { dataset: { st: 'idle' } }, icon('play', 12)),
       h('span.sess-name', {}, src.name),
       h('span.sess-meta', {}, `${+sourceBars(p, src).toFixed(2)} c`),
       h('button.sess-x', { title: 'Quitar de la casilla', 'aria-label': 'Quitar', onclick: () => { this.s.stopLane(lane.id); setCell(p, lane.id, row, null); this.app.commit(); } }, icon('close', 12)),
@@ -137,8 +137,8 @@ export class SessionView {
         const ph = st === 'playing' || st === 'stopping' ? this.s.phaseOf(c.laneId) : null;
         c.el._bar.style.transform = `scaleX(${ph ?? 0})`;
       }
-      const icon = c.el.querySelector('.sess-icon');
-      if (icon) icon.textContent = st === 'playing' ? '■' : st === 'queued' ? '…' : '▶';
+      const mark = c.el.querySelector('.sess-icon');
+      if (mark && mark.dataset.st !== st) { mark.dataset.st = st; clear(mark, icon(st === 'playing' ? 'stop' : st === 'queued' ? 'timer' : 'play', 12)); }
     }
     if (this.posEl) {
       if (!this.s.running) this.posEl.textContent = '—';

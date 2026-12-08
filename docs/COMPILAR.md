@@ -19,7 +19,7 @@ Todo se compila en una máquina propia, con los comandos de abajo. No se usan Gi
 | Todo | Node.js 22 y `npm ci` |
 | Linux (AppImage, .deb) | Linux x86-64 |
 | Windows (portable, .zip) | Linux o Windows. No hace falta Wine: el icono y la versión del `.exe` se escriben en JS (`packaging/after-pack.cjs`). |
-| Windows (instalador NSIS) | Windows, o Linux con Wine |
+| Windows (instalador NSIS) | Linux o Windows. Sin Wine: `tools/build-win-installer.mjs` compila `packaging/installer.nsi` con el `makensis` de NSIS |
 | Android (APK) | JDK 21 y el Android SDK (platform 35, build-tools 35); `ANDROID_HOME` apuntando al SDK |
 
 ## Escritorio
@@ -43,7 +43,10 @@ Los paquetes quedan en `dist/`:
 - `m-jolnir-<versión>-windows-x64-portable.exe`
 - `m-jolnir-<versión>-windows-x64.zip`
 
-`npm run dist:win-installer` genera además el instalador NSIS, si estás en Windows o tienes Wine.
+`npm run dist:win-installer` genera además el instalador, `m-jolnir-<versión>-windows-x64-setup.exe`: empaqueta la
+app (`dist/win-unpacked`) y la compila con NSIS (`packaging/installer.nsi`), que escribe el desinstalador él mismo.
+El instalador de NSIS de electron-builder necesita Wine para eso; este no. Usa el `makensis` que electron-builder
+guarda en su caché (lo descarga la primera vez). Con `--no-pack` reutiliza un `dist/win-unpacked` ya hecho.
 
 Para probar sin empaquetar, `npm run desktop`.
 

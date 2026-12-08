@@ -185,7 +185,7 @@ export const TOUR = [
   ['.status', '1 · Conecta', 'Conecta el FM-1 por USB y pulsa aquí. ¿No lo tienes a mano? El modo demo simula uno.'],
   ['.device .tabs', '2 · El FM-1 en grande', 'Estas pestañas son el aparato en pantalla grande. Lo que muevas aquí se mueve allá, y al revés.'],
   ['.device-body', '3 · Prueba', 'En Mezcla dale ▶ al FM-1. En Pasos puedes escribir un beat a mano, casilla por casilla.'],
-  ['.capture-box', '4 · Captura loops', 'Cuando algo te guste, ⚡ Capturar lo graba justo al compás. ⟲ Lo último guarda lo que acaba de sonar.'],
+  ['.capture-box', '4 · Captura loops', 'Cuando algo te guste, Capturar lo graba justo al compás. Lo último guarda lo que acaba de sonar.'],
   ['.library', '5 · Tus loops', 'Aquí cae cada captura. ▶ para escucharla.'],
   ['.view-switch', '6 · Sesión y arreglo', 'Sesión: lanza loops en vivo para probar combinaciones. Arreglo: ordénalos en el tiempo para hacer la canción.'],
   ['.arr-toolbar .btn.primary', '7 · Exporta', 'Cuando esté listo, a MP3 en un toque.'],

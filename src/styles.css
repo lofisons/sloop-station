@@ -134,6 +134,9 @@ header.top label.inline { font: var(--legend); text-transform: uppercase; letter
   .mobile-nav button { flex: 0 0 var(--h-big); padding: 0; background: none; border: 0; font: 500 var(--t-legend) / 1 var(--mono); color: var(--soft); cursor: pointer; }
   .mobile-nav button.on { color: var(--ink); font-weight: 600; box-shadow: inset 2px 0 0 var(--ink); }
   .strip-mid { height: 104px; }
+  /* Pasos: the grid needs the height; the hint is in the learning mode, the track's sound in its strip */
+  .steps-hint { display: none; }
+  .track-picker .track-btn { flex-direction: row; justify-content: center; gap: 8px; padding-block: 0; }
   input[type=range].fader { height: 104px; }
 }
 
@@ -223,10 +226,12 @@ input[type=range].fader:focus-visible { outline: 2px solid var(--ink); outline-o
 .track-btn.on { background: var(--selected); box-shadow: inset 0 -2px 0 var(--tone); }
 .engine-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
-.pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 8px; }
 .page { padding: 8px 6px 6px; }
 .page h4 { margin: 0 0 6px 4px; }
-.page-knobs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 2px; }
+.page-knobs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 2px; }
+.page-knobs > .knob { min-width: 0; }
+.page-knobs .knob-label, .page-knobs .knob-value { max-width: 100%; }
 .span2 { grid-column: 1 / -1; }
 
 /* ---- lofisounds' knob ---- */
@@ -266,7 +271,7 @@ input[type=range].fader:focus-visible { outline: 2px solid var(--ink); outline-o
 .step-grid { display: grid; gap: 1px; padding: 4px; min-width: max-content; user-select: none; -webkit-user-select: none; }
 .lane-name { font: var(--tick); color: var(--soft); padding: 0 6px; display: flex; align-items: center; position: sticky; left: 0; background: var(--ground); z-index: 1; white-space: nowrap; }
 .lane-name.black { color: var(--faint); }
-.cell { height: 22px; min-width: 22px; border: 0; background: var(--hover); cursor: pointer; padding: 0; font: 600 9px var(--mono); color: var(--ground); }
+.cell { height: 22px; min-width: 22px; border: 0; background: var(--hover); cursor: pointer; padding: 0; font: 600 var(--t-legend) var(--mono); color: var(--ground); }
 .cell.beat { background: var(--selected); }
 .cell.black { background: color-mix(in oklab, var(--screen) 70%, var(--hover)); }
 .cell.col-on { box-shadow: inset 0 0 0 1px var(--ink); }
@@ -281,7 +286,7 @@ input[type=range].fader:focus-visible { outline: 2px solid var(--ink); outline-o
 .step-grid button.lane-name:hover { color: var(--ink); }
 /* how far a long job is: the fader's groove without a cap, the travel 2 px in ink */
 .progress { height: 2px; background: var(--line); overflow: hidden; }
-.progress-fill { height: 100%; width: 0; background: var(--ink); transition: width .1s; }
+.progress-fill { height: 100%; width: 100%; background: var(--ink); transform-origin: left; transform: scaleX(0); transition: transform .1s linear; }
 .steps-tools { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .steps-tools .len-ctl { display: inline-flex; align-items: center; gap: 4px; }
 .steps-tools .len-ctl b { font: 600 var(--t) var(--mono); min-width: 6.5em; text-align: center; }
@@ -300,11 +305,20 @@ input[type=range].fader:focus-visible { outline: 2px solid var(--ink); outline-o
 
 .library { border-bottom: 1px solid var(--line); padding: 8px 12px; background: var(--ground); }
 .lib-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.library.folded { padding-block: 4px; }
+.library.folded .lib-head { margin-bottom: 0; }
+.lib-fold { display: inline-flex; align-items: center; gap: 6px; height: var(--row); padding: 0 6px 0 0; border: 0; background: none; color: var(--ink); cursor: pointer; font: var(--legend); text-transform: uppercase; letter-spacing: .06em; }
+.lib-fold svg { transition: rotate var(--dur-fast) var(--ease); }
+.lib-fold[aria-expanded="false"] svg { rotate: -90deg; }
+.lib-fold:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.lib-cards[hidden], .lib-head .hint[hidden] { display: none; }
 .lib-head .btn { margin-left: auto; }
 .lib-cards { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; min-height: 10px; }
 .loop-card { flex: 0 0 156px; border: 1px solid var(--line); padding: 6px; cursor: grab; touch-action: pan-x; user-select: none; background: var(--ground); }
 .loop-card:hover { border-color: var(--edge); }
-.loop-card .wave { width: 100%; height: 34px; display: block; background: var(--screen); color: var(--soft); }
+/* a canvas reads its colours from CSS: color the tone, border-color its wash, outline-color the zero line */
+.wave { border: 0 solid var(--tone-fill, var(--line)); outline: 0 solid var(--faint); }
+.loop-card .wave { width: 100%; height: 34px; display: block; background: var(--screen); color: var(--soft); border-color: var(--line); }
 .loop-name { font: 600 var(--t) var(--mono); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .loop-meta { font: var(--tick); color: var(--faint); }
 .loop-btns { display: flex; gap: 0; margin-top: 4px; }
@@ -327,7 +341,7 @@ input[type=range].fader:focus-visible { outline: 2px solid var(--ink); outline-o
   border-right: 1px solid var(--line); box-shadow: inset 3px 0 0 var(--tone); padding: 6px 6px 6px 9px; display: flex; flex-direction: column; gap: 4px;
 }
 .lane.sel .lane-head { background: color-mix(in oklab, var(--ink) 7%, var(--ground)); }
-.lane-head .lane-name { background: transparent; border: 0; padding: 2px 0; min-height: 0; width: 100%; height: auto; font: 600 var(--t) var(--mono); color: var(--ink); position: static; }
+.lane-head .lane-name { text-overflow: ellipsis; background: transparent; border: 0; padding: 2px 0; min-height: 0; width: 100%; height: auto; font: 600 var(--t) var(--mono); color: var(--ink); position: static; }
 .lane-head .lane-name.track { gap: 6px; overflow: hidden; }
 .lane-head .lane-name.track b { color: var(--tone-ink); }
 .lane-head .lane-name.track small, .sess-head small { font: var(--tick); color: var(--faint); overflow: hidden; text-overflow: ellipsis; }
@@ -347,7 +361,7 @@ input[type=range].fader:focus-visible { outline: 2px solid var(--ink); outline-o
 .clip.sel { box-shadow: inset 0 0 0 1px var(--ink); border-color: var(--ink); z-index: 2; }
 .clip.muted { opacity: .4; }
 .clip.other-lane { opacity: .7; outline: 1px dashed var(--ink); }
-.clip .wave { position: absolute; inset: 16px 0 0 0; width: 100%; height: calc(100% - 16px); color: var(--tone-ink); }
+.clip .wave { position: absolute; inset: 16px 0 0 0; width: 100%; height: calc(100% - 16px); color: var(--tone); border-color: color-mix(in oklab, var(--tone) 35%, transparent); }
 .clip-label { position: absolute; left: 6px; top: 1px; font: 600 var(--t-legend) / 14px var(--mono); color: var(--tone-ink); white-space: nowrap; pointer-events: none; }
 .clip-label .warn { color: var(--stop); }
 .clip-handle { position: absolute; right: 0; top: 0; bottom: 0; width: 12px; cursor: ew-resize; }
@@ -360,6 +374,13 @@ input[type=range].fader:focus-visible { outline: 2px solid var(--ink); outline-o
 dialog.modal { padding: 0; max-height: calc(100dvh - 32px); }
 dialog.modal.wide { width: min(640px, calc(100vw - 32px)); }
 dialog.modal::backdrop { background: color-mix(in oklab, var(--ground) 70%, transparent); }
+/* a dialog comes in from almost its size, centred (a modal has no trigger to grow from); its backdrop fades */
+dialog.modal[open] { opacity: 1; transform: none; transition: opacity var(--dur-base) var(--ease), transform var(--dur-base) var(--ease); }
+dialog.modal[open]::backdrop { opacity: 1; transition: opacity var(--dur-base) var(--ease); }
+@starting-style {
+  dialog.modal[open] { opacity: 0; transform: scale(0.97); }
+  dialog.modal[open]::backdrop { opacity: 0; }
+}
 .modal-body { overflow: auto; }
 .modal-body p { color: var(--soft); margin: 0 0 8px; }
 .form-grid { display: grid; grid-template-columns: 1fr auto; gap: 10px 14px; align-items: center; }
@@ -372,6 +393,8 @@ dialog.modal::backdrop { background: color-mix(in oklab, var(--ground) 70%, tran
 @media (max-width: 900px) { .toasts { bottom: calc(56px + env(safe-area-inset-bottom)); } }
 @media (max-height: 520px) and (orientation: landscape) { .toasts { bottom: 12px; } }
 .toast { transition: opacity var(--dur-base) var(--ease), transform var(--dur-base) var(--ease); }
+/* a toast comes up from where it leaves to: the same direction both ways */
+@starting-style { .toast { opacity: 0; transform: translateY(6px); } }
 .toast.out { opacity: 0; transform: translateY(6px); }
 
 /* ---- the arrangement and the session ---- */
@@ -383,10 +406,12 @@ dialog.modal::backdrop { background: color-mix(in oklab, var(--ground) 70%, tran
 .session { flex: 1; display: flex; flex-direction: column; min-height: 0; background: var(--ground); }
 .session[hidden] { display: none; }
 .sess-scroll { flex: 1; overflow: auto; padding: 12px; min-height: 0; }
-.sess-grid { display: grid; gap: 4px; min-width: max-content; }
+.sess-grid { display: grid; gap: 4px; }
 .sess-pos { font: 600 var(--t) var(--mono); color: var(--ink); display: flex; align-items: center; justify-content: center; background: var(--screen); }
-.sess-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border: 1px solid var(--line); box-shadow: inset 0 3px 0 var(--tone); font: 600 var(--t) var(--mono); color: var(--tone-ink); }
-.sess-scene { border: 1px solid var(--edge); background: var(--ground); color: var(--ink); font: 600 var(--t) var(--mono); cursor: pointer; min-height: 52px; }
+.sess-head { min-width: 0; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border: 1px solid var(--line); box-shadow: inset 0 3px 0 var(--tone); font: 600 var(--t) var(--mono); color: var(--tone-ink); }
+.sess-lane { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sess-head .mini { flex: none; }
+.sess-scene { display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--edge); background: var(--ground); color: var(--ink); font: 600 var(--t) var(--mono); cursor: pointer; min-height: 52px; }
 .sess-scene.empty { color: var(--faint); }
 .sess-scene:hover { background: var(--hover); }
 .sess-cell { position: relative; min-height: 52px; overflow: hidden; }
@@ -396,7 +421,7 @@ dialog.modal::backdrop { background: color-mix(in oklab, var(--ground) 70%, tran
   background: var(--tone-fill); border: 1px solid var(--tone); color: var(--tone-ink); cursor: pointer; user-select: none; }
 .sess-cell.full:hover { border-color: var(--ink); }
 .sess-cell.full:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.sess-icon { font-size: var(--t-legend); color: var(--tone-ink); width: 1em; text-align: center; }
+.sess-icon { color: var(--tone-ink); width: 12px; height: 12px; display: grid; place-items: center; }
 .sess-name { font: 600 var(--t) var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sess-meta { grid-column: 2; font: var(--tick); color: var(--soft); }
 .sess-x { grid-row: 1; grid-column: 3; border: 0; background: transparent; color: var(--soft); cursor: pointer; padding: 0 2px; opacity: 0; display: grid; place-items: center; }
@@ -425,7 +450,7 @@ dialog.modal::backdrop { background: color-mix(in oklab, var(--ground) 70%, tran
 .help-tip .help-tip-hint { margin-top: 6px; padding-top: 6px; border-top: 1px solid color-mix(in oklab, var(--ground) 30%, transparent); }
 .help-tip .help-tip-hint::before { content: 'Tip: '; font-weight: 600; }
 .learning .page h4[data-help] { text-decoration: underline dotted var(--edge); text-underline-offset: 3px; }
-.tour-spot { position: fixed; z-index: 70; box-shadow: 0 0 0 9999px color-mix(in oklab, var(--ground) 72%, transparent), 0 0 0 2px var(--ink); pointer-events: none; transition: all var(--dur-base) var(--ease); }
+.tour-spot { position: fixed; z-index: 70; box-shadow: 0 0 0 9999px color-mix(in oklab, var(--ground) 72%, transparent), 0 0 0 2px var(--ink); pointer-events: none; transition: top var(--dur-base) var(--ease), left var(--dur-base) var(--ease), width var(--dur-base) var(--ease), height var(--dur-base) var(--ease); }
 .tour-card, .tour-offer { position: fixed; z-index: 71; width: min(340px, calc(100vw - 16px)); padding: 12px; background: var(--popover); border: 1px solid var(--edge); }
 .tour-card b, .tour-offer b { display: block; font: 600 var(--t-title) / 24px var(--font-heading); margin-bottom: 4px; }
 .tour-card p, .tour-offer p { margin: 0 0 10px; color: var(--soft); font: var(--ui); }
@@ -433,7 +458,23 @@ dialog.modal::backdrop { background: color-mix(in oklab, var(--ground) 70%, tran
 .tour-btns { display: flex; gap: 6px; align-items: center; }
 .tour-btns .spacer { flex: 1; }
 .tour-offer { left: 12px; bottom: 12px; }
-@media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .tour-spot { transition: none; }
+  /* fewer and gentler: the dialogs and toasts keep their fade, lose their movement */
+  dialog.modal[open], .toast, .toast.out { transform: none; }
+  @starting-style { dialog.modal[open], .toast { transform: none; } }
+}
+
+/* the app's own keys show where the keyboard is, as lofisounds' do */
+:is(.tab, .section, .brand, .proj-name, .mobile-nav button, .track-btn, .step-grid button.lane-name, .loop-card, .sess-scene, .sess-cell.empty, .last-touched):focus-visible {
+  outline: 2px solid var(--ink); outline-offset: -2px;
+}
+
+/* a finger leaves :hover behind on what it tapped: on a screen with no hover, hover draws nothing */
+@media (hover: none) {
+  [data-slot="button"]:hover:not(:active, .on, [aria-pressed="true"], [data-on], [data-variant="primary"]) { background: transparent; }
+  :is(.section, .track-btn, .sess-scene):hover:not(:active, .on, .playing) { background: var(--ground); }
+}
 
 /* ---- the last control moved on the FM-1: a tag with its LED; the knob ringed in ink ---- */
 .last-touched { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: 6px; height: 18px; padding: 0 6px;
@@ -445,3 +486,12 @@ dialog.modal::backdrop { background: color-mix(in oklab, var(--ground) 70%, tran
 @keyframes touched-flash { 0% { background: var(--pressed); } 100% { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .knob.touched { animation: none; } }
 @media (pointer: coarse) { .last-touched { height: var(--h-dense); } }
+
+/* ---- a finger: nothing it must hit under 40 px (lofisounds' --h-big); the drum lanes as lofisounds' step lanes,
+   the piano roll's rows as tall as a key */
+@media (pointer: coarse) {
+  .mini, .btn.small, .settings-btn { min-height: var(--h-big); min-width: var(--h-big); }
+  .step-grid.drums :is(.cell, .lane-name) { height: var(--h-big); }
+  .step-grid:not(.drums) :is(.cell, .lane-name) { height: var(--h); }
+  .switch { min-height: var(--h-big); }
+}

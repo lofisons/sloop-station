@@ -67,6 +67,9 @@ tu usuario esté en el grupo `audio`.
 
 ### Windows
 
+- **Instalador (recomendado):** `m-jolnir-…-windows-x64-setup.exe`. Se instala solo para tu usuario (no pide
+  administrador), deja m-jolnir en el menú Inicio (y en el escritorio si quieres), abre los `.mr` con doble clic y se
+  desinstala desde *Configuración → Aplicaciones*. Tus proyectos no se borran al desinstalar.
 - **Portable:** `m-jolnir-…-windows-x64-portable.exe` se abre sin instalar.
 - **.zip:** descomprímelo donde quieras y abre `m-jolnir.exe`.
 

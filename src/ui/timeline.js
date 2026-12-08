@@ -59,6 +59,8 @@ export class Timeline {
       this.layerBtn = h('button.btn', { 'data-help': 'ui:tl-lane', title: 'Una capa extra, aparte de las 4 pistas del FM-1', onclick: () => { addLane(this.p); this.app.commit(); } }, icon('add'), 'Capa'),
       h('button.btn.primary', { 'data-help': 'ui:export', onclick: () => this.app.exportDialog() }, 'Exportar MP3'));
     this.libEl = h('div.library');
+    // the loops fold away, and start folded on a short landscape screen (a phone), where the lanes need the height
+    this.libOpen = !globalThis.matchMedia?.('(max-height: 520px) and (orientation: landscape)').matches;
     this.scroll = h('div.tl-scroll');
     this.inner = h('div.tl-inner');
     this.ruler = h('div.ruler');
@@ -159,7 +161,7 @@ export class Timeline {
       const track = isTrackLane(lane);
       const name = track
         ? h('div.lane-name.track', { 'data-help': 'ui:tl-track', title: `Pista ${lane.name} del FM-1` }, h('b', {}, lane.name), h('small', {}, this.app.trackSound(lane.track)))
-        : h('input.lane-name', { value: lane.name, 'aria-label': 'Nombre de la capa', onchange: (e) => { lane.name = e.target.value || lane.name; this.app.commit({ quiet: true }); } });
+        : h('input.lane-name', { value: lane.name, title: lane.name, 'aria-label': 'Nombre de la capa', onchange: (e) => { lane.name = e.target.value || lane.name; this.app.commit({ quiet: true }); } });
       const head = h('div.lane-head', { style: bandStyle(lane.hue) },
         name,
         h('div.lane-btns', {},
@@ -199,34 +201,72 @@ export class Timeline {
     return el;
   }
 
+  // A recording drawn as lofisounds draws one (its waveform part, core/geometry.js waveShape): the shape of its
+  // peaks mirrored about the middle, a hairline in the tone over a wash of it, and inside it the body of the sound
+  // (its RMS) in the tone, so a loud hit and a held pad read apart. Every take is drawn to its own loudest point,
+  // so a quiet one still shows its shape. Sharp on any screen: the canvas is drawn at the screen's density.
   _drawClip(canvas, clip, src) {
     if (!src) return;
     const pk = this._peaks(src.id);
-    const w = Math.min(8000, Math.max(1, Math.round(clip.length * this.pxPerBar)));
+    const css = getComputedStyle(canvas);
+    const dpr = Math.min(3, globalThis.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(Math.min(16000 / dpr, clip.length * this.pxPerBar)));
     const hgt = canvas.clientHeight || 56;
-    canvas.width = w;
-    canvas.height = hgt;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(hgt * dpr);
     const g = canvas.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, hgt);
+    const mid = hgt / 2;
+    // the colours come in through CSS (a canvas can't read a token): color is the tone, border-color its wash,
+    // outline-color the zero line
+    const tone = css.color, wash = css.borderTopColor, zero = css.outlineColor;
+    g.fillStyle = zero;
+    for (let x = 0; x < w; x += 6) g.fillRect(x, Math.round(mid), 1, 1);
     if (!pk) return;
     const bd = barDur(this.p);
     const secPerPx = (clip.length * bd) / w;
-    const mid = hgt / 2;
-    // the wave in the lane's own ink (--tone-ink, through the canvas's CSS colour: a canvas can't read a token)
-    g.fillStyle = getComputedStyle(canvas).color;
     const offset = clip.offset * bd;
-    for (let x = 0; x < w; x++) {
+    const STEP = 2;
+    const cols = Math.ceil(w / STEP) + 1;
+    const peak = new Float32Array(cols), body = new Float32Array(cols);
+    for (let c = 0; c < cols; c++) {
+      const x = c * STEP;
       const t0 = ((offset + x * secPerPx) % src.duration + src.duration) % src.duration;
       const i0 = Math.floor(t0 / pk.per);
-      const i1 = Math.max(i0 + 1, Math.floor((t0 + secPerPx) / pk.per));
-      let lo = 0, hi = 0;
-      for (let i = i0; i < i1 && i < pk.max.length; i++) { lo = Math.min(lo, pk.min[i]); hi = Math.max(hi, pk.max[i]); }
-      g.fillRect(x, mid - hi * mid * 0.95, 1, Math.max(1, (hi - lo) * mid * 0.95));
+      const i1 = Math.max(i0 + 1, Math.floor((t0 + secPerPx * STEP) / pk.per));
+      let p = 0, r = 0, n = 0;
+      for (let i = i0; i < i1 && i < pk.peak.length; i++) { p = Math.max(p, pk.peak[i]); r += pk.rms[i]; n++; }
+      peak[c] = p / pk.top;
+      body[c] = n ? r / n / pk.top : 0;
     }
-    // where the loop starts over
-    g.globalAlpha = 0.45;
+    // a column's neighbours soften it, so the outline reads as a shape, not as a comb
+    const soft = (a) => a.map((v, i) => Math.max(v, ((a[i - 1] ?? v) + (a[i + 1] ?? v)) / 2 * 0.9));
+    const shape = (vals, reach) => {
+      const amp = (v) => Math.min(1, v) * mid * reach;
+      g.beginPath();
+      g.moveTo(0, mid);
+      vals.forEach((v, i) => g.lineTo(Math.min(w, i * STEP), mid - amp(v)));
+      for (let i = vals.length - 1; i >= 0; i--) g.lineTo(Math.min(w, i * STEP), mid + amp(vals[i]));
+      g.closePath();
+    };
+    shape(soft(peak), 0.9);
+    g.fillStyle = wash;
+    g.fill();
+    g.lineWidth = 1;
+    g.lineJoin = 'round';
+    g.strokeStyle = tone;
+    g.stroke();
+    shape(soft(body), 0.9);
+    g.globalAlpha = 0.55;
+    g.fillStyle = tone;
+    g.fill();
+    // where the loop starts over: a dotted hairline down the clip
+    g.globalAlpha = 0.7;
+    g.fillStyle = tone;
     for (let t = src.duration - (offset % src.duration); t < clip.length * bd - 1e-6; t += src.duration) {
-      g.fillRect(Math.round(t / secPerPx), 0, 2, hgt);
+      const x = Math.round(t / secPerPx);
+      for (let y = 0; y < hgt; y += 4) g.fillRect(x, y, 1, 2);
     }
     g.globalAlpha = 1;
   }
@@ -237,18 +277,21 @@ export class Timeline {
     if (!buf) return null;
     const per = 256;
     const n = Math.ceil(buf.length / per);
-    const min = new Float32Array(n), max = new Float32Array(n);
+    const peak = new Float32Array(n), rms = new Float32Array(n);
     const chans = [];
     for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
+    let top = 0;
     for (let i = 0; i < n; i++) {
-      let lo = 0, hi = 0;
+      let p = 0, sum = 0, count = 0;
       for (let k = i * per, e = Math.min(buf.length, k + per); k < e; k++) {
-        for (const ch of chans) { const v = ch[k]; if (v < lo) lo = v; if (v > hi) hi = v; }
+        for (const ch of chans) { const v = Math.abs(ch[k]); if (v > p) p = v; sum += v * v; count++; }
       }
-      min[i] = lo;
-      max[i] = hi;
+      peak[i] = p;
+      rms[i] = count ? Math.sqrt(sum / count) : 0;
+      if (p > top) top = p;
     }
-    const pk = { min, max, per: per / buf.sampleRate };
+    // drawn to its own loudest point; silence stays flat instead of growing its noise to full height
+    const pk = { peak, rms, per: per / buf.sampleRate, top: Math.max(top, 0.05) };
     this.peaks.set(srcId, pk);
     return pk;
   }
@@ -413,10 +456,15 @@ export class Timeline {
     const srcs = Object.values(p.sources).sort((a, b) => b.createdAt - a.createdAt);
     const cards = srcs.map((src) => this._card(src));
     clear(this.libEl,
-      h('div.lib-head', {}, h('b', {}, `Loops (${srcs.length})`),
-        h('span.hint', {}, srcs.length ? (this.view === 'session' ? 'Arrastra un loop a una casilla, o pulsa + para ponerlo en la primera libre' : 'Arrastra un loop a una pista, o tócalo y pulsa +') : 'Captura loops del FM-1 con los botones de captura de arriba, o importa un audio.'),
+      h('div.lib-head', {},
+        h('button.lib-fold', {
+          type: 'button', 'aria-expanded': String(this.libOpen), title: this.libOpen ? 'Plegar los loops' : 'Ver los loops',
+          onclick: () => { this.libOpen = !this.libOpen; this._renderLibrary(); },
+        }, icon('down', 12), h('b', {}, `Loops (${srcs.length})`)),
+        h('span.hint', { hidden: !this.libOpen }, srcs.length ? (this.view === 'session' ? 'Arrastra un loop a una casilla, o pulsa + para ponerlo en la primera libre' : 'Arrastra un loop a una pista, o tócalo y pulsa +') : 'Captura loops del FM-1 con los botones de captura de arriba, o importa un audio.'),
         h('label.btn.small', {}, 'Importar audio', h('input', { type: 'file', accept: 'audio/*', hidden: true, onchange: (e) => { const f = e.target.files[0]; if (f) this.app.importAudio(f); e.target.value = ''; } }))),
-      h('div.lib-cards', {}, cards));
+      h('div.lib-cards', { hidden: !this.libOpen }, cards));
+    this.libEl.classList.toggle('folded', !this.libOpen);
   }
 
   _card(src) {
@@ -435,7 +483,7 @@ export class Timeline {
     requestAnimationFrame(() => {
       const fake = { length: src.duration / barDur(p), offset: 0 };
       const keep = this.pxPerBar;
-      this.pxPerBar = 120 / Math.max(0.01, fake.length);
+      this.pxPerBar = (canvas.clientWidth || 144) / Math.max(0.01, fake.length);
       this._drawClip(canvas, fake, src);
       this.pxPerBar = keep;
     });

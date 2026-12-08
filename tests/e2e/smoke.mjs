@@ -113,10 +113,10 @@ async function main() {
     return -1;
   });
   assert.ok(rest > 0, 'the demo bass has a rest after a note');
-  await page.getByRole('button', { name: '⁀ Ligar' }).click();
+  await page.getByRole('button', { name: 'Ligar' }).click();
   await page.locator(`.step-grid .cell[data-step="${rest}"]`).first().click();
   await page.waitForFunction((i) => window.mjolnir.mock.tracks[0].steps[i].time === 1, rest);
-  await page.getByRole('button', { name: '✏ Notas' }).click();
+  await page.getByRole('button', { name: 'Notas' }).click();
   const cell = page.locator(`.step-grid .cell[data-step="${rest}"]`).nth(3);
   const note = Number(await cell.getAttribute('data-note'));
   await cell.click();

@@ -1,5 +1,24 @@
 # Cambios
 
+## 0.3.1
+
+- **Instalador para Windows** (`…-windows-x64-setup.exe`): por usuario, sin administrador, en español; menú Inicio,
+  acceso directo opcional, `.mr` con doble clic, desinstalador. Se compila en Linux sin Wine.
+- **Ondas nuevas**, como las dibuja lofisounds: el contorno de los picos en el color de la pista sobre su tinte, y
+  dentro el cuerpo del sonido (RMS), así un golpe y un pad se distinguen; cada toma a su propio volumen máximo; nítidas
+  en pantallas de alta densidad.
+- **Pulido de la interfaz** (auditoría con las skills de Emil Kowalski, dentro de las reglas de lofisounds):
+  - en pantallas táctiles nada que se toque mide menos de 40 px (M/S, −/+, Notas, la rejilla de batería);
+  - los diálogos y avisos entran y salen con un fundido corto; con *movimiento reducido*, sin desplazamiento;
+  - el foco del teclado se ve en todas las teclas propias; en táctil, el hover ya no se queda pegado;
+  - la biblioteca de loops se pliega, y en el teléfono en horizontal empieza plegada;
+  - nombres largos (proyecto, capas, loops, sesión) con puntos suspensivos y el nombre entero al pasar el cursor;
+  - la sesión ya no ensancha todas sus columnas por un nombre largo;
+  - iconos en lugar de símbolos en Pasos y en la sesión;
+  - en Pasos en horizontal, más filas a la vista.
+- Las apps de escritorio pesan ~60 MB menos (ya no llevan dentro el código de Android).
+
+
 ## 0.3.0
 
 - **El aspecto de lofisounds.** Blanco y negro, claro u oscuro según el sistema; esquinas rectas, líneas finas,

@@ -1,6 +1,6 @@
 {
   "name": "m-jolnir",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Sidekick DAW for the M-VAVE FM-1 running SLOOP: mirror the device, capture loops, arrange them on a timeline, export MP3.",
   "license": "GPL-3.0-only",
   "private": true,
@@ -14,7 +14,7 @@
     "dist:linux": "electron-builder --linux AppImage deb",
     "dist:win": "electron-builder --win portable zip",
     "dist:desktop": "electron-builder --linux AppImage deb --win portable zip",
-    "dist:win-installer": "electron-builder --win nsis",
+    "dist:win-installer": "node tools/build-win-installer.mjs",
     "android:sync": "node tools/build-web.mjs && cap sync android",
     "dist:android": "npm run android:sync && cd android && ./gradlew --no-daemon assembleRelease",
     "dist:android-debug": "npm run android:sync && cd android && ./gradlew --no-daemon assembleDebug",
@@ -24,7 +24,9 @@
     "node": ">=18"
   },
   "devDependencies": {
+    "@capacitor/android": "^7.6.11",
     "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/geist-mono": "^5.3.1",
     "electron": "^45.6.1",
@@ -103,9 +105,5 @@
       "shortcutName": "m-jolnir",
       "artifactName": "m-jolnir-${version}-windows-${arch}-setup.${ext}"
     }
-  },
-  "dependencies": {
-    "@capacitor/android": "^7.6.11",
-    "@capacitor/core": "^7.6.11"
   }
 }

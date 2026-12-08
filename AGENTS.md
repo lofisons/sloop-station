@@ -8,6 +8,10 @@ Lee el [README](README.md) y la especificación (`docs/specs/apps-y-flujo-sloop.
   `npm run e2e:android`. Todo cambio deja las cuatro en verde.
 - Compilar: [`docs/COMPILAR.md`](docs/COMPILAR.md). Nunca GitHub Actions.
 - La interfaz habla español.
+- Para pulir la interfaz: las skills de Emil Kowalski (`/plugin marketplace add emilkowalski/skills`,
+  `emil@emilkowalski`: `emil-design-eng`, `review-animations`, `break-ui`, `fix-layout-shift`), siempre dentro de
+  las reglas de lofisounds de abajo, que mandan en el aspecto (por ejemplo, una tecla pulsada cambia de fondo, no de
+  escala).
 
 ## lofisounds
 

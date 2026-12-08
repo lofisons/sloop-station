@@ -80,7 +80,7 @@ class App {
   _buildShell() {
     // the FM-1's state: an LED beside its word (lofisounds: the LED is the only colour a key has)
     this.statusEl = h('button.btn.status', { 'data-help': 'ui:status', onclick: () => (this.dev ? this.disconnectDialog() : this.connect()) }, h('i.dot', { 'data-slot': 'led' }), h('span', {}, 'Sin conectar'));
-    this.projName = h('button.proj-name', { title: 'Proyectos', onclick: () => this.projectsDialog() }, this.project.name);
+    this.projName = h('button.proj-name', { title: `${this.project.name} · Proyectos`, onclick: () => this.projectsDialog() }, this.project.name);
     this.barsSel = h('select', { 'aria-label': 'Compases a capturar', 'data-help': 'ui:bars', title: 'Compases a capturar', onchange: (e) => { this.settings.bars = e.target.value; this._saveSettings(); } },
       [['auto', 'Auto'], ['1', '1'], ['2', '2'], ['4', '4'], ['8', '8'], ['16', '16']].map(([v, l]) => h('option', { value: v, selected: String(this.settings.bars) === v }, l)));
     this.capNextBtn = h('button.btn.capture', { 'aria-label': 'Capturar', 'data-help': 'ui:capture', title: 'Graba los próximos compases del FM-1, empezando en el siguiente compás', onclick: () => this.captureLoop('next') }, icon('record'), h('span', {}, 'Capturar'));
@@ -521,6 +521,7 @@ class App {
   _afterProjectChange() {
     this._lastSaved = JSON.stringify(this.project);
     this.projName.textContent = this.project.name;
+    this.projName.title = `${this.project.name} · Proyectos`;
     this.player.syncMix();
     this.timeline.render();
     clearTimeout(this._saveT);
@@ -671,23 +672,23 @@ class App {
     if (!go) return;
     this.settings.mp3kbps = Number(kbps.value);
     this._saveSettings();
-    const t = toast('Mezclando…', { ms: 60_000 });
+    const t = toast('Mezclando…', { kind: 'busy', ms: 10 * 60_000 });
     try {
       const mix = await renderProject(p, this.buffers, {
         range: range.value === 'loop' ? p.loop : null, tail: tail.checked ? 2 : 0,
       });
       let blob;
       if (fmt.value === 'mp3') {
-        t.textContent = 'Codificando MP3… 0%';
-        blob = await mp3Blob(mix, { kbps: this.settings.mp3kbps, onProgress: (x) => { t.textContent = `Codificando MP3… ${Math.round(x * 100)}%`; } });
+        t.say('Codificando MP3… 0%');
+        blob = await mp3Blob(mix, { kbps: this.settings.mp3kbps, onProgress: (x) => { t.say(`Codificando MP3… ${Math.round(x * 100)}%`); } });
       } else blob = wavBlob(mix);
-      t.remove();
+      t.dismiss();
       const file = `${safeName(name.value || p.name)}.${fmt.value}`;
       const how = await saveBlob(blob, file);
       if (how !== 'cancelled') toast(`Listo: ${file} (${(blob.size / 1048576).toFixed(1)} MB)`, { kind: 'ok', ms: 5000 });
       if (mix.peak > 0.98) toast('La mezcla saturaba: bajé el volumen general para evitar distorsión.', { kind: 'warn', ms: 6000 });
     } catch (e) {
-      t.remove();
+      t.dismiss();
       toast(`Exportación fallida: ${e.message}`, { kind: 'error' });
     }
   }

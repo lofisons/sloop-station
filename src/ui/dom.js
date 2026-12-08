@@ -56,13 +56,22 @@ export function svg(tag, attrs = {}, ...children) {
 }
 
 // lofisounds' message (ui.css): a hairline box, its LED the only colour
-const TOAST_TYPE = { ok: 'success', warn: 'warning', error: 'error', info: 'info' };
+const TOAST_TYPE = { ok: 'success', warn: 'warning', error: 'error', info: 'info', busy: 'loading' };
 let toastBox = null;
+function dismiss(t) {
+  if (!t.isConnected || t.classList.contains('out')) return;
+  t.classList.add('out');
+  setTimeout(() => t.remove(), 300);
+}
+
 export function toast(msg, { kind = 'info', ms = 3200 } = {}) {
   if (!toastBox) { toastBox = h('div.toasts', { role: 'status', 'aria-live': 'polite', 'data-slot': 'toast-list' }); document.body.append(toastBox); }
   const t = h(`div.toast.${kind}`, { 'data-slot': 'toast', 'data-type': TOAST_TYPE[kind] || 'info' }, h('span', { 'data-slot': 'toast-title' }, msg));
   toastBox.append(t);
-  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, ms);
+  setTimeout(() => dismiss(t), ms);
+  // what it says can change while it shows (a percentage): say it, and its title stays the one lofisounds draws
+  t.say = (text) => { t.firstChild.textContent = text; };
+  t.dismiss = () => dismiss(t);
   return t;
 }
 

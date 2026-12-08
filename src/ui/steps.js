@@ -45,7 +45,7 @@ export class StepEditor {
       for (let i = 0; i < len; i++) {
         if (this.dead || this._token !== token) return;
         steps.push(this.drum ? await this.dev.readDrumStep(i) : await this.dev.readStep(track, i));
-        bar.firstChild.style.width = `${((i + 1) / len) * 100}%`;
+        bar.firstChild.style.transform = `scaleX(${(i + 1) / len})`;
       }
     } catch (e) {
       clear(this.root, h('p.error', {}, `No se pudieron leer los pasos: ${e.message}`), h('button.btn', { onclick: () => this.load(track) }, 'Reintentar'));
@@ -82,23 +82,23 @@ export class StepEditor {
         lenBtn('+', 'Un paso más', () => this.setLength(len + 1), len >= this.dev.info.nStep),
         lenBtn('×2', 'Duplicar: copia el patrón detrás de sí mismo', () => this.double(), len * 2 > this.dev.info.nStep)),
       this.drum ? null : h('span.seg', { role: 'group', 'aria-label': 'Herramienta', 'data-help': 'ui:steps-tool' },
-        ...[['note', '✏ Notas'], ['tie', '⁀ Ligar']].map(([k, label]) => h(`button.btn.small${this.tool === k ? '.on' : ''}`, {
+        ...[['note', 'draw', 'Notas'], ['tie', 'cut', 'Ligar']].map(([k, ic, label]) => h(`button.btn.small${this.tool === k ? '.on' : ''}`, {
           type: 'button', 'aria-pressed': String(this.tool === k), onclick: () => { this.tool = k; this.render(); },
-        }, label))),
+        }, icon(ic, 12), label))),
       this.drum ? null : h('span.seg', { 'data-help': 'ui:steps-oct' },
-        h('button.btn.small', { type: 'button', title: 'Octava abajo', onclick: () => { this.octave--; this.render(); } }, '▼ 8va'),
-        h('button.btn.small', { type: 'button', title: 'Octava arriba', onclick: () => { this.octave++; this.render(); } }, '▲ 8va')),
+        h('button.btn.small', { type: 'button', title: 'Octava abajo', onclick: () => { this.octave--; this.render(); } }, icon('down', 12), '8va'),
+        h('button.btn.small', { type: 'button', title: 'Octava arriba', onclick: () => { this.octave++; this.render(); } }, icon('up', 12), '8va')),
       h(`button.btn.small${this.audition ? '.on' : ''}`, {
         type: 'button', 'data-help': 'ui:steps-hear', 'aria-pressed': String(this.audition), title: 'Escuchar cada golpe o nota al ponerlo',
         onclick: () => { this.audition = !this.audition; this.render(); },
       }, icon(this.audition ? 'volume' : 'headphone'), 'Escuchar'),
       h('button.btn.small.danger', { type: 'button', disabled: this._busy, onclick: () => this.clearAll() }, 'Borrar todo'));
-    const hint = h('p.hint', {}, this.drum
+    const hint = h('p.hint.steps-hint', {}, this.drum
       ? 'Clic o arrastra para poner/quitar golpes · clic derecho o mantén pulsado para el nivel (GHOST/SOFT/HARD)'
       : this.tool === 'tie'
         ? 'Toca un paso para alargar la nota anterior hasta ahí (ligadura); otra vez para quitarla'
         : 'Clic o arrastra para poner/quitar notas (hasta 4 por paso = acordes)');
-    this.grid = h('div.step-grid', { style: this.toneOf(this.track), 'data-help': 'ui:steps-grid' });
+    this.grid = h(this.drum ? 'div.step-grid.drums' : 'div.step-grid', { style: this.toneOf(this.track), 'data-help': 'ui:steps-grid' });
     clear(this.root, tools, hint, h('div.step-scroll', {}, this.grid));
     this._bindPaint();
     if (this.drum) this._renderDrums(); else this._renderRoll();
