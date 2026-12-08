@@ -31,45 +31,68 @@
   1 minuto. Se enciende y apaga en ⚙ Ajustes.
 - **Exportar a MP3** (o WAV) en un toque. En Android se abre el menú de compartir.
 - **Modo demo** con un FM-1 simulado, para probar todo sin el aparato.
-- Funciona sin conexión (PWA) y guarda tus proyectos en el dispositivo; `.mr` para pasarlos del teléfono a la
-  laptop y viceversa.
+- **Apps para Linux, Windows y Android**, que funcionan sin conexión y guardan tus proyectos en el dispositivo; `.mr`
+  para pasarlos del teléfono a la laptop y viceversa. También corre en el navegador (Chrome) como PWA.
+- **Lo último que moviste en el FM-1** queda marcado en el panel, con un atajo a su página.
 
 ## Requisitos
 
 | | |
 | --- | --- |
 | **FM-1** | Con **SLOOP 2.7 o más nuevo** para todo (transporte, secciones, LIVE). Con 2.3–2.6 funcionan los controles, pasos y captura (el audio USB llega desde 2.3). El firmware de fábrica de M-VAVE no habla este protocolo. |
-| **Navegador** | Chrome / Chromium (Linux o Android): son los que tienen **Web MIDI con SysEx** y entrada de audio USB. Firefox y Safari no sirven para conectar (el modo demo sí funciona). |
-| **Android** | Cable USB-C OTG al FM-1. Chrome pedirá permiso para MIDI y para el micrófono (el "micrófono" es el audio USB del FM-1). |
-| **Linux** | Node.js 18+ y Chromium o Chrome. |
+| **Linux** | x86-64. AppImage (cualquier distribución) o `.deb` (Debian, Ubuntu, Mint…). |
+| **Windows** | Windows 10 u 11 de 64 bits. |
+| **Android** | Android 6 o más nuevo, con USB host (casi todos) y un cable USB-C OTG al FM-1. |
+| **Web** | Si prefieres el navegador: Chrome o Chromium (los únicos con **Web MIDI con SysEx**). |
 
-## Uso rápido
+## Instalar
+
+Las versiones listas para instalar están en [Releases](https://github.com/lofisons/m-jolnir/releases).
 
 ### Linux
+
+- **AppImage:** descarga `m-jolnir-…-linux-x86_64.AppImage`, dale permiso de ejecución y ábrelo. Funciona en cualquier
+  distribución, sin instalar nada.
+
+  ```bash
+  chmod +x m-jolnir-*-linux-x86_64.AppImage
+  ```
+
+- **.deb:** se instala con su icono en el menú, y los archivos `.mr` se abren con m-jolnir al hacer doble clic.
+
+  ```bash
+  sudo apt install ./m-jolnir-*-linux-amd64.deb
+  ```
+
+El FM-1 aparece como dispositivo MIDI "Felucca" y como entrada de audio USB. Si m-jolnir no lo encuentra, revisa que
+tu usuario esté en el grupo `audio`.
+
+### Windows
+
+- **Portable:** `m-jolnir-…-windows-x64-portable.exe` se abre sin instalar.
+- **.zip:** descomprímelo donde quieras y abre `m-jolnir.exe`.
+
+Al no estar firmado, Windows SmartScreen puede avisar la primera vez: *Más información → Ejecutar de todas formas*.
+Cierra cualquier otro programa que use el FM-1 por MIDI (en Windows un puerto MIDI solo lo puede usar una app a la vez).
+
+### Android
+
+Instala `m-jolnir-…-android.apk`. Hace falta permitir *instalar apps de origen desconocido* para tu navegador o gestor
+de archivos. Conecta el FM-1 con un cable OTG; la primera captura pide permiso para el "micrófono", que es el audio
+USB del FM-1. Los `.mr` se abren desde el gestor de archivos, y las exportaciones se guardan donde elijas.
+
+### En el navegador (sin instalar)
 
 ```bash
 git clone https://github.com/lofisons/m-jolnir.git
 ```
 
 ```bash
-cd m-jolnir && ./bin/m-jolnir
+cd m-jolnir && npm start
 ```
 
-Abre una ventana de Chromium en modo app (con su propio perfil, para que recuerde los permisos). Para tenerla en el
-menú de aplicaciones:
-
-```bash
-./tools/install-linux.sh
-```
-
-¿Prefieres tu navegador de siempre? `npm start` y abre <http://127.0.0.1:5173/>.
-
-### Android
-
-La app es una PWA: necesita servirse por **HTTPS** (Web MIDI exige un contexto seguro). Cualquier hosting estático
-sirve (los archivos están listos tal cual, sin compilar): súbela, ábrela en Chrome y elige *Instalar app*. Para
-probar desde la laptop en la misma red: `npm start -- --host 0.0.0.0` y en el teléfono `chrome://inspect` →
-*Port forwarding* `5173 → localhost:5173`, luego abre `http://localhost:5173` en el teléfono.
+y abre <http://127.0.0.1:5173/> en Chrome o Chromium. `./bin/m-jolnir` hace lo mismo en una ventana de Chromium en
+modo app.
 
 ### Primeros pasos
 
@@ -147,6 +170,9 @@ npm run e2e
 la sincronía y los codificadores WAV/MP3. `npm run e2e` abre Chromium (Playwright) en modo demo y recorre conectar →
 perillas en los dos sentidos → captura → pasos → timeline → exportar WAV y MP3 → recargar.
 
+`npm run e2e:desktop` (bajo un display; `xvfb-run -a` en un servidor) abre la app de escritorio y comprueba permisos,
+apertura de `.mr` y captura. Cómo compilar las apps de Linux, Windows y Android: [`docs/COMPILAR.md`](docs/COMPILAR.md).
+
 Para probar con el firmware de verdad sin un FM-1: el emulador [fm1-emu](https://github.com/joakimeriksson/fm1-emu)
 con `fm1-live --fwsc sloop.fwsc --usb` crea en Linux un dispositivo MIDI "Felucca (emu)" al que m-jolnir se conecta
 como a uno real (ver [`docs/EMULADOR.md`](docs/EMULADOR.md)).
@@ -154,12 +180,15 @@ como a uno real (ver [`docs/EMULADOR.md`](docs/EMULADOR.md)).
 ```
 src/
   protocol/   sysex.js (tramas, codificaciones), params.js (páginas, formatos), device.js (el FM-1), mock.js (demo)
-  midi/       access.js (Web MIDI, busca "Felucca")
+  midi/       access.js (Web MIDI, busca "Felucca"), framer.js (bytes → mensajes MIDI)
+  platform/   android-midi.js, android-host.js (Web MIDI y archivos en la app de Android)
   sync/       barclock.js (dónde empieza cada compás)
   audio/      capture*.js, ring.js, player.js, render.js, wav.js, mp3-worker.js, mock-synth.js
   model/      project.js (pistas, clips, segmentos)
   store/      db.js (IndexedDB)
-  ui/         device-panel.js, steps.js, timeline.js, knob.js, dom.js
+  ui/         device-panel.js, steps.js, timeline.js, session.js, learn.js, knob.js, dom.js
+desktop/      la app de escritorio (Electron): main.cjs, preload.cjs, paths.cjs
+android/      la app de Android (Capacitor): plugins MidiBridge (USB MIDI) y HostFiles (guardar/abrir)
 ```
 
 ## Licencia

@@ -66,9 +66,11 @@ export function mp3Blob({ channels, sampleRate }, { kbps = 192, onProgress } = {
   });
 }
 
-/** Saves a blob: the share sheet on phones when it can take files, else a download. */
+/** Saves a blob: through the app's host when there is one (Android), the share sheet on phones when it can take
+ *  files, else a download (the desktop app asks where). Returns 'saved' | 'shared' | 'downloaded' | 'cancelled'. */
 export async function saveBlob(blob, filename) {
   if (inArtifact()) return artifactSave(blob, filename);
+  if (window.mjolnirHost?.saveFile) return window.mjolnirHost.saveFile(blob, filename);   // the Android app
   const file = typeof File === 'function' ? new File([blob], filename, { type: blob.type }) : null;
   if (file && navigator.canShare?.({ files: [file] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
     try {

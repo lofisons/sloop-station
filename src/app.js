@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // m-jolnir: the app. Wires the FM-1 (or the demo device), the capture engine, the arrangement and the UI.
+import './platform/install.js';
 import { h, clear, toast, dialog, fmtTime } from './ui/dom.js';
 import { SloopDevice } from './protocol/device.js';
 import { MockSloop } from './protocol/mock.js';

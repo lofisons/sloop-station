@@ -9,3 +9,4 @@ android/build/
 android/local.properties
 *.keystore
 *.jks
+build/
