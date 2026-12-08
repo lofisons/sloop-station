@@ -31,6 +31,7 @@ export class DevicePanel {
     this.unsub.forEach((u) => u());
     this.unsub = [];
     this.dev = dev;
+    this.touched = null;
     this.steps?.destroy();
     this.steps = null;
     if (dev) {
@@ -61,6 +62,9 @@ export class DevicePanel {
     this.tabsEl = h('div.tabs', { role: 'tablist', 'data-help': 'ui:tabs' }, tabs.map(([id, label]) => h(`button.tab${this.tab === id ? '.on' : ''}`, {
       role: 'tab', 'aria-selected': String(this.tab === id), onclick: () => { this.tab = id; this.render(); },
     }, label)));
+    this.touchedEl = h('button.last-touched', { type: 'button', hidden: true, 'data-help': 'ui:last-touched', onclick: () => this._goTouched() });
+    this.tabsEl.append(this.touchedEl);
+    this._paintTouched();
     this.body = h('div.device-body');
     clear(this.root, this.tabsEl, this.body);
     this.knobs.clear();
@@ -97,6 +101,7 @@ export class DevicePanel {
     const table = scope === SCOPE.GLOBAL ? GLOBAL_PARAMS : TRACK_PARAMS;
     knob.el.dataset.help = knobHelpKey(scope, table[id]?.key);
     this._regKnob(scope, track, id, knob);
+    if (this._isTouched(scope, track, id)) knob.el.classList.add('touched');
     return knob;
   }
 
@@ -238,9 +243,59 @@ export class DevicePanel {
     this._onMix();
   }
 
+  // ---- the last control moved on the FM-1 -------------------------------------------------------------
+  // Turning a knob on the device marks it here, and a chip next to the tabs says which one it was; the chip
+  // opens the tab (and track) where that knob lives.
+  _isTouched(scope, track, id) {
+    const t = this.touched;
+    return !!t && t.scope === scope && t.id === id && (scope === SCOPE.GLOBAL || t.track === track);
+  }
+
+  _touch(e) {
+    const track = e.scope === SCOPE.GLOBAL ? null : e.track ?? this.dev.sel;
+    this.touched = { scope: e.scope, track, id: e.id };
+    this.root.querySelectorAll('.knob.touched').forEach((k) => k.classList.remove('touched'));
+    for (const k of this.knobs.get(`${e.scope}:${e.scope ? '' : track}:${e.id}`) || []) {
+      k.el.classList.remove('touched');
+      void k.el.offsetWidth;                         // restart the flash
+      k.el.classList.add('touched');
+    }
+    this._paintTouched();
+  }
+
+  /** The tab a parameter's knob is on: the mixer (level, pan, BPM), the global pages or the sound pages. */
+  _tabOf({ scope, id }) {
+    if (scope === SCOPE.GLOBAL) return id === G.BPM ? 'mix' : 'global';
+    return id === P.LEVEL || id === P.PAN || id === P.MUTE ? 'mix' : 'sound';
+  }
+
+  _paintTouched() {
+    const t = this.touched, el = this.touchedEl;
+    if (!el) return;
+    el.hidden = !t;
+    if (!t) return;
+    const table = t.scope === SCOPE.GLOBAL ? GLOBAL_PARAMS : TRACK_PARAMS;
+    const label = table[t.id]?.label || `#${t.id}`;
+    const where = t.scope === SCOPE.GLOBAL ? 'GLO' : this.dev.isDrum(t.track) ? 'DRUMS' : `T${t.track + 1}`;
+    clear(el, h('span', {}, 'FM-1 '), h('b', {}, `${where} · ${label}`));
+    el.title = `Lo último que moviste en el FM-1: ${where} ${label}. Toca para verlo.`;
+  }
+
+  async _goTouched() {
+    const t = this.touched;
+    if (!t) return;
+    const tab = this._tabOf(t);
+    if (tab === 'sound' && t.track !== this.dev.sel) await this.dev.selectTrack(t.track).catch(this._err);
+    if (this.tab !== tab) { this.tab = tab; this.render(); }
+    const el = this.root.querySelector('.knob.touched');
+    el?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
+    el?.focus({ preventScroll: true });
+  }
+
   _onParam(e) {
     const key = `${e.scope}:${e.scope ? '' : e.track}:${e.id}`;
     for (const k of this.knobs.get(key) || []) k.set(e.value, { fromDevice: e.source === 'device' });
+    if (e.source === 'device') this._touch(e);
     if (e.scope === SCOPE.GLOBAL && e.id === G.BPM) this.app.onDeviceTempo(e.value);
     if (e.scope === SCOPE.TRACK && (e.id === P.LEVEL || e.id === P.MUTE)) this._onMix();
     if (e.scope === SCOPE.GLOBAL && e.id === G.DRLVL) this._onMix();

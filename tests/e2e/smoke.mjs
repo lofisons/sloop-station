@@ -156,6 +156,22 @@ async function main() {
   for (let k = 0; k < 12 && await page.locator('.tour-card').count(); k++) await page.locator('.tour-card .primary').click();
   assert.equal(await page.locator('.tour-card').count(), 0);
 
+  // a knob turned on the FM-1 is marked; "ir" opens its page and shows it
+  await page.getByRole('tab', { name: 'Mezcla' }).click();
+  await page.evaluate(() => window.mjolnir.mock.devTurn(0, 1, 90));          // track scope, ATK
+  const chip = page.locator('.last-touched');
+  await chip.waitFor();
+  assert.match(await chip.innerText(), /ATK/);
+  await chip.click();
+  assert.equal(await page.locator('.tab.on').innerText(), 'Sonido');
+  const marked = page.locator('.knob.touched');
+  assert.equal(await marked.count(), 1);
+  assert.equal(await marked.getAttribute('data-help'), 'p:ATK');
+  assert.ok(await marked.isVisible());
+  await page.evaluate(() => window.mjolnir.mock.devTurn(1, 1, 30));          // global scope, SWING
+  await page.waitForFunction(() => document.querySelector('.knob.touched')?.dataset.help !== 'p:ATK');
+  assert.match(await chip.innerText(), /SWING/);
+
   // the timeline plays
   await page.locator('.arr-toolbar .btn.big').click();
   await sleep(500);
