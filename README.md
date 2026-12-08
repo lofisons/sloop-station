@@ -9,8 +9,11 @@
   de la pista elegida (ENV, LFO, FX, EDIT 1/2, ARP, PATTERN…), las globales (BPM, MASTER, DELAY, DRUMS…),
   el transporte y las secciones A–D. Mueves una perilla en la app y se mueve en el FM-1; la giras en el FM-1 y
   se mueve (y parpadea) en la app.
-- **Pasos a la vista.** El patrón entero de la pista: la batería como 16 carriles × LEN pasos (con nivel
-  GHOST/SOFT/HARD), los sintes como un piano roll. Editas aquí o en el aparato y ambos quedan iguales.
+- **Componer a mano.** El patrón entero de la pista: la batería como 16 carriles × LEN pasos, los sintes como un
+  piano roll. Clic o arrastra para pintar golpes y notas (acordes de hasta 4), clic derecho / mantener pulsado para el
+  nivel GHOST/SOFT/HARD, *⁀ Ligar* para notas largas, largo del patrón (− / +), *×2* (copia el patrón detrás de sí
+  mismo), *Borrar todo*, octava ▲/▼ y 🔊 para oír cada golpe al ponerlo. Todo se escribe en el FM-1 al momento (y lo
+  que cambies en el aparato aparece aquí), así que suena, se captura y se exporta como cualquier loop.
 - **Captura de loops sincronizada.** SLOOP 2.3+ manda su audio por el mismo cable USB. m-jolnir lo graba sin parar
   y corta loops **exactos al compás**: *⚡ Capturar* (los próximos N compases), *⟲ Lo último* (los N compases que
   acaban de sonar: captura retroactiva) o *● Toma libre*. "Auto" mide el largo del patrón.
@@ -18,7 +21,7 @@
   divídelos, duplícalos, silencia/solo por pista, región de loop, deshacer/rehacer.
 - **Exportar a MP3** (o WAV) en un toque. En Android se abre el menú de compartir.
 - **Modo demo** con un FM-1 simulado, para probar todo sin el aparato.
-- Funciona sin conexión (PWA) y guarda tus proyectos en el dispositivo; `.mjolnir` para pasarlos del teléfono a la
+- Funciona sin conexión (PWA) y guarda tus proyectos en el dispositivo; `.mr` para pasarlos del teléfono a la
   laptop y viceversa.
 
 ## Requisitos
@@ -72,6 +75,18 @@ probar desde la laptop en la misma red: `npm start -- --host 0.0.0.0` y en el te
 
 Si los loops capturados quedan corridos unos milisegundos (depende del sistema de audio), ajusta
 *Compensación de latencia* en ⚙ Ajustes.
+
+### Como artifact de Claude
+
+m-jolnir también abre como artifact de Claude, pero ahí **solo en modo demo**: el artifact corre en un marco aislado
+sin acceso a MIDI ni al audio USB, así que no puede ver tu FM-1. Exporta MP3; el proyecto se guarda como `.mr.json`
+(Claude no deja bajar archivos `.mr`; se abre igual en la app) y no hay WAV.
+
+## Archivos `.mr`
+
+Un proyecto completo (timeline + loops) en un solo archivo, para pasarlo del teléfono a la laptop: *Proyectos →
+Guardar archivo .mr*. Se abre con *Abrir archivo…*, arrastrándolo a la ventana o, con la app instalada en Chrome,
+con doble clic (también lee los `.mjolnir` antiguos).
 
 ## Atajos
 

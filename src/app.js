@@ -10,6 +10,7 @@ import { CaptureEngine } from './audio/capture.js';
 import { MockSynth } from './audio/mock-synth.js';
 import { Player } from './audio/player.js';
 import { renderProject, wavBlob, mp3Blob, saveBlob } from './audio/render.js';
+import { inArtifact } from './util/host.js';
 import { encodeWav } from './audio/wav.js';
 import { store } from './store/db.js';
 import { createProject, addSource, normalizeProject, projectEnd, barDur } from './model/project.js';
@@ -47,6 +48,13 @@ class App {
     if (last) await this.openProject(last, { quiet: true }).catch(() => {});
     this._afterProjectChange();
     document.addEventListener('pointerdown', () => { if (this.ctx.state !== 'running') this.ctx.resume(); }, { capture: true });
+    if (inArtifact()) {
+      // a Claude artifact cannot reach USB MIDI or audio: straight to the demo device
+      this.startDemo();
+      toast('Dentro de Claude solo funciona el modo demo. Para conectar tu FM-1 abre m-jolnir en Chrome (Linux o Android).', { kind: 'warn', ms: 9000 });
+      this._meterLoop();
+      return;
+    }
     if (!midiSupported()) {
       toast('Este navegador no tiene Web MIDI: usa Chrome/Chromium (Linux o Android) para conectar el FM-1. El modo demo funciona igual.', { kind: 'warn', ms: 9000 });
     }
@@ -97,6 +105,10 @@ class App {
 
   // ---- connecting --------------------------------------------------------------------------------------
   async connect() {
+    if (inArtifact()) {
+      await dialog('Conectar el FM-1', h('p', {}, 'Un artifact de Claude corre en un marco aislado sin acceso a MIDI ni al audio USB, así que aquí solo hay modo demo. Para tu FM-1 abre m-jolnir en Chrome o Chromium (Linux) o en Chrome para Android.'));
+      return;
+    }
     if (!midiSupported()) {
       await dialog('Web MIDI no disponible', h('p', {}, 'Abre m-jolnir en Chrome o Chromium (Linux) o en Chrome para Android: son los navegadores con Web MIDI y SysEx. Mientras, puedes usar el modo demo.'));
       return;
@@ -135,7 +147,9 @@ class App {
 
   async startDemo() {
     if (this.dev) this._dropDevice();
-    if (this.ctx.state !== 'running') await this.ctx.resume().catch(() => {});
+    // without a click yet the browser keeps audio suspended and resume() waits for one: don't block on it
+    // (the first pointerdown anywhere resumes it)
+    if (this.ctx.state !== 'running') await Promise.race([this.ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 300))]);
     this.mock = new MockSloop({ now: () => this.ctx.currentTime });
     this.synth = new MockSynth(this.ctx, this.mock);
     this.synth.out.connect(this.ctx.destination);
@@ -498,8 +512,8 @@ class App {
       h('p.hint', {}, 'El tempo lo pone el primer loop capturado; cambiarlo mueve la rejilla, no estira el audio.'),
       h('div.row', {},
         h('button.btn', { onclick: async () => { close(); await this.newProject(); } }, '+ Proyecto nuevo'),
-        h('button.btn', { onclick: () => this.exportProjectFile() }, 'Guardar archivo .mjolnir'),
-        h('label.btn', {}, 'Abrir archivo…', h('input', { type: 'file', accept: '.mjolnir,application/json', hidden: true, onchange: async (e) => { const f = e.target.files[0]; if (f) { close(); await this.importProjectFile(f); } } }))),
+        h('button.btn', { onclick: () => this.exportProjectFile() }, 'Guardar archivo .mr'),
+        h('label.btn', {}, 'Abrir archivo…', h('input', { type: 'file', accept: '.mr,.mjolnir,.json,application/json', hidden: true, onchange: async (e) => { const f = e.target.files[0]; if (f) { close(); await this.importProjectFile(f); } } }))),
       h('h3', {}, 'En este dispositivo'), rows.length ? rows : h('p.hint', {}, 'Ninguno guardado todavía.'));
     const pr = dialog('Proyecto', body, [{ label: 'Cerrar', value: true, primary: true }], { wide: true });
     close = () => document.querySelector('dialog.modal[open]')?.dispatchEvent(new Event('cancel'));
@@ -517,7 +531,7 @@ class App {
       audio[id] = await blobToBase64(new Blob([wav]));
     }
     const blob = new Blob([JSON.stringify({ ...p, audio })], { type: 'application/json' });
-    await saveBlob(blob, `${safeName(p.name)}.mjolnir`);
+    await saveBlob(blob, `${safeName(p.name)}.mr`);
   }
 
   async importProjectFile(file) {
@@ -544,7 +558,7 @@ class App {
     const p = this.project;
     const end = projectEnd(p);
     if (!(end > 0)) { toast('El timeline está vacío: captura o arrastra algún loop primero', { kind: 'warn' }); return; }
-    const fmt = h('select', {}, h('option', { value: 'mp3' }, 'MP3'), h('option', { value: 'wav' }, 'WAV (sin pérdida)'));
+    const fmt = h('select', {}, h('option', { value: 'mp3' }, 'MP3'), inArtifact() ? null : h('option', { value: 'wav' }, 'WAV (sin pérdida)'));
     const kbps = h('select', {}, [128, 192, 256, 320].map((k) => h('option', { value: k, selected: k === this.settings.mp3kbps }, `${k} kbps`)));
     const range = h('select', {}, h('option', { value: 'all' }, `Todo (${+end.toFixed(2)} compases)`),
       p.loop ? h('option', { value: 'loop' }, `Región de loop (${p.loop.start + 1}–${p.loop.end + 1})`) : null);
@@ -632,9 +646,29 @@ function base64ToBuffer(b64) {
 
 const app = new App();
 window.mjolnir = app;
-app.init().catch((e) => { console.error(e); toast(`Error al iniciar: ${e.message}`, { kind: 'error', ms: 10000 }); });
+const ready = app.init().catch((e) => { console.error(e); toast(`Error al iniciar: ${e.message}`, { kind: 'error', ms: 10000 }); });
 
-if ('serviceWorker' in navigator && location.protocol !== 'file:' && !location.search.includes('nosw')) {
+// .mr project files: opened with the installed app (file_handlers in the manifest) or dropped on the window;
+// an audio file dropped on the window goes to the loop library
+const isProjectFile = (f) => /\.(mr|mjolnir|mr\.json)$/i.test(f.name);
+if ('launchQueue' in window) {
+  window.launchQueue.setConsumer(async ({ files }) => {
+    await ready;
+    for (const h of files || []) { const f = await h.getFile(); if (isProjectFile(f)) await app.importProjectFile(f); }
+  });
+}
+window.addEventListener('dragover', (e) => { if (e.dataTransfer?.types?.includes('Files')) e.preventDefault(); });
+window.addEventListener('drop', async (e) => {
+  const files = [...(e.dataTransfer?.files || [])];
+  if (!files.length) return;
+  e.preventDefault();
+  for (const f of files) {
+    if (isProjectFile(f)) await app.importProjectFile(f);
+    else if (/^audio\//.test(f.type) || /\.(wav|mp3|ogg|flac|m4a)$/i.test(f.name)) await app.importAudio(f);
+  }
+});
+
+if (!inArtifact() && 'serviceWorker' in navigator && location.protocol !== 'file:' && !location.search.includes('nosw')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 

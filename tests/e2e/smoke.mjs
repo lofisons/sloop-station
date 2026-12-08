@@ -75,6 +75,43 @@ async function main() {
   await page.waitForFunction((b) => window.mjolnir.mock.tracks[3].dsteps[1][2].on !== b, before);
   await page.screenshot({ path: `${OUT}/steps.png` });
 
+  // writing a beat by hand: drag paints a row, each hit is heard, ×2 copies the pattern after itself
+  const hat = page.locator('.step-grid .cell[data-lane="4"]');
+  const hatWas = await page.evaluate(() => window.mjolnir.mock.tracks[3].dsteps[0][4].on);
+  const b0 = await hat.nth(0).boundingBox(), b7 = await hat.nth(7).boundingBox();
+  await page.mouse.move(b0.x + 5, b0.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(b7.x + 5, b7.y + 5, { steps: 12 });
+  await page.mouse.up();
+  await page.waitForFunction((w) => [0, 1, 2, 3, 4, 5, 6, 7].every((i) => window.mjolnir.mock.tracks[3].dsteps[i][4].on === !w), hatWas);
+  if (!hatWas) assert.ok(await page.evaluate(() => window.mjolnir.mock.received.some((m) => (m[0] & 0xf0) === 0x90 && m[1] === 42)), 'hat preview note');
+  await page.getByRole('button', { name: '×2' }).click();
+  await page.waitForFunction(() => {
+    const t = window.mjolnir.mock.tracks[3];
+    return t.p[29] === 32 && document.querySelectorAll('.step-grid .cell[data-lane="0"]').length === 32
+      && t.dsteps.slice(0, 16).every((st, i) => JSON.stringify(st) === JSON.stringify(t.dsteps[16 + i]));
+  }, null, { timeout: 15000 });
+  await page.screenshot({ path: `${OUT}/steps-x2.png` });
+
+  // a melody: a note, then a tie that holds it
+  await page.locator('.track-btn').nth(0).click();
+  await page.waitForSelector('.step-grid.roll .cell');
+  const rest = await page.evaluate(() => {
+    const st = window.mjolnir.mock.tracks[0].steps;
+    for (let i = 1; i < 16; i++) if (st[i].time === 2 && st[i - 1].time === 0) return i;
+    return -1;
+  });
+  assert.ok(rest > 0, 'the demo bass has a rest after a note');
+  await page.getByRole('button', { name: '⁀ Ligar' }).click();
+  await page.locator(`.step-grid .cell[data-step="${rest}"]`).first().click();
+  await page.waitForFunction((i) => window.mjolnir.mock.tracks[0].steps[i].time === 1, rest);
+  await page.getByRole('button', { name: '✏ Notas' }).click();
+  const cell = page.locator(`.step-grid .cell[data-step="${rest}"]`).nth(3);
+  const note = Number(await cell.getAttribute('data-note'));
+  await cell.click();
+  await page.waitForFunction(([i, n]) => window.mjolnir.mock.tracks[0].steps[i].notes.includes(n), [rest, note]);
+  await page.screenshot({ path: `${OUT}/roll.png` });
+
   // the timeline plays
   await page.locator('.arr-toolbar .btn.big').click();
   await sleep(500);

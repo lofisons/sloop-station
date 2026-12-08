@@ -2,6 +2,7 @@
 // Mixdown of the arrangement (OfflineAudioContext) and export to WAV / MP3.
 import { segments, projectEnd, barDur } from '../model/project.js';
 import { encodeWav, peakOf } from './wav.js';
+import { inArtifact, artifactSave } from '../util/host.js';
 
 /**
  * Renders the project to stereo. range: {start, end} in bars (default: the whole arrangement).
@@ -67,6 +68,7 @@ export function mp3Blob({ channels, sampleRate }, { kbps = 192, onProgress } = {
 
 /** Saves a blob: the share sheet on phones when it can take files, else a download. */
 export async function saveBlob(blob, filename) {
+  if (inArtifact()) return artifactSave(blob, filename);
   const file = typeof File === 'function' ? new File([blob], filename, { type: blob.type }) : null;
   if (file && navigator.canShare?.({ files: [file] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
     try {

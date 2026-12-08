@@ -2,6 +2,7 @@
 // The demo device's sound: plays MockSloop's steps with simple WebAudio voices (a stand-in for the FM-1's
 // engines, not an emulation of them). Its output is what the capture engine records in demo mode.
 import { P, G } from '../protocol/params.js';
+import { DRUM_LANES } from '../protocol/sysex.js';
 
 const LEVEL_GAIN = [0.8, 0.3, 0.55, 1.0];   // NORM GHOST SOFT HARD
 
@@ -33,7 +34,8 @@ export class MockSynth {
     this.delay.connect(this.delayFb).connect(this.delay);
     this.delay.connect(this.out);
     this.tracks.forEach((t) => { t.rev.connect(this.reverb); t.dly.connect(this.delay); });
-    mock.onStep = (track, i, time, data, tr) => this._step(track, time, data, tr);
+    mock.onStep = (track, i, time, data, tr) => this._step(track, time, data, tr, i);
+    mock.onNoteIn = (track, note, vel) => this._live(track, note, vel);
     this._timer = null;
   }
 
@@ -76,7 +78,18 @@ export class MockSynth {
     return b;
   }
 
-  _step(track, time, data, tr) {
+  /** A note played into the demo FM-1 (the app's keyboard and pads, the step editor's preview). */
+  _live(track, note, vel) {
+    if (!vel || this.ctx.state !== 'running') return;
+    const tr = this.mock.tracks[track];
+    const t = this.ctx.currentTime + 0.01;
+    if (tr.drum) {
+      const lane = DRUM_LANES.findIndex((l) => l.gm === note);
+      if (lane >= 0) this._drum(lane, t, vel / 127, track, tr);
+    } else this._note(track, tr, note, t, 0.3, vel / 127);
+  }
+
+  _step(track, time, data, tr, index) {
     const stepDur = this.mock.stepDur(track);
     if (data.lanes) {
       data.lanes.forEach((ln, lane) => {
@@ -88,7 +101,11 @@ export class MockSynth {
     }
     const s = data.step;
     if (!s || s.time !== 0 || !s.notes.length) return;
-    const gate = stepDur * Math.max(0.1, (tr.p[P.SGATE] / 64)) * 0.9;
+    // following TIE steps hold the note: the gate runs to the last of them
+    let ties = 0;
+    const len = this.mock.lenOf(track);
+    while (index !== undefined && ties < len - 1 && tr.steps[(index + ties + 1) % len]?.time === 1) ties++;
+    const gate = ties ? stepDur * (ties + 0.9) : stepDur * Math.max(0.1, (tr.p[P.SGATE] / 64)) * 0.9;
     s.notes.forEach((n, k) => {
       const lv = (s.lvl >> (2 * k)) & 3;
       this._note(track, tr, n, time, gate, (s.vel / 127) * LEVEL_GAIN[lv]);

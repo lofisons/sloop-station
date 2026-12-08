@@ -90,6 +90,7 @@ export class MockSloop {
     this.onTransport = null;
     this.bar = 0;
     this.received = [];
+    this.onNoteIn = null;  // (track, note, velocity): notes played into the device
   }
 
   // ---- the host side of the "cable" (what SloopDevice uses as its port) --------------------------------
@@ -110,6 +111,11 @@ export class MockSloop {
     if (data[0] !== 0xf0) {
       this.received.push(Array.from(data));
       if (this.received.length > 64) this.received.shift();
+      const st = data[0] & 0xf0;
+      if ((st === 0x90 || st === 0x80) && data.length >= 3) {
+        const track = this.trackOfChannel((data[0] & 0x0f) + 1);
+        if (track >= 0) this.onNoteIn?.(track, data[1], st === 0x90 ? data[2] : 0);
+      }
       return;
     }
     const f = parseFrame(data);
@@ -147,6 +153,11 @@ export class MockSloop {
   get bpm() { return this.g[G.BPM]; }
   get barDur() { return (60 / this.bpm) * 4; }
   stepDur(t) { return (60 / this.bpm / 4) * divSixteenths(this.tracks[t].p[P.SDIV]); }
+  /** The track listening on a MIDI channel (1..16), or -1 (GLO › MIDI: CH1..CH3, the drums' channel). */
+  trackOfChannel(ch) {
+    if (ch === (this.g[G.DRCH] ?? 10)) return 3;
+    return [G.CH1, G.CH2, G.CH3].findIndex((id, t) => (this.g[id] ?? t + 1) === ch);
+  }
   lenOf(t) { return clamp(this.tracks[t].p[P.SLEN] || 16, 1, NSTEP); }
 
   start(at = this.opts.now() + 0.05) {

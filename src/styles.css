@@ -302,3 +302,15 @@ dialog.modal h2 { margin: 0 0 12px; font-size: 18px; }
 .toast.warn { border-left-color: var(--warn); }
 .toast.error { border-left-color: var(--err); }
 .toast.out { opacity: 0; transform: translateY(6px); }
+
+/* ---- step editor tools ---- */
+.steps-tools { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.steps-tools .len-ctl { display: inline-flex; align-items: center; gap: 4px; }
+.steps-tools .len-ctl b { font: 700 13px var(--mono); min-width: 6.5em; text-align: center; }
+.steps-tools .seg { display: inline-flex; gap: 2px; }
+.steps-wrap .hint { margin: 0; }
+.step-grid button.lane-name { border: 0; cursor: pointer; text-align: left; }
+.step-grid button.lane-name:hover { color: var(--text); }
+.step-grid { user-select: none; -webkit-user-select: none; }
+.cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cell.on.tie { background: var(--c); opacity: .55; border-radius: 0; }
