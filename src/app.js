@@ -751,6 +751,10 @@ if ('launchQueue' in window) {
     for (const h of files || []) { const f = await h.getFile(); if (isProjectFile(f)) await app.importProjectFile(f); }
   });
 }
+// the desktop and Android shells hand over the .mr files opened from the file manager
+if (window.mjolnirHost?.onOpenFile) {
+  ready.then(() => window.mjolnirHost.onOpenFile(({ name, data }) => app.importProjectFile(new File([data], name, { type: 'application/json' }))));
+}
 window.addEventListener('dragover', (e) => { if (e.dataTransfer?.types?.includes('Files')) e.preventDefault(); });
 window.addEventListener('drop', async (e) => {
   const files = [...(e.dataTransfer?.files || [])];
@@ -762,7 +766,8 @@ window.addEventListener('drop', async (e) => {
   }
 });
 
-if (!inArtifact() && 'serviceWorker' in navigator && location.protocol !== 'file:' && !location.search.includes('nosw')) {
+// offline use: the PWA keeps its files in a service worker (the desktop and Android apps carry them already)
+if (!inArtifact() && !window.mjolnirHost && 'serviceWorker' in navigator && location.protocol !== 'file:' && !location.search.includes('nosw')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
