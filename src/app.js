@@ -1,0 +1,640 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// m-jolnir: the app. Wires the FM-1 (or the demo device), the capture engine, the arrangement and the UI.
+import { h, clear, toast, dialog, fmtTime } from './ui/dom.js';
+import { SloopDevice } from './protocol/device.js';
+import { MockSloop } from './protocol/mock.js';
+import { G, P, patternBars } from './protocol/params.js';
+import { midiSupported, getAccess, listPairs, portFromPair } from './midi/access.js';
+import { BarClock } from './sync/barclock.js';
+import { CaptureEngine } from './audio/capture.js';
+import { MockSynth } from './audio/mock-synth.js';
+import { Player } from './audio/player.js';
+import { renderProject, wavBlob, mp3Blob, saveBlob } from './audio/render.js';
+import { encodeWav } from './audio/wav.js';
+import { store } from './store/db.js';
+import { createProject, addSource, normalizeProject, projectEnd, barDur } from './model/project.js';
+import { DevicePanel } from './ui/device-panel.js';
+import { Timeline } from './ui/timeline.js';
+
+const SECTION_NAMES = ['A', 'B', 'C', 'D'];
+const AUDIO_NAME = /felucca|sloop|fm-?1|m-?vave/i;
+
+class App {
+  constructor() {
+    this.ctx = new AudioContext({ latencyHint: 'interactive' });
+    this.clock = new BarClock();
+    this.capture = new CaptureEngine(this.ctx, this.clock);
+    this.buffers = new Map();
+    this.project = createProject();
+    this.player = new Player(this.ctx, () => this.project, this.buffers);
+    this.dev = null;
+    this.mock = null;
+    this.synth = null;
+    this.undoStack = [];
+    this.redoStack = [];
+    this.pendingDeletes = new Set();
+    this.settings = { latencyMs: 0, autoAdd: true, bars: 'auto', mp3kbps: 192, monitor: false, inputId: null };
+    this.capturing = null;
+  }
+
+  async init() {
+    this.settings = { ...this.settings, ...(await store.get('settings', {}).catch(() => ({}))) };
+    this.capture.latency = this.settings.latencyMs / 1000;
+    this._buildShell();
+    this.panel = new DevicePanel(document.getElementById('device'), this);
+    this.timeline = new Timeline(document.getElementById('arrange'), this);
+    const last = await store.get('lastProject').catch(() => null);
+    if (last) await this.openProject(last, { quiet: true }).catch(() => {});
+    this._afterProjectChange();
+    document.addEventListener('pointerdown', () => { if (this.ctx.state !== 'running') this.ctx.resume(); }, { capture: true });
+    if (!midiSupported()) {
+      toast('Este navegador no tiene Web MIDI: usa Chrome/Chromium (Linux o Android) para conectar el FM-1. El modo demo funciona igual.', { kind: 'warn', ms: 9000 });
+    }
+    this._meterLoop();
+    if (new URLSearchParams(location.search).has('demo')) this.startDemo();
+  }
+
+  // ---- shell -------------------------------------------------------------------------------------------
+  _buildShell() {
+    this.statusEl = h('button.status', { onclick: () => (this.dev ? this.disconnectDialog() : this.connect()) }, h('i.dot'), h('span', {}, 'Sin conectar'));
+    this.projName = h('button.proj-name', { title: 'Proyectos', onclick: () => this.projectsDialog() }, this.project.name);
+    this.barsSel = h('select', { title: 'Compases a capturar', onchange: (e) => { this.settings.bars = e.target.value; this._saveSettings(); } },
+      [['auto', 'Auto'], ['1', '1'], ['2', '2'], ['4', '4'], ['8', '8'], ['16', '16']].map(([v, l]) => h('option', { value: v, selected: String(this.settings.bars) === v }, l)));
+    this.capNextBtn = h('button.btn.capture', { title: 'Graba los próximos compases del FM-1, empezando en el siguiente compás', onclick: () => this.captureLoop('next') }, '⚡ Capturar');
+    this.capLastBtn = h('button.btn', { title: 'Guarda los compases que acaban de sonar (captura retroactiva)', onclick: () => this.captureLoop('last') }, '⟲ Lo último');
+    this.freeBtn = h('button.btn', { title: 'Graba libremente (una toma larga) hasta que lo vuelvas a pulsar', onclick: () => this.toggleFree() }, '● Toma libre');
+    this.inMeter = h('div.in-meter', { title: 'Nivel de entrada (audio USB del FM-1)' }, h('div'));
+    this.syncEl = h('span.sync', { title: 'Cómo sabe m-jolnir dónde empieza cada compás' }, 'sin sincronía');
+    this.capStatus = h('span.cap-status');
+    const header = h('header.top', {},
+      h('div.brand', {}, h('img', { src: 'assets/icon.svg', alt: '', width: 28, height: 28 }), h('span', {}, 'm-jolnir')),
+      this.projName,
+      this.statusEl,
+      h('div.capture-box', {},
+        h('label.inline', {}, 'Compases ', this.barsSel),
+        this.capNextBtn, this.capLastBtn, this.freeBtn, this.inMeter, this.syncEl, this.capStatus),
+      h('div.spacer'),
+      h('button.btn.icon', { title: 'Ajustes', onclick: () => this.settingsDialog() }, '⚙'));
+    const nav = h('nav.mobile-nav', {},
+      h('button.on', { dataset: { view: 'device' } }, 'FM-1'),
+      h('button', { dataset: { view: 'arrange' } }, 'Timeline'));
+    nav.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      nav.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      document.body.dataset.view = b.dataset.view;
+      if (b.dataset.view === 'arrange') this.timeline.render();
+    });
+    document.body.dataset.view = 'device';
+    clear(document.getElementById('header'), header);
+    document.getElementById('nav').replaceWith(nav);
+  }
+
+  _setStatus(text, kind) {
+    this.statusEl.className = `status ${kind || ''}`;
+    this.statusEl.lastChild.textContent = text;
+  }
+
+  // ---- connecting --------------------------------------------------------------------------------------
+  async connect() {
+    if (!midiSupported()) {
+      await dialog('Web MIDI no disponible', h('p', {}, 'Abre m-jolnir en Chrome o Chromium (Linux) o en Chrome para Android: son los navegadores con Web MIDI y SysEx. Mientras, puedes usar el modo demo.'));
+      return;
+    }
+    let acc;
+    try { acc = await getAccess(); } catch (e) {
+      toast(`Sin permiso de MIDI: ${e.message}`, { kind: 'error' });
+      return;
+    }
+    let pairs = listPairs(acc);
+    let pair = pairs.find((p) => p.likely);
+    if (!pair) {
+      if (!pairs.length) {
+        await dialog('No encuentro el FM-1', h('div', {},
+          h('p', {}, 'No hay puertos MIDI. Revisa que:'),
+          h('ul', {}, h('li', {}, 'el FM-1 esté conectado por USB y encendido con SLOOP;'),
+            h('li', {}, 'en Android, el cable OTG funcione y Chrome tenga permiso de MIDI;'),
+            h('li', {}, 'en Linux, ningún otro programa tenga el puerto "Felucca" abierto en exclusiva.'))));
+        return;
+      }
+      const sel = h('select', {}, pairs.map((p, i) => h('option', { value: i }, p.name)));
+      const ok = await dialog('Elige el puerto del FM-1', h('div', {}, h('p', {}, 'No vi un puerto llamado "Felucca". ¿Cuál es el FM-1?'), sel),
+        [{ label: 'Cancelar', value: false }, { label: 'Conectar', value: true, primary: true }]);
+      if (!ok) return;
+      pair = pairs[Number(sel.value)];
+    }
+    acc.onstatechange = (e) => {
+      if (this.dev && !this.mock && e.port.state === 'disconnected' && (e.port.id === pair.output.id || e.port.id === pair.input?.id)) {
+        toast('El FM-1 se desconectó', { kind: 'warn' });
+        this._dropDevice();
+      }
+    };
+    await this._attach(portFromPair(pair), pair.name);
+    await this.pickAudioInput({ auto: true });
+  }
+
+  async startDemo() {
+    if (this.dev) this._dropDevice();
+    if (this.ctx.state !== 'running') await this.ctx.resume().catch(() => {});
+    this.mock = new MockSloop({ now: () => this.ctx.currentTime });
+    this.synth = new MockSynth(this.ctx, this.mock);
+    this.synth.out.connect(this.ctx.destination);
+    this.mock.onBar = (t) => this.clock.bar(t, this.mock.barDur);
+    this.mock.onTransport = (playing) => { if (!playing) this.clock.clockStop(); };
+    this.synth.start();
+    await this.capture.attachNode(this.synth.out, { latency: 0 });
+    await this._attach(this.mock.port, 'Demo');
+    toast('Modo demo: un FM-1 simulado. Pulsa ▶ en la pestaña Mezcla y captura loops.', { ms: 6000 });
+  }
+
+  async _attach(port, name) {
+    this._setStatus('Conectando…', 'busy');
+    const dev = new SloopDevice(port);
+    try {
+      const info = await dev.connect();
+      this.dev = dev;
+      this._setStatus(`${name === 'Demo' ? 'DEMO' : 'FM-1'} · ${info.version.replace(/^FELUCCA\s*/, '')}`, 'ok');
+      if (info.proto < 12) toast('Tu SLOOP es anterior a 2.7: sin transporte/secciones remotos. Actualízalo para todo.', { kind: 'warn', ms: 8000 });
+      if (info.nTrk < 4) toast('Firmware sin pistas (Felucca antiguo): solo una pista.', { kind: 'warn' });
+    } catch (e) {
+      dev.disconnect();
+      port.close?.();
+      this._setStatus('Sin conectar');
+      await dialog('El FM-1 no responde', h('div', {},
+        h('p', {}, `Encontré el puerto "${name}", pero no contesta al protocolo de SLOOP (${e.message}).`),
+        h('p', {}, '¿Tiene instalado SLOOP? El firmware de fábrica de M-VAVE no habla este protocolo.')));
+      return;
+    }
+    dev.on('lost', () => { toast('Se perdió la comunicación con el FM-1', { kind: 'error' }); this._dropDevice(); });
+    dev.on('clock', (e) => this._onClock(e));
+    dev.on('live', (st) => this._onLiveSync(st));
+    this.port = port;
+    this.clock.setTempo(dev.g[G.BPM]);
+    this.panel.setDevice(dev);
+  }
+
+  _dropDevice() {
+    const dev = this.dev;
+    this.dev = null;
+    dev?.disconnect();
+    this.port?.close?.();
+    this.port = null;
+    if (this.synth) { this.synth.stop(); this.synth.out.disconnect(); this.synth = null; }
+    this.mock = null;
+    this.capture.detach();
+    this.clock = Object.assign(this.clock, new BarClock());
+    this.panel.setDevice(null);
+    this._setStatus('Sin conectar');
+  }
+
+  async disconnectDialog() {
+    const r = await dialog('Conexión', h('p', {}, this.mock ? 'Estás en modo demo.' : `Conectado a ${this.dev.info.version}.`),
+      [{ label: 'Entrada de audio…', value: 'audio' }, { label: 'Desconectar', value: 'off', danger: true }, { label: 'Cerrar', value: null, primary: true }]);
+    if (r === 'off') this._dropDevice();
+    if (r === 'audio') this.pickAudioInput({ auto: false });
+  }
+
+  /** The FM-1's USB audio ("Felucca", SLOOP 2.3+). */
+  async pickAudioInput({ auto }) {
+    if (this.mock) return;
+    if (!navigator.mediaDevices?.getUserMedia) { toast('Este navegador no deja grabar audio', { kind: 'error' }); return; }
+    try {
+      const tmp = await navigator.mediaDevices.getUserMedia({ audio: true });   // labels need the permission
+      tmp.getTracks().forEach((t) => t.stop());
+    } catch (e) {
+      toast(`Sin permiso para el audio: ${e.message}. Sin él no se pueden capturar loops.`, { kind: 'error', ms: 8000 });
+      return;
+    }
+    const inputs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+    let chosen = inputs.find((d) => d.deviceId === this.settings.inputId) || inputs.find((d) => AUDIO_NAME.test(d.label));
+    if (!chosen || !auto) {
+      const sel = h('select', {}, inputs.map((d) => h('option', { value: d.deviceId, selected: chosen && d.deviceId === chosen.deviceId }, d.label || 'Entrada')));
+      const ok = await dialog('Entrada de audio del FM-1', h('div', {},
+        h('p', {}, 'SLOOP 2.3+ manda su audio por el mismo USB ("Felucca"). Elígelo para capturar loops. En Android suele aparecer como "USB audio".'), sel),
+      [{ label: 'Ahora no', value: false }, { label: 'Usar esta', value: true, primary: true }]);
+      if (!ok) return;
+      chosen = inputs.find((d) => d.deviceId === sel.value);
+    }
+    try {
+      const label = await this.capture.attachInput(chosen?.deviceId);
+      this.capture.setMonitor(this.settings.monitor);
+      this.settings.inputId = chosen?.deviceId || null;
+      this._saveSettings();
+      toast(`Audio: ${label}`);
+    } catch (e) {
+      toast(`No se pudo abrir la entrada de audio: ${e.message}`, { kind: 'error' });
+    }
+  }
+
+  // ---- sync --------------------------------------------------------------------------------------------
+  _onClock(e) {
+    const t = this.capture.perfToCtx(e.time);
+    if (e.type === 'tick') this.clock.clockTick(t);
+    else if (e.type === 'start') this.clock.clockStart();
+    else if (e.type === 'stop') this.clock.clockStop();
+  }
+
+  _onLiveSync(st) {
+    this.clock.setTempo(st.bpm);
+    if (this.mock) return;     // the demo device reports its bars exactly
+    const divs = this.dev.tracks.map((t) => t.p[P.SDIV] ?? 2);
+    this.clock.live(this.ctx.currentTime - 0.012, st.playing, st.tracks, divs);
+  }
+
+  onDeviceTempo(bpm) { this.clock.setTempo(bpm); }
+
+  _autoBars() {
+    const dev = this.dev;
+    if (!dev) return 4;
+    const st = dev.liveState;
+    let bars = 1;
+    dev.tracks.forEach((t, i) => {
+      const audible = st ? !((st.mutes >> i) & 1) && (!st.solos || (st.solos >> i) & 1) : !t.mute;
+      if (!audible) return;
+      const len = st?.tracks[i]?.len ?? t.p[P.SLEN] ?? 16;
+      bars = Math.max(bars, patternBars(len, t.p[P.SDIV] ?? 2));
+    });
+    return Math.min(16, bars);
+  }
+
+  _meterLoop() {
+    const tick = () => {
+      const pk = this.capture.peak;
+      this.inMeter.firstChild.style.transform = `scaleX(${Math.min(1, pk)})`;
+      this.inMeter.classList.toggle('clip', pk > 0.98);
+      const src = { clock: 'reloj MIDI', live: 'estimado', exact: 'exacto', none: 'sin sincronía' }[this.clock.source];
+      this.syncEl.textContent = this.clock.running ? `⏱ ${src}` : `⏸ ${src}`;
+      this.syncEl.className = `sync ${this.clock.source}`;
+      if (this.capturing) {
+        const { start, end } = this.capturing;
+        const now = this.ctx.currentTime;
+        const bars = (end - start) / this.clock.barDur;
+        this.capStatus.textContent = this.capturing.preparing ? 'preparando…' : now < start
+          ? `espera ${Math.max(0, start - now).toFixed(1)} s…`
+          : `grabando ${Math.min(bars, Math.floor((now - start) / this.clock.barDur) + 1)}/${Math.round(bars)}`;
+      } else if (this.capture.free) {
+        this.capStatus.textContent = `toma libre ${fmtTime(this.ctx.currentTime - this.capture.free.start)}`;
+      } else this.capStatus.textContent = '';
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  // ---- capture ------------------------------------------------------------------------------------------
+  _canCapture() {
+    if (!this.capture.source) {
+      if (this.dev && !this.mock) this.pickAudioInput({ auto: false });
+      else toast('Conecta el FM-1 (o el modo demo) para capturar', { kind: 'warn' });
+      return false;
+    }
+    return true;
+  }
+
+  async captureLoop(when) {
+    if (this.capturing) {                     // a second press cancels the capture waiting / recording
+      this.capturing.ac.abort();
+      return;
+    }
+    if (!this._canCapture()) return;
+    const ac = new AbortController();
+    const now = this.ctx.currentTime;
+    this.capturing = { start: now, end: now, ac, preparing: true };
+    const btn = when === 'last' ? this.capLastBtn : this.capNextBtn;
+    btn.classList.add('busy');
+    const off = this.capture.on('armed', ({ start, end }) => Object.assign(this.capturing, { start, end, preparing: false }));
+    try {
+      const bars = this.settings.bars === 'auto' ? this._autoBars() : Number(this.settings.bars);
+      const dev = this.dev;
+      const st = dev?.hasLive ? await dev.live(0).catch(() => dev.liveState) : dev?.liveState;
+      const section = st && st.section >= 0 ? SECTION_NAMES[st.section] : null;
+      let startAt = null;
+      if (when === 'next' && dev?.hasLive && st && !st.playing) {
+        // stopped: start the FM-1 and record from its very first bar
+        const t0 = this.ctx.currentTime;
+        await dev.play(1);
+        await new Promise((r) => setTimeout(r, this.mock ? 120 : 80));
+        if (!(this.clock.anchor > t0 - 0.005)) {
+          // no MIDI clock: the transport started about when the reply came back
+          this.clock.bar(t0 + (this.ctx.currentTime - t0) / 2, 240 / dev.g[G.BPM]);
+          this.clock.source = 'live';
+        }
+        startAt = this.clock.anchor;
+      } else if (when === 'last' && !this.clock.known) {
+        toast('Nada sonó todavía: dale ▶ al FM-1', { kind: 'warn' });
+        return;
+      }
+      if (!this.clock.known) toast('Sin sincronía de compás: grabo desde ya. Activa GLO › MIDI 3 › CLOCK = OUT en el FM-1 para cortes exactos.', { kind: 'warn', ms: 7000 });
+      const res = await this.capture.captureBars(bars, when, { signal: ac.signal, startAt });
+      const bpm = Math.round((240 / res.barDur) * 10) / 10;
+      await this._addCaptured(res, { bars, bpm, section, mode: when });
+    } catch (e) {
+      if (e.name === 'AbortError') toast('Captura cancelada');
+      else toast(`Captura fallida: ${e.message}`, { kind: 'error' });
+    } finally {
+      off();
+      this.capturing = null;
+      btn.classList.remove('busy');
+    }
+  }
+
+  toggleFree() {
+    if (!this.capture.free) {
+      if (!this._canCapture()) return;
+      this.capture.startFree();
+      this.freeBtn.classList.add('on');
+      this.freeBtn.textContent = '■ Parar toma';
+      return;
+    }
+    const res = this.capture.stopFree({ snap: this.clock.known });
+    this.freeBtn.classList.remove('on');
+    this.freeBtn.textContent = '● Toma libre';
+    if (!res || res.channels[0].length < this.ctx.sampleRate * 0.2) { toast('Toma demasiado corta', { kind: 'warn' }); return; }
+    const bpm = Math.round((240 / res.barDur) * 10) / 10;
+    this._addCaptured(res, { bars: res.bars || res.channels[0].length / this.ctx.sampleRate / res.barDur, bpm, mode: 'free' });
+  }
+
+  async _addCaptured(res, { bars, bpm, section, mode }) {
+    const { channels, sampleRate } = res;
+    const buf = this.ctx.createBuffer(2, channels[0].length, sampleRate);
+    buf.copyToChannel(channels[0], 0);
+    buf.copyToChannel(channels[1], 1);
+    const n = Object.keys(this.project.sources).length + 1;
+    const name = mode === 'free' ? `Toma ${n}` : `Loop ${n}${section ? ` (${section})` : ''}`;
+    const src = addSource(this.project, { name, bars, bpm, duration: buf.duration, sampleRate, meta: { section, mode } });
+    this.buffers.set(src.id, buf);
+    await store.saveAudio(src.id, { channels, sampleRate }).catch((e) => toast(`No se pudo guardar el audio: ${e.message}`, { kind: 'error' }));
+    let msg = `${name} capturado · ${+bars.toFixed(2)} compases`;
+    if (this.settings.autoAdd) {
+      const tl = this.timeline;
+      const laneId = tl.selectedLane && this.project.lanes.some((l) => l.id === tl.selectedLane) ? tl.selectedLane : this.project.lanes[0]?.id;
+      const end = this.project.clips.filter((c) => c.laneId === laneId).reduce((m, c) => Math.max(m, c.start + c.length), 0);
+      tl.selectedLane = laneId;
+      tl.addToLane(src.id, { at: Math.ceil(end) });
+      msg += ' → timeline';
+      return toast(msg);
+    }
+    this.commit();
+    toast(msg);
+  }
+
+  async importAudio(file) {
+    try {
+      const data = await file.arrayBuffer();
+      const buf = await this.ctx.decodeAudioData(data);
+      const stereo = this.ctx.createBuffer(2, buf.length, buf.sampleRate);
+      stereo.copyToChannel(buf.getChannelData(0), 0);
+      stereo.copyToChannel(buf.getChannelData(buf.numberOfChannels > 1 ? 1 : 0), 1);
+      const bars = stereo.duration / barDur(this.project);
+      const src = addSource(this.project, { name: file.name.replace(/\.[^.]+$/, '').slice(0, 40), bars, bpm: this.project.bpm, duration: stereo.duration, sampleRate: stereo.sampleRate, meta: { mode: 'import' } });
+      this.buffers.set(src.id, stereo);
+      await store.saveAudio(src.id, { channels: [stereo.getChannelData(0), stereo.getChannelData(1)], sampleRate: stereo.sampleRate });
+      this.commit();
+      toast(`Importado: ${src.name}`);
+    } catch (e) {
+      toast(`No pude leer ese audio: ${e.message}`, { kind: 'error' });
+    }
+  }
+
+  dropAudio(srcId) { this.pendingDeletes.add(srcId); }
+
+  // ---- project, undo -----------------------------------------------------------------------------------
+  /** After a change to the project: remember it for undo (the state before), save, redraw. */
+  commit({ snapshot = true } = {}) {
+    if (snapshot && this._lastSaved && this._lastSaved !== JSON.stringify(this.project)) {
+      this.undoStack.push(this._lastSaved);
+      if (this.undoStack.length > 100) this.undoStack.shift();
+      this.redoStack = [];
+    }
+    this._afterProjectChange();
+  }
+
+  _afterProjectChange() {
+    this._lastSaved = JSON.stringify(this.project);
+    this.projName.textContent = this.project.name;
+    this.player.syncMix();
+    this.timeline.render();
+    clearTimeout(this._saveT);
+    this._saveT = setTimeout(() => this._save(), 400);
+  }
+
+  async _save() {
+    try {
+      await store.saveProject(this.project);
+      await store.set('lastProject', this.project.id);
+    } catch (e) { toast(`No se pudo guardar: ${e.message}`, { kind: 'error' }); }
+  }
+
+  undo() {
+    const prev = this.undoStack.pop();
+    if (!prev) return;
+    this.redoStack.push(JSON.stringify(this.project));
+    this.project = JSON.parse(prev);
+    this._afterProjectChange();
+  }
+  redo() {
+    const next = this.redoStack.pop();
+    if (!next) return;
+    this.undoStack.push(JSON.stringify(this.project));
+    this.project = JSON.parse(next);
+    this._afterProjectChange();
+  }
+
+  async _gcAudio() {
+    for (const id of this.pendingDeletes) {
+      if (!this.project.sources[id]) { await store.deleteAudio(id).catch(() => {}); this.buffers.delete(id); }
+    }
+    this.pendingDeletes.clear();
+  }
+
+  async openProject(id, { quiet = false } = {}) {
+    const raw = await store.getProject(id);
+    if (!raw) throw new Error('no existe');
+    await this._gcAudio();
+    this.player.stop(true);
+    const p = normalizeProject(raw);
+    for (const srcId of Object.keys(p.sources)) {
+      if (this.buffers.has(srcId)) continue;
+      const a = await store.getAudio(srcId).catch(() => null);
+      if (!a) { delete p.sources[srcId]; continue; }
+      const buf = this.ctx.createBuffer(a.channels.length, a.channels[0].length, a.sampleRate);
+      a.channels.forEach((ch, c) => buf.copyToChannel(ch, c));
+      this.buffers.set(srcId, buf);
+    }
+    p.clips = p.clips.filter((c) => p.sources[c.srcId]);
+    this.project = p;
+    this.undoStack = [];
+    this.redoStack = [];
+    if (this.timeline) this._afterProjectChange();
+    if (!quiet) toast(`Abierto: ${p.name}`);
+  }
+
+  async newProject() {
+    await this._gcAudio();
+    this.player.stop(true);
+    this.project = createProject({ bpm: this.dev?.g[G.BPM] || 90 });
+    this.undoStack = [];
+    this.redoStack = [];
+    this._afterProjectChange();
+  }
+
+  async projectsDialog() {
+    const list = await store.listProjects().catch(() => []);
+    const name = h('input', { value: this.project.name, maxlength: 60, onchange: (e) => { this.project.name = e.target.value.trim() || this.project.name; this.commit({ snapshot: false }); } });
+    const bpm = h('input', { type: 'number', min: 40, max: 240, step: 0.1, value: this.project.bpm, onchange: (e) => {
+      const v = Number(e.target.value);
+      if (v >= 40 && v <= 240) { this.project.bpm = v; this.commit(); }
+    } });
+    const rows = list.map((p) => h(`div.proj-row${p.id === this.project.id ? '.current' : ''}`, {},
+      h('div', {}, h('b', {}, p.name), h('span.hint', {}, ` · ${p.clips} clips · ${new Date(p.updatedAt).toLocaleString()}`)),
+      h('div.row', {},
+        p.id !== this.project.id ? h('button.btn.small', { onclick: async () => { close(); await this.openProject(p.id); } }, 'Abrir') : h('span.hint', {}, 'abierto'),
+        p.id !== this.project.id ? h('button.btn.small.danger', { onclick: async () => {
+          const ok = await dialog(`¿Borrar "${p.name}"?`, h('p', {}, 'Se borran sus loops y su audio. No se puede deshacer.'), [{ label: 'Cancelar', value: false }, { label: 'Borrar', value: true, danger: true }]);
+          if (ok) { await store.deleteProject(p.id); close(); this.projectsDialog(); }
+        } }, 'Borrar') : null)));
+    let close = () => {};
+    const body = h('div.projects', {},
+      h('div.form-grid', {}, h('label', {}, 'Nombre'), name, h('label', {}, 'Tempo del proyecto (BPM)'), bpm),
+      h('p.hint', {}, 'El tempo lo pone el primer loop capturado; cambiarlo mueve la rejilla, no estira el audio.'),
+      h('div.row', {},
+        h('button.btn', { onclick: async () => { close(); await this.newProject(); } }, '+ Proyecto nuevo'),
+        h('button.btn', { onclick: () => this.exportProjectFile() }, 'Guardar archivo .mjolnir'),
+        h('label.btn', {}, 'Abrir archivo…', h('input', { type: 'file', accept: '.mjolnir,application/json', hidden: true, onchange: async (e) => { const f = e.target.files[0]; if (f) { close(); await this.importProjectFile(f); } } }))),
+      h('h3', {}, 'En este dispositivo'), rows.length ? rows : h('p.hint', {}, 'Ninguno guardado todavía.'));
+    const pr = dialog('Proyecto', body, [{ label: 'Cerrar', value: true, primary: true }], { wide: true });
+    close = () => document.querySelector('dialog.modal[open]')?.dispatchEvent(new Event('cancel'));
+    await pr;
+  }
+
+  /** A project with its audio in one file (to move it between the phone and the laptop). */
+  async exportProjectFile() {
+    const p = this.project;
+    const audio = {};
+    for (const id of Object.keys(p.sources)) {
+      const buf = this.buffers.get(id);
+      if (!buf) continue;
+      const wav = encodeWav([buf.getChannelData(0), buf.getChannelData(1)], buf.sampleRate);
+      audio[id] = await blobToBase64(new Blob([wav]));
+    }
+    const blob = new Blob([JSON.stringify({ ...p, audio })], { type: 'application/json' });
+    await saveBlob(blob, `${safeName(p.name)}.mjolnir`);
+  }
+
+  async importProjectFile(file) {
+    try {
+      const x = JSON.parse(await file.text());
+      const p = normalizeProject(x);
+      const exists = await store.getProject(p.id);
+      if (exists) p.id = `${p.id}_${Date.now().toString(36)}`;
+      for (const [id, b64] of Object.entries(x.audio || {})) {
+        if (!p.sources[id]) continue;
+        const buf = await this.ctx.decodeAudioData(base64ToBuffer(b64));
+        const ch = [buf.getChannelData(0), buf.getChannelData(buf.numberOfChannels > 1 ? 1 : 0)];
+        await store.saveAudio(id, { channels: ch, sampleRate: buf.sampleRate });
+      }
+      await store.saveProject(p);
+      await this.openProject(p.id);
+    } catch (e) {
+      toast(`No pude abrir el archivo: ${e.message}`, { kind: 'error' });
+    }
+  }
+
+  // ---- export --------------------------------------------------------------------------------------------
+  async exportDialog() {
+    const p = this.project;
+    const end = projectEnd(p);
+    if (!(end > 0)) { toast('El timeline está vacío: captura o arrastra algún loop primero', { kind: 'warn' }); return; }
+    const fmt = h('select', {}, h('option', { value: 'mp3' }, 'MP3'), h('option', { value: 'wav' }, 'WAV (sin pérdida)'));
+    const kbps = h('select', {}, [128, 192, 256, 320].map((k) => h('option', { value: k, selected: k === this.settings.mp3kbps }, `${k} kbps`)));
+    const range = h('select', {}, h('option', { value: 'all' }, `Todo (${+end.toFixed(2)} compases)`),
+      p.loop ? h('option', { value: 'loop' }, `Región de loop (${p.loop.start + 1}–${p.loop.end + 1})`) : null);
+    const tail = h('input', { type: 'checkbox', checked: true });
+    const name = h('input', { value: safeName(p.name), maxlength: 80 });
+    const bar = h('div.progress', { hidden: true }, h('div.progress-fill'));
+    const body = h('div.form-grid', {},
+      h('label', {}, 'Formato'), fmt, h('label', {}, 'Calidad'), kbps, h('label', {}, 'Qué'), range,
+      h('label', {}, 'Cola de 2 s (reverb/delay)'), tail, h('label', {}, 'Archivo'), name, bar);
+    fmt.onchange = () => { kbps.disabled = fmt.value !== 'mp3'; };
+    const go = await dialog('Exportar', body, [{ label: 'Cancelar', value: false }, { label: 'Exportar', value: true, primary: true }]);
+    if (!go) return;
+    this.settings.mp3kbps = Number(kbps.value);
+    this._saveSettings();
+    const t = toast('Mezclando…', { ms: 60_000 });
+    try {
+      const mix = await renderProject(p, this.buffers, {
+        range: range.value === 'loop' ? p.loop : null, tail: tail.checked ? 2 : 0,
+      });
+      let blob;
+      if (fmt.value === 'mp3') {
+        t.textContent = 'Codificando MP3… 0%';
+        blob = await mp3Blob(mix, { kbps: this.settings.mp3kbps, onProgress: (x) => { t.textContent = `Codificando MP3… ${Math.round(x * 100)}%`; } });
+      } else blob = wavBlob(mix);
+      t.remove();
+      const file = `${safeName(name.value || p.name)}.${fmt.value}`;
+      const how = await saveBlob(blob, file);
+      if (how !== 'cancelled') toast(`Listo: ${file} (${(blob.size / 1048576).toFixed(1)} MB)`, { kind: 'ok', ms: 5000 });
+      if (mix.peak > 0.98) toast('La mezcla saturaba: bajé el volumen general para evitar distorsión.', { kind: 'warn', ms: 6000 });
+    } catch (e) {
+      t.remove();
+      toast(`Exportación fallida: ${e.message}`, { kind: 'error' });
+    }
+  }
+
+  // ---- settings ------------------------------------------------------------------------------------------
+  _saveSettings() { store.set('settings', this.settings).catch(() => {}); }
+
+  async settingsDialog() {
+    const s = this.settings;
+    const lat = h('input', { type: 'number', min: -200, max: 500, step: 1, value: s.latencyMs });
+    const auto = h('input', { type: 'checkbox', checked: s.autoAdd });
+    const mon = h('input', { type: 'checkbox', checked: s.monitor });
+    const dev = this.dev;
+    const clockOut = dev && dev.g[G.CLKOUT] !== undefined ? h('input', { type: 'checkbox', checked: !!dev.g[G.CLKOUT] }) : null;
+    const body = h('div.form-grid', {},
+      h('label', {}, 'Añadir cada captura al timeline'), auto,
+      h('label', {}, 'Escuchar la entrada (monitor)'), mon,
+      h('label', {}, 'Compensación de latencia (ms)'), lat,
+      h('p.hint.span2', {}, 'Si los loops capturados empiezan un poco tarde, sube este valor; si cortan el golpe inicial, bájalo.'),
+      clockOut ? h('label', {}, 'Reloj MIDI del FM-1 (CLOCK OUT)') : null, clockOut,
+      clockOut ? h('p.hint.span2', {}, 'Recomendado: el FM-1 manda su reloj por USB y los loops se cortan exactos en el compás. Es un ajuste del FM-1 (GLO › MIDI 3 › CLOCK).') : null,
+      h('label', {}, 'Entrada de audio'), h('button.btn.small', { disabled: !dev || !!this.mock, onclick: () => this.pickAudioInput({ auto: false }) }, 'Elegir…'));
+    const ok = await dialog('Ajustes', body, [{ label: 'Cancelar', value: false }, { label: 'Guardar', value: true, primary: true }]);
+    if (!ok) return;
+    s.latencyMs = Number(lat.value) || 0;
+    s.autoAdd = auto.checked;
+    s.monitor = mon.checked;
+    this.capture.latency = this.mock ? 0 : s.latencyMs / 1000;
+    this.capture.setMonitor(s.monitor && !this.mock);
+    this._saveSettings();
+    if (clockOut && !!dev.g[G.CLKOUT] !== clockOut.checked) {
+      await dev.setGlobal(G.CLKOUT, clockOut.checked ? 1 : 0).then(() => toast(`CLOCK OUT ${clockOut.checked ? 'activado' : 'desactivado'} en el FM-1`))
+        .catch((e) => toast(e.message, { kind: 'error' }));
+    }
+  }
+}
+
+function safeName(s) { return String(s || 'm-jolnir').replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 80) || 'm-jolnir'; }
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1]);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+function base64ToBuffer(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out.buffer;
+}
+
+const app = new App();
+window.mjolnir = app;
+app.init().catch((e) => { console.error(e); toast(`Error al iniciar: ${e.message}`, { kind: 'error', ms: 10000 }); });
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:' && !location.search.includes('nosw')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+

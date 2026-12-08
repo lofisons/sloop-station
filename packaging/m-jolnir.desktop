@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=m-jolnir
+GenericName=Sidekick del FM-1
+Comment=Captura loops del M-VAVE FM-1 (SLOOP), arma tu beat y exporta a MP3
+Exec=m-jolnir
+Icon=m-jolnir
+Terminal=false
+Categories=AudioVideo;Audio;Midi;Sequencer;
+Keywords=FM-1;SLOOP;MIDI;loop;beat;DAW;

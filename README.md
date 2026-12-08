@@ -1,0 +1,141 @@
+<p align="center"><img src="assets/icon-192.png" width="96" alt=""></p>
+
+# m-jolnir
+
+**El sidekick del M-VAVE FM-1 con [SLOOP](https://github.com/isod89/sloop-fm1).** Conecta tu FM-1 al teléfono
+(Android) o a la laptop (Linux) y la pantallita del aparato se vuelve una pantalla grande:
+
+- **Controles espejo, en los dos sentidos.** Las 4 pistas (mezcla, pan, mute, solo), todas las páginas de sonido
+  de la pista elegida (ENV, LFO, FX, EDIT 1/2, ARP, PATTERN…), las globales (BPM, MASTER, DELAY, DRUMS…),
+  el transporte y las secciones A–D. Mueves una perilla en la app y se mueve en el FM-1; la giras en el FM-1 y
+  se mueve (y parpadea) en la app.
+- **Pasos a la vista.** El patrón entero de la pista: la batería como 16 carriles × LEN pasos (con nivel
+  GHOST/SOFT/HARD), los sintes como un piano roll. Editas aquí o en el aparato y ambos quedan iguales.
+- **Captura de loops sincronizada.** SLOOP 2.3+ manda su audio por el mismo cable USB. m-jolnir lo graba sin parar
+  y corta loops **exactos al compás**: *⚡ Capturar* (los próximos N compases), *⟲ Lo último* (los N compases que
+  acaban de sonar: captura retroactiva) o *● Toma libre*. "Auto" mide el largo del patrón.
+- **Timeline para armar el beat.** Arrastra los loops a las pistas, estíralos (se repiten), muévelos,
+  divídelos, duplícalos, silencia/solo por pista, región de loop, deshacer/rehacer.
+- **Exportar a MP3** (o WAV) en un toque. En Android se abre el menú de compartir.
+- **Modo demo** con un FM-1 simulado, para probar todo sin el aparato.
+- Funciona sin conexión (PWA) y guarda tus proyectos en el dispositivo; `.mjolnir` para pasarlos del teléfono a la
+  laptop y viceversa.
+
+## Requisitos
+
+| | |
+| --- | --- |
+| **FM-1** | Con **SLOOP 2.7 o más nuevo** para todo (transporte, secciones, LIVE). Con 2.3–2.6 funcionan los controles, pasos y captura (el audio USB llega desde 2.3). El firmware de fábrica de M-VAVE no habla este protocolo. |
+| **Navegador** | Chrome / Chromium (Linux o Android): son los que tienen **Web MIDI con SysEx** y entrada de audio USB. Firefox y Safari no sirven para conectar (el modo demo sí funciona). |
+| **Android** | Cable USB-C OTG al FM-1. Chrome pedirá permiso para MIDI y para el micrófono (el "micrófono" es el audio USB del FM-1). |
+| **Linux** | Node.js 18+ y Chromium o Chrome. |
+
+## Uso rápido
+
+### Linux
+
+```bash
+git clone https://github.com/lofisons/m-jolnir.git
+```
+
+```bash
+cd m-jolnir && ./bin/m-jolnir
+```
+
+Abre una ventana de Chromium en modo app (con su propio perfil, para que recuerde los permisos). Para tenerla en el
+menú de aplicaciones:
+
+```bash
+./tools/install-linux.sh
+```
+
+¿Prefieres tu navegador de siempre? `npm start` y abre <http://127.0.0.1:5173/>.
+
+### Android
+
+La app es una PWA: necesita servirse por **HTTPS** (Web MIDI exige un contexto seguro). Cualquier hosting estático
+sirve (los archivos están listos tal cual, sin compilar): súbela, ábrela en Chrome y elige *Instalar app*. Para
+probar desde la laptop en la misma red: `npm start -- --host 0.0.0.0` y en el teléfono `chrome://inspect` →
+*Port forwarding* `5173 → localhost:5173`, luego abre `http://localhost:5173` en el teléfono.
+
+### Primeros pasos
+
+1. Conecta el FM-1 por USB y pulsa **Conectar FM-1**. m-jolnir busca el puerto MIDI "Felucca" (SLOOP conserva ese
+   nombre) y la entrada de audio del mismo nombre.
+2. Recomendado: en **⚙ Ajustes** activa *Reloj MIDI del FM-1 (CLOCK OUT)* — equivale a GLO › MIDI 3 › CLOCK = OUT —
+   y los cortes serán exactos. Sin reloj, m-jolnir estima el compás con el estado LIVE (indicador "estimado").
+3. Arma un loop en el FM-1 como siempre. Elige **Compases** (o *Auto*) y pulsa **⚡ Capturar**. Si el FM-1 está
+   parado, m-jolnir le da PLAY y graba desde el primer compás.
+4. Cada captura cae en la biblioteca **Loops** y (si lo dejas activado) se añade al final de la pista elegida del
+   timeline. Cambia de sección (A–D) o de patrón en el FM-1, captura otra, y así vas armando el tema.
+5. **Exportar MP3**.
+
+Si los loops capturados quedan corridos unos milisegundos (depende del sistema de audio), ajusta
+*Compensación de latencia* en ⚙ Ajustes.
+
+## Atajos
+
+| Tecla | Acción |
+| --- | --- |
+| Espacio | Reproducir / parar el timeline |
+| Supr / Retroceso | Borrar el clip elegido |
+| Ctrl+D | Duplicar el clip |
+| S | Dividir el clip en el cabezal |
+| Ctrl+Z / Ctrl+Shift+Z | Deshacer / rehacer |
+| Perillas | Arrastrar (Shift = fino), rueda, flechas, doble clic = valor por defecto |
+
+## Cómo funciona
+
+```
+FM-1 (SLOOP) ──USB──┬── MIDI "Felucca" ── SysEx del editor de SLOOP (F0 7D 46 4C …) ⇄ src/protocol/device.js
+                    │                     + reloj MIDI (CLOCK OUT)                    → src/sync/barclock.js
+                    └── audio USB "Felucca" (44.1 kHz) ── AudioWorklet → búfer circular → src/audio/capture.js
+                                                                                          ↓ loops al compás
+                                     timeline (src/model/project.js, src/ui/timeline.js) → mezcla → MP3 (LAME)
+```
+
+- **Protocolo:** el mismo que usa el editor web oficial de SLOOP
+  ([`web/EDITOR_PROTOCOL.md`](https://github.com/isod89/sloop-fm1/blob/main/web/EDITOR_PROTOCOL.md)): `WATCH 3` + `PING`
+  para recibir los cambios del aparato (`CHANGED`, `TRACK_CHANGED`, `RELOAD`, `STEP_CHANGED`), `SET`/`TRACK_PARAM`/
+  `TRACK_MIX` para moverlo, `TRACK_STEP`/`DRUM_STEP` para los pasos y `LIVE` (op 0 cada 125 ms) para transporte,
+  secciones, medidores y posición. Una petición a la vez; los giros de perilla se agrupan.
+- **Sincronía:** con CLOCK OUT, el START y los 24 ticks por negra del FM-1 dan el compás exacto (los tiempos MIDI se
+  pasan al reloj de audio con `getOutputTimestamp`). Sin él, la posición de los pasos del estado LIVE, suavizada.
+- **Captura:** se graba todo continuamente (75 s de búfer) con número de muestra absoluto, así que un loop es solo
+  "corta de la muestra X a la Y". La longitud sale del tempo: un loop de 2 compases a 90 BPM dura exactamente
+  5,333 s y se repite sin saltos.
+- **Nada se compila:** HTML + módulos JS. El único tercero es LAME (lamejs, LGPL-3.0) en `vendor/`.
+
+## Desarrollo
+
+```bash
+npm test
+```
+
+```bash
+npm run e2e
+```
+
+`npm test` prueba el protocolo contra el FM-1 simulado (`src/protocol/mock.js`), el modelo del timeline, el búfer,
+la sincronía y los codificadores WAV/MP3. `npm run e2e` abre Chromium (Playwright) en modo demo y recorre conectar →
+perillas en los dos sentidos → captura → pasos → timeline → exportar WAV y MP3 → recargar.
+
+Para probar con el firmware de verdad sin un FM-1: el emulador [fm1-emu](https://github.com/joakimeriksson/fm1-emu)
+con `fm1-live --fwsc sloop.fwsc --usb` crea en Linux un dispositivo MIDI "Felucca (emu)" al que m-jolnir se conecta
+como a uno real (ver [`docs/EMULADOR.md`](docs/EMULADOR.md)).
+
+```
+src/
+  protocol/   sysex.js (tramas, codificaciones), params.js (páginas, formatos), device.js (el FM-1), mock.js (demo)
+  midi/       access.js (Web MIDI, busca "Felucca")
+  sync/       barclock.js (dónde empieza cada compás)
+  audio/      capture*.js, ring.js, player.js, render.js, wav.js, mp3-worker.js, mock-synth.js
+  model/      project.js (pistas, clips, segmentos)
+  store/      db.js (IndexedDB)
+  ui/         device-panel.js, steps.js, timeline.js, knob.js, dom.js
+```
+
+## Licencia
+
+GPL-3.0 (como SLOOP, del que toma las tablas de parámetros y el protocolo). LAME/lamejs: LGPL-3.0
+(`vendor/lame.LICENSE.txt`). m-jolnir no es un producto de M-VAVE ni de los autores de SLOOP.
