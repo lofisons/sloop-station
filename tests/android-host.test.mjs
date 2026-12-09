@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createAndroidHost, CHUNK } from '../src/platform/android-host.js';
+import { createAndroidHost, followTheme, CHUNK } from '../src/platform/android-host.js';
 
 function fakeBridge({ pick = true } = {}) {
   const calls = [];
@@ -36,4 +36,17 @@ test('saving: cancelled in the picker writes nothing', async () => {
   const res = await createAndroidHost(bridge).saveFile(new Blob(['x']), 'a.mr');
   assert.equal(res, 'cancelled');
   assert.deepEqual(bridge.calls.map(([m]) => m), ['saveBegin']);
+});
+
+test('the system bars follow the theme: now, and at every change', async () => {
+  const calls = [];
+  const bridge = { nativePromise: async (plugin, method, opts) => { calls.push([plugin, method, opts]); return {}; } };
+  const doc = new EventTarget();
+  doc.documentElement = { classList: { contains: (c) => c === 'dark' } };
+  followTheme(bridge, doc);
+  const ev = new Event('themechange');
+  ev.detail = { dark: false };
+  doc.dispatchEvent(ev);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(calls, [['SystemBars', 'set', { dark: true }], ['SystemBars', 'set', { dark: false }]]);
 });

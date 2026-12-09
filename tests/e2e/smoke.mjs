@@ -146,6 +146,19 @@ async function main() {
   assert.equal(await marked.count(), 1);
   assert.equal(await marked.getAttribute('data-help'), 'p:ATK');
 
+  // the theme: the system's by default; one chosen in Settings wins over it and is kept for the next start
+  assert.equal(await page.evaluate(() => window.mjolnirTheme.get()), 'system');
+  await page.locator('.settings-btn').click();
+  await page.locator('dialog.modal[open] select[aria-label="Theme"]').selectOption('dark');
+  await page.getByRole('button', { name: 'Save' }).click();
+  assert.ok(await page.evaluate(() => document.documentElement.classList.contains('dark')));
+  assert.equal(await page.evaluate(() => localStorage.getItem('m-jolnir-theme')), 'dark');
+  await page.locator('.settings-btn').click();
+  assert.equal(await page.locator('dialog.modal[open] select[aria-label="Theme"]').inputValue(), 'dark');
+  await page.locator('dialog.modal[open] select[aria-label="Theme"]').selectOption('system');
+  await page.getByRole('button', { name: 'Save' }).click();
+  assert.ok(await page.evaluate(() => document.documentElement.classList.contains('light')));
+
   // the tour runs from settings
   await page.locator('.settings-btn').click();
   await page.getByRole('button', { name: 'Take the tour' }).click();

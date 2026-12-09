@@ -18,7 +18,7 @@ Fixes go into the latest release only.
 - **Audio:** the FM-1's USB audio as an input (the oscilloscope, the level, the monitor, the song's export), and the
   output the user picks to hear it. Nothing is sent back to the FM-1 as audio.
 - **Files:** a song's export, saved where the user chooses.
-- **Local storage:** the app's own settings, in IndexedDB. No projects, no accounts.
+- **Local storage:** the app's own settings, in IndexedDB (the theme, in localStorage). No projects, no accounts.
 - **Network:** none, besides loading the app itself (in the browser version, from where it is served; the service
   worker caches it for offline use). No telemetry, no update checks, no third-party requests. The Android app
   declares the `INTERNET` permission only because the WebView needs it to load the app.

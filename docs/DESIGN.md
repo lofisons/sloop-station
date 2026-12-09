@@ -11,7 +11,7 @@ m-jolnir's interface follows a few strict rules. Read them before drawing or cha
   `ui.css` draws them) and the icons; `src/ui/knob.js` draws the knob (ticks, cap, its shade, the travel in the
   thing's band) from `core/geometry.js`; `src/ui/scope.js` draws the signal with `core/scope.js`'s `trace()`.
 - **Two inks and a paper:** ultramarine on paper in the light, cream on ultramarine in the dark, as the system says
-  (`src/theme.js`); the root carries `data-app` (the paper's grain). No grey, gradient, blur, radius or soft
+  or as the user chooses in Settings (`src/theme.js`; on Android the `SystemBars` plugin paints the system's bars); the root carries `data-app` (the paper's grain). No grey, gradient, blur, radius or soft
   shadow: the only shadow is the hollow hard one (`--lift` on a view's one primary key, and on what floats).
 - **Two weights of line:** `--edge-w` (2 px) is a thing's outline, `--hair-w` (1 px) a division inside it; plates
   that touch share one outline. Everything with an edge is square (round only for a knob, an LED or a pivot).

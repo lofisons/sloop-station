@@ -7,7 +7,8 @@ m-jolnir is a single web app (ES modules, no bundler) inside two wrappers:
 - **Android** (`android/`, Capacitor 7). Android's WebView has no Web MIDI, so two native plugins make up for it:
   - `MidiBridge` does USB MIDI with `android.media.midi`, and `src/platform/android-midi.js` gives the page the shape
     of Web MIDI;
-  - `HostFiles` saves a song's export through the system's "save as" picker.
+  - `HostFiles` saves a song's export through the system's "save as" picker;
+  - `SystemBars` paints the status and navigation bars in the theme's paper, with icons in its ink.
 
 Everything is built on your own machine, with the commands below. No GitHub Actions or any other CI.
 

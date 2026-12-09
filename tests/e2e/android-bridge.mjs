@@ -38,6 +38,7 @@ function fakeCapacitor() {
     return mock;
   };
   window.__saved = [];
+  window.__bars = [];
   const saves = {};
   const plugins = {
     MidiBridge: {
@@ -50,6 +51,7 @@ function fakeCapacitor() {
       saveFinish: async () => { window.__saved.push(saves.t); return {}; },
       saveAbort: async () => ({}),
     },
+    SystemBars: { set: async ({ dark }) => { window.__bars.push(dark); return {}; } },
   };
   window.Capacitor = {
     isNativePlatform: () => true,
@@ -106,6 +108,14 @@ async function main() {
   const bytes = Buffer.concat(saved.parts.map((b) => Buffer.from(b, 'base64')));
   assert.equal(bytes.subarray(0, 4).toString('latin1'), 'RIFF');
   assert.ok(bytes.length > 10000, `the export is ${bytes.length} bytes`);
+
+  // the system bars follow the theme: the system's at start (light here), then the one chosen in Settings
+  await page.waitForFunction(() => window.__bars.length >= 1);
+  assert.equal(await page.evaluate(() => window.__bars[0]), false);
+  await page.locator('.settings-btn').click();
+  await page.locator('dialog.modal[open] select[aria-label="Theme"]').selectOption('dark');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.waitForFunction(() => window.__bars.at(-1) === true && document.documentElement.classList.contains('dark'));
 
   await browser.close();
   const real = errors.filter((e) => !/favicon/.test(e));

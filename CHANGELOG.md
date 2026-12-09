@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+
+- **Light or dark, your choice:** ⚙ Settings › Theme: as the system (the default), light or dark. On Android the
+  status bar and the navigation bar take the theme's paper, with dark icons on the light one.
+
 ### Changed
 
 - **m-jolnir is open source and free**, under the GPL-3.0. It is the FM-1's companion: SLOOP is the first firmware it

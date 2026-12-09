@@ -371,6 +371,9 @@ class App {
       outputs.filter((d) => d.deviceId !== 'default').map((d) => h('option', { value: d.deviceId, selected: d.deviceId === s.outputId }, d.label || t('Output')))) : null;
     const mon = h('input', { type: 'checkbox', checked: s.monitor });
     const learn = h('input', { type: 'checkbox', checked: s.learn });
+    const theme = window.mjolnirTheme;
+    const themeSel = theme ? h('select', { 'aria-label': t('Theme') },
+      theme.CHOICES.map((v) => h('option', { value: v, selected: v === theme.get() }, { system: t('As the system'), light: t('Light'), dark: t('Dark') }[v]))) : null;
     const kbps = h('select', { 'aria-label': t('MP3 quality') }, [128, 192, 256, 320].map((k) => h('option', { value: k, selected: k === s.mp3kbps }, `${k} kbps`)));
     const dev = this.dev;
     const body = h('div.form-grid', {},
@@ -384,6 +387,7 @@ class App {
       h('label', {}, t('Learning mode')), learn,
       h('p.hint.span2', {}, t('Explains each control when you point at it (or touch it on a phone): what an LFO is, an envelope, an arpeggiator… '),
         h('button.btn.small', { type: 'button', onclick: () => { document.querySelector('dialog.modal[open]')?.dispatchEvent(new Event('cancel')); this.learn.tour(); } }, t('Take the tour'))),
+      themeSel ? h('label', {}, t('Theme')) : null, themeSel,
       h('label', {}, t('Language')), h('span', {}, getLang() === 'es' ? 'Español' : 'English'),
       h('p.hint.span2', {}, t('The app speaks your device’s language (English or Spanish).')),
       dev ? h('label', {}, t('Mode')) : null, dev ? h('span', {}, t('Extended')) : null,
@@ -394,6 +398,7 @@ class App {
     s.learn = learn.checked;
     s.mp3kbps = Number(kbps.value);
     this.learn.set(s.learn);
+    if (themeSel) theme.set(themeSel.value);
     if (outSel && outSel.value !== s.outputId) {
       s.outputId = outSel.value;
       await this.audio.setOutput(s.outputId).catch((e) => toast(t('Could not use that output: {m}', { m: e.message }), { kind: 'error' }));

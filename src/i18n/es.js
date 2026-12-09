@@ -224,4 +224,8 @@ export const ES = {
   "next": "siguiente",
   "stored": "guardada",
   "empty": "vacía",
+  "As the system": "Como el sistema",
+  "Light": "Claro",
+  "Dark": "Oscuro",
+  "Theme": "Tema",
 };

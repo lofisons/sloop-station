@@ -38,5 +38,13 @@ export function createAndroidHost(bridge) {
 export function installAndroidHost(cap = globalThis.Capacitor) {
   if (!cap?.isNativePlatform?.()) return false;
   window.mjolnirHost = createAndroidHost(cap);
+  followTheme(cap);
   return true;
+}
+
+/** The system's bars follow the page's theme: its paper behind them, its ink for their icons (SystemBars plugin). */
+export function followTheme(bridge, doc = document) {
+  const paint = (dark) => Promise.resolve().then(() => bridge.nativePromise('SystemBars', 'set', { dark })).catch(() => {});
+  paint(doc.documentElement.classList.contains('dark'));
+  doc.addEventListener('themechange', (e) => paint(!!e.detail?.dark));
 }
