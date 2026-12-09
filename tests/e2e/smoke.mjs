@@ -38,7 +38,7 @@ async function main() {
   await page.locator('header .play').click();
   await page.waitForFunction(() => window.mjolnir.dev.liveState?.playing);
   await page.waitForFunction(() => window.mjolnir.audio.read()?.peak > 0.01, null, { timeout: 5000 });
-  await page.waitForFunction(() => /section A/.test(document.querySelector('.home-scope').innerText));
+  await page.waitForFunction(() => /section A/i.test(document.querySelector('.home-scope').innerText));   // the scope prints its readings in capitals
   await page.screenshot({ path: `${OUT}/home.png` });
 
   // notes both ways: a key in the app goes to the FM-1 on the track's channel; a key on the FM-1 lights up here
