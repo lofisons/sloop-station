@@ -1,4 +1,4 @@
-/* lofisounds 1.4.0 · lofisounds/core/pitch.ts · copied by tools/lofisounds.mjs: ours to edit, anything not m-jolnir's alone goes back to lofisounds first */
+/* lofisounds 2.0.0 · lofisounds/core/pitch.ts · copied by tools/lofisounds.mjs: ours to edit, anything not m-jolnir's alone goes back to lofisounds first */
 // A tuner's arithmetic, framework-free: a frequency as a note, its octave and
 // how far off it is, against a reference pitch (A4); the needle's smoothing;
 // and a live pitch's contract (an engine pushes, a tuner paints).
@@ -9,7 +9,7 @@
                                                   
   
 
-/** The twelve names, as Mjolnir writes them: lower case, a real sharp. */
+/** The twelve names, as Bifrost Pocket writes them: lower case, a real sharp. */
 export const NOTE_NAMES = ["c", "c♯", "d", "d♯", "e", "f", "f♯", "g", "g♯", "a", "a♯", "b"]         ;
 
 /** The reference pitch a tuner starts at, and the range it can be set in (baroque 415 to 466). */

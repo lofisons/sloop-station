@@ -1,4 +1,4 @@
-/* lofisounds 1.4.0 · lofisounds/core/geometry.ts · copied by tools/lofisounds.mjs: ours to edit, anything not m-jolnir's alone goes back to lofisounds first */
+/* lofisounds 2.0.0 · lofisounds/core/geometry.ts · copied by tools/lofisounds.mjs: ours to edit, anything not m-jolnir's alone goes back to lofisounds first */
 // lofisounds' drawing, as numbers: where a knob's ticks, ring, travel and
 // needle go, where a fader's travel, cap and marks are, how a keyboard lays
 // out its keys. Pure and framework-free: the React components and the showcase
@@ -24,9 +24,20 @@ const polar = (c        , deg        , r        )        => {
 
                            
                
+                                                                       
                                  
-                                                                                                   
+                                                                              
+              
+                                                                        
+                
+                                                                                                                             
                                                      
+                                                                                              
+               
+                                                                    
+                  
+                                                                                                          
+                 
                                                                                            
                  
                                                                              
@@ -43,22 +54,36 @@ export function knob(size        , fraction        , anchor = 0)              {
   const f = Number.isFinite(fraction) ? Math.min(1, Math.max(0, fraction)) : 0;
   anchor = Number.isFinite(anchor) ? Math.min(1, Math.max(0, anchor)) : 0;
   const c = size / 2;
-  const r = size / 2 - 7;
+  // from the edge inward (2.0): the travel, the ticks, then the cap with its hard shadow
+  const arc = c - 1.5;
+  const fine = size >= 36;
+  // from 56 px up the cap with its outline is the knob less 24 px (its outline's middle runs 13 px in) and a
+  // tick is 4 px; from there down to 36 px both give way together, so a small knob keeps a cap that can be read
+  const t = Math.min(1, Math.max(0, (size - 36) / 20));
+  const len = 2.5 + 1.5 * t;
+  const r = arc - (fine ? 9.5 + 2 * t : 7);
   const at = (x        ) => START + SWEEP * x;
   // a small knob keeps only its three long ticks: eleven would be a sunburst
   const ticks = Array.from({ length: 11 }, (_, i) => {
     const long = i === 0 || i === 5 || i === 10;
-    return { from: polar(c, at(i / 10), r + (long ? 3 : 3.5)), to: polar(c, at(i / 10), r + (long ? 7 : 5)), long };
-  }).filter((t) => t.long || size >= 36);
+    return { from: polar(c, at(i / 10), arc - (fine ? 3 + len : 4.5)), to: polar(c, at(i / 10), arc - (fine ? 3 : 2.5)), long };
+  }).filter((t) => t.long || fine);
+  const tick = fine ? Math.max(0.5, ((arc - 3 - len / 2) * 1.5 * Math.PI) / 180) : 1.5;
+  const big = size >= 96;
   const [lo, hi] = f < anchor ? [f, anchor] : [anchor, f];
   let travel = "";
   if (hi - lo > 1e-4) {
-    const [x0, y0] = polar(c, at(lo), r);
-    const [x1, y1] = polar(c, at(hi), r);
+    const [x0, y0] = polar(c, at(lo), arc);
+    const [x1, y1] = polar(c, at(hi), arc);
     const large = (hi - lo) * SWEEP > 180 ? 1 : 0;
-    travel = `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+    travel = `M${x0.toFixed(2)} ${y0.toFixed(2)} A${arc} ${arc} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
   }
-  return { size, ring: { c, r }, ticks, travel, needle: { from: polar(c, at(f), r * 0.2), to: polar(c, at(f), r - 1.5) }, needleUp: { from: [c, c - r * 0.2], to: [c, c - r + 1.5] } };
+  // the shade: what lies past a chord across the cap, a little below and right of its middle
+  const half = Math.acos(0.28) * (180 / Math.PI);
+  const [sx0, sy0] = polar(c, 135 - half, r);
+  const [sx1, sy1] = polar(c, 135 + half, r);
+  const shade = `M${sx0.toFixed(2)} ${sy0.toFixed(2)} A${r} ${r} 0 0 1 ${sx1.toFixed(2)} ${sy1.toFixed(2)}Z`;
+  return { size, ring: { c, r }, arc, shade, ticks, tick, needleW: big ? 3 : 2.5, shadow: big ? 3 : 2, travel, needle: { from: [c, c], to: polar(c, at(f), r - 2) }, needleUp: { from: [c, c], to: [c, c - r + 2] } };
 }
 
 /** The knob size a use asks for, made fit for a finger on a touch screen. */
@@ -89,7 +114,7 @@ export const levelMarks = (dbs           = [-40, -20, -12, -6, 0]) => dbs.map((d
  * A fader that sets a level in dB, on a square-law travel (gain = k × p²,
  * the usual audio taper): `scale` for the headless fader, its `min` and
  * `max` in dB, and where 0 dB (unity) sits on the travel. `k` is the gain at
- * the top (1.5 is +3.5 dB above unity at the top, Mjolnir's).
+ * the top (1.5 is +3.5 dB above unity at the top, Bifrost Pocket's).
  */
 export function dbTaper(k = 1, floor = -60) {
   const to = (db        ) => Math.sqrt(Math.pow(10, Math.max(floor, db) / 20) / k);
@@ -145,7 +170,7 @@ export const tuning = (cents        ) => ({ share: 0.5 + Math.max(-50, Math.min(
 /** The stages of an envelope, each as a share (0..1) of its travel; the sustain is a level. */
                                                                                                         
 
-/** How much of the width each stage may take at its longest: the shape keeps its proportions whatever the times, and every handle stays reachable. */
+/** How much of the width each stage may take at its longest: the shape keeps its proportions whatever the times, and every handle stays reachable. With no hold, the plateau takes the hold's share, so the longest envelope reaches the frame's right edge either way. */
 export const STAGE_SHARE = { attack: 0.22, hold: 0.14, decay: 0.22, plateau: 0.16, release: 0.26 };
 
 /**
@@ -158,7 +183,7 @@ export function envelopePoints(s        , share = STAGE_SHARE) {
   const x1 = c(s.attack) * share.attack;
   const x2 = x1 + (s.hold === undefined ? 0 : c(s.hold) * share.hold);
   const x3 = x2 + c(s.decay) * share.decay;
-  const x4 = x3 + share.plateau;
+  const x4 = x3 + share.plateau + (s.hold === undefined ? share.hold : 0);
   const x5 = x4 + c(s.release) * share.release;
   const pts = [
     { x: 0, y: 0 },
@@ -174,21 +199,25 @@ export function envelopePoints(s        , share = STAGE_SHARE) {
 /**
  * The stages read back from points that a hand moved: each handle says only
  * its own stage (the attack's how far across, the sustain how high, the
- * release how far from the plateau), so whatever else the point did is
- * undone on the next drawing. `was` gives the sustain a moved plateau does
- * not change.
+ * release how far from the plateau, the plateau's end the sustain and
+ * nothing across), so whatever else the point did is undone on the next
+ * drawing. `was` gives the sustain a moved plateau does not change, and
+ * where the plateau's end was.
  */
 export function envelopeStages(pts                            , was        , share = STAGE_SHARE)         {
   const c = (n        ) => Math.min(1, Math.max(0, n));
   const held = was.hold !== undefined;
   const [, a, h, d, p, r] = held ? pts : [pts[0], pts[1], pts[1], pts[2], pts[3], pts[4]];
   const sustain = Math.abs(d.y - was.sustain) > 1e-9 ? d.y : p.y;
+  // the plateau's end is the sustain's handle: carried across, it says nothing of the release
+  const before = envelopePoints(was, share);
+  const plateau = Math.abs(p.x - before[before.length - 2].x) > 1e-9;
   return {
     attack: c(a.x / share.attack),
     ...(held ? { hold: c((h.x - a.x) / share.hold) } : {}),
     decay: c((d.x - h.x) / share.decay),
     sustain: c(sustain),
-    release: c((r.x - p.x) / share.release),
+    release: plateau ? c(was.release) : c((r.x - p.x) / share.release),
   };
 }
 
@@ -388,3 +417,23 @@ export function waveShape(peaks                   , h = 100, reach = 0.92) {
 export const waveX = (at        , seconds        ) => (seconds > 0 ? Math.max(0, Math.min(1, at / seconds)) : 0);
 export const waveAt = (share        , seconds        ) => Math.max(0, Math.min(1, share)) * seconds;
 
+
+// ------------------------------------------------------------------ xy pad
+
+/**
+ * An xy pad on a 100 × 100 box: two settings as one point, each a share
+ * (0..1) of its travel, the first across from the left, the second up from
+ * the bottom. Where the two lines through the point go (`cross`: across and
+ * down from the top, in the box's units), the quarter below and left of the
+ * point that is printed with dots (`fill`: its width and height from the
+ * bottom left corner), and the share a press at a place
+ * in a box `w` × `h` sets (`xyAt`).
+ */
+export function xyPad(x        , y        ) {
+  const share = (v        ) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
+  return { x: share(x), y: share(y), cross: { across: share(x) * 100, down: (1 - share(y)) * 100 }, fill: { width: share(x) * 100, height: share(y) * 100 }, centre: 50 };
+}
+export const xyAt = (px        , py        , w        , h        ) => ({
+  x: w > 0 ? Math.max(0, Math.min(1, px / w)) : 0,
+  y: h > 0 ? Math.max(0, Math.min(1, 1 - py / h)) : 0,
+});

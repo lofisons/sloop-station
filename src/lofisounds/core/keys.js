@@ -1,5 +1,5 @@
-/* lofisounds 1.4.0 · lofisounds/core/keys.ts · copied by tools/lofisounds.mjs: ours to edit, anything not m-jolnir's alone goes back to lofisounds first */
-// The numbers behind the keyboard and the pads, as Mjolnir plays them: a
+/* lofisounds 2.0.0 · lofisounds/core/keys.ts · copied by tools/lofisounds.mjs: ours to edit, anything not m-jolnir's alone goes back to lofisounds first */
+// The numbers behind the keyboard and the pads, as Bifrost Pocket plays them: a
 // note's name, whether a pitch is in the key (one dot) or its root (two),
 // how hard a key or a pad is struck from where the finger lands, and which
 // key of the computer's keyboard plays what. Pure and framework-free.
@@ -37,7 +37,7 @@ export const isNamed = (pitch        , scale               ) => pc(pitch) === 0 
 /**
  * How hard a strike is from where it lands: `share` is 0 at the soft end of
  * the key or pad and 1 at the hard end; the softest strike is `soft` (a
- * touch still sounds). Mjolnir's pads: 0.5 + 0.5 × height.
+ * touch still sounds). Bifrost Pocket's pads: 0.5 + 0.5 × height.
  */
 export function strike(share        , soft = 0.5)         {
   const s = Number.isFinite(share) ? Math.min(1, Math.max(0, share)) : 1;
@@ -47,7 +47,7 @@ export function strike(share        , soft = 0.5)         {
 /** The velocity a key, a pad or a computer key plays with when where it was struck is not known. */
 export const VELOCITY = 0.85;
 
-/** The computer's keyboard laid out like a piano: a row of white keys, the black ones above (Mjolnir's). */
+/** The computer's keyboard laid out like a piano: a row of white keys, the black ones above (Bifrost Pocket's). */
 export const PIANO_ROW = "awsedftgyhujkolp;";
 
 /** The semitone above the keyboard's lowest C that a computer key plays, or -1. */
@@ -59,7 +59,7 @@ export const PAD_ROWS = ["zxcvbnm,", "asdfghjk", "qwertyui", "12345678"];
 /**
  * The pad a computer key plays, or -1: the key's row (from the bottom) and
  * column, on a grid of `columns` with `count` pads, laid out from the bottom
- * (pad 1 at the bottom left, Mjolnir's) or from the top.
+ * (pad 1 at the bottom left, Bifrost Pocket's) or from the top.
  */
 export function padKey(key        , columns        , count        , from                   = "bottom")         {
   const k = key.toLowerCase();

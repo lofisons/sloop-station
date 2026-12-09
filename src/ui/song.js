@@ -8,10 +8,11 @@ import { h, clear, toast, dialog, icon } from './dom.js';
 import { t } from '../i18n.js';
 import { SECTION_NAMES, G } from '../protocol/params.js';
 import { LAYER, SONG } from '../protocol/sysex.js';
-import { bandStyle, bandHue } from '../model/bands.js';
+import { bandStyle, hueNamed } from '../model/bands.js';
 
-/** A section's colour: the bands after the tracks' four. */
-export const sectionStyle = (k) => bandStyle(bandHue(4 + k));
+/** A section's colour, as the board prints A to D: red, lilac, sky, orange. */
+const SECTION_BANDS = ['red', 'lilac', 'sky', 'orange'];
+export const sectionStyle = (k) => bandStyle(hueNamed(SECTION_BANDS[k % SECTION_BANDS.length]));
 
 const fmtDur = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 

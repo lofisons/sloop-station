@@ -4,10 +4,12 @@
 // where it becomes ours: the theme, the scale and the colours, the two sheets (ui.css: keys, switches, fields,
 // tabs, dialogs, toasts; lofisounds.css: the audio parts), and the geometry and icons the parts are drawn from
 // (core/*.ts, its types stripped, as lofisounds' own showcase does: m-jolnir is plain ES modules, no bundler).
-// The Geist fonts come from npm (@fontsource-variable/*) into vendor/fonts, so the app opens with no network.
+// The fonts come from npm into vendor/fonts (Geist and Geist Mono from @fontsource-variable/*, Dela Gothic One, the
+// display face, from @fontsource/dela-gothic-one: latin, latin-ext and its kana) and Geist Pixel from lofisounds
+// itself (src/lofisounds/fonts, where theme.css looks for it), so the app opens with no network.
 //
 // Usage: node tools/lofisounds.mjs ../lofisounds      then look at the difference: git diff src/lofisounds
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, existsSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripTypeScriptTypes } from 'node:module';
@@ -19,7 +21,10 @@ if (!from || !existsSync(join(from, 'lofisounds', 'core', 'geometry.ts'))) {
   process.exit(1);
 }
 const OUT = join(ROOT, 'src', 'lofisounds');
+// the copy is whole each time: a module lofisounds no longer has does not stay behind
+rmSync(join(OUT, 'core'), { recursive: true, force: true });
 mkdirSync(join(OUT, 'core'), { recursive: true });
+mkdirSync(join(OUT, 'fonts'), { recursive: true });
 
 const head = (what) => `/* lofisounds ${version()} · ${what} · copied by tools/lofisounds.mjs: ours to edit, anything not m-jolnir's alone goes back to lofisounds first */\n`;
 function version() {
@@ -47,12 +52,15 @@ for (const f of readdirSync(join(from, 'lofisounds', 'core'))) {
   if (!f.endsWith('.ts')) continue;
   writeFileSync(join(OUT, 'core', f.replace(/\.ts$/, '.js')), head(`lofisounds/core/${f}`) + ts(join('lofisounds', 'core', f)));
 }
+// Geist Pixel (a screen's numerals), with its licence, beside the theme that names it
+copyFileSync(join(from, 'templates', 'shared', 'fonts', 'GeistPixel.woff2'), join(OUT, 'fonts', 'GeistPixel.woff2'));
+copyFileSync(join(from, 'templates', 'shared', 'fonts', 'LICENSE-geist.txt'), join(OUT, 'fonts', 'LICENSE-geist.txt'));
 // (the bands are the app's own: src/model/bands.js, from templates/shared/bands.ts with m-jolnir's palette)
 
 // the fonts, bundled: latin and latin-ext, normal (the app writes Spanish)
 const FONTS = join(ROOT, 'vendor', 'fonts');
 mkdirSync(FONTS, { recursive: true });
-let css = '/* Geist and Geist Mono (SIL OFL 1.1, vercel/geist-font), from @fontsource-variable, copied by tools/lofisounds.mjs */\n';
+let css = '/* Geist and Geist Mono (SIL OFL 1.1, vercel/geist-font) from @fontsource-variable, Dela Gothic One (SIL OFL 1.1) from @fontsource, copied by tools/lofisounds.mjs */\n';
 for (const [pkg, family, stem] of [['geist-mono', 'Geist Mono Variable', 'geist-mono'], ['geist', 'Geist Variable', 'geist']]) {
   const dir = join(ROOT, 'node_modules', '@fontsource-variable', pkg);
   if (!existsSync(dir)) { console.error(`npm i -D @fontsource-variable/${pkg} first`); process.exit(1); }
@@ -63,6 +71,20 @@ for (const [pkg, family, stem] of [['geist-mono', 'Geist Mono Variable', 'geist-
     css += `@font-face { font-family: '${family}'; font-style: normal; font-display: swap; font-weight: 100 900; src: url(./${file}) format('woff2-variations'); unicode-range: ${range}; }\n`;
   }
   copyFileSync(join(dir, 'LICENSE'), join(FONTS, `${stem}.LICENSE.txt`));
+}
+// the display face: one loud word a view and its katakana (the chunk of the Japanese set that holds the kana)
+{
+  const dir = join(ROOT, 'node_modules', '@fontsource', 'dela-gothic-one');
+  if (!existsSync(dir)) { console.error('npm i -D @fontsource/dela-gothic-one first'); process.exit(1); }
+  const index = readFileSync(join(dir, 'index.css'), 'utf8');
+  for (const [sub, as] of [['latin', 'latin'], ['latin-ext', 'latin-ext'], ['119', 'kana']]) {
+    const face = index.match(new RegExp(`dela-gothic-one-${sub}-400-normal\\.woff2\\)[^}]*unicode-range:\\s*([^;]+);`));
+    if (!face) { console.error(`@fontsource/dela-gothic-one has no ${sub} set`); process.exit(1); }
+    const file = `dela-gothic-one-${as}-400-normal.woff2`;
+    copyFileSync(join(dir, 'files', `dela-gothic-one-${sub}-400-normal.woff2`), join(FONTS, file));
+    css += `@font-face { font-family: 'Dela Gothic One'; font-style: normal; font-display: swap; font-weight: 400; src: url(./${file}) format('woff2'); unicode-range: ${face[1].trim()}; }\n`;
+  }
+  copyFileSync(join(dir, 'LICENSE'), join(FONTS, 'dela-gothic-one.LICENSE.txt'));
 }
 writeFileSync(join(FONTS, 'fonts.css'), css);
 console.log(`lofisounds ${version()} copied into src/lofisounds, fonts into vendor/fonts`);

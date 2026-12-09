@@ -1,4 +1,4 @@
-/* lofisounds 1.4.0 · lofisounds/core/icons.ts · copied by tools/lofisounds.mjs: ours to edit, anything not m-jolnir's alone goes back to lofisounds first */
+/* lofisounds 2.0.0 · lofisounds/core/icons.ts · copied by tools/lofisounds.mjs: ours to edit, anything not m-jolnir's alone goes back to lofisounds first */
 // lofisounds' icons: Remix Icon 4.9.1 (Apache 2.0, remixicon.com), the
 // path of each on its 24 grid, by what it does in an app, not by its own
 // name. Drawn in currentColor at 16 px (12 in a dense row). A tuning fork,

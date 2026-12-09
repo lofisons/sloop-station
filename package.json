@@ -29,6 +29,7 @@
     "@capacitor/core": "^7.6.11",
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/geist-mono": "^5.3.1",
+    "@fontsource/dela-gothic-one": "^5.3.1",
     "electron": "^45.6.1",
     "electron-builder": "^26.18.0",
     "resedit": "^2.0.3"

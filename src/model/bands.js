@@ -1,28 +1,33 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// m-jolnir's bands: the colours a thing of its own can have (a track, a layer). lofisounds' convention
-// (templates/shared/bands.ts there, docs/03-theme.md): the interface is black and white, and colour means "this
-// thing". The palette starts from the icon (the hammer's yellow, which DRUMS takes) and keeps the colours the
-// mixer always gave the FM-1's other tracks, measured in OKLCH (l, c, h): T1 ember, T2 teal, T3 violet,
-// DRUMS yellow, then the layers. A thing keeps its colour as a hue; a band is a hue with how light and how strong
-// it is drawn. Set bandStyle(hue) on an element: what is inside reads --tone, --tone-ink and --tone-fill
-// (src/lofisounds/colors.css).
+// m-jolnir's bands: the colours a thing of its own can have (a track, a section). lofisounds' convention
+// (templates/shared/bands.ts there, docs/08-design-system.md): the interface is two inks and a paper, and colour
+// means "this thing". Since 2.0 every lofisons app prints from the same nine flat inks, measured in OKLCH
+// (l, c, h); m-jolnir takes them in the order its board gives the FM-1's tracks: T1 red, T2 green, T3 lilac,
+// DRUMS yellow (the hammer's), then the rest. A thing keeps its colour as a hue; a band is a hue with how light
+// and how strong it is printed. Set bandStyle(hue) on an element: what is inside reads --tone, --tone-ink and
+// --tone-fill (src/lofisounds/colors.css).
 
 export const BANDS = [
-  { name: 'ember', hue: 41, l: 0.73, c: 0.18 },
-  { name: 'teal', hue: 191, l: 0.78, c: 0.12 },
-  { name: 'violet', hue: 305, l: 0.69, c: 0.16 },
-  { name: 'yellow', hue: 91, l: 0.88, c: 0.16 },      // the hammer's
-  { name: 'green', hue: 136, l: 0.77, c: 0.2 },
-  { name: 'pink', hue: 351, l: 0.77, c: 0.16 },
-  { name: 'sky', hue: 242, l: 0.78, c: 0.12 },
-  { name: 'amber', hue: 67, l: 0.8, c: 0.15 },
+  { name: 'red', hue: 34, l: 0.67, c: 0.21 },
+  { name: 'green', hue: 158, l: 0.66, c: 0.15 },
+  { name: 'lilac', hue: 322, l: 0.8, c: 0.1 },
+  { name: 'yellow', hue: 92, l: 0.87, c: 0.16 },      // the hammer's
+  { name: 'sky', hue: 248, l: 0.71, c: 0.14 },
+  { name: 'orange', hue: 50, l: 0.72, c: 0.18 },
+  { name: 'cobalt', hue: 262, l: 0.53, c: 0.2 },
+  { name: 'violet', hue: 299, l: 0.65, c: 0.17 },
+  { name: 'lime', hue: 135, l: 0.76, c: 0.14 },
 ];
 
 // The lightness and strength every band is measured against, and how much of a band's own lightness is kept
-// over the theme's (all of it would make the yellow white in the dark).
-const MID_L = 0.78;
+// over the theme's: all of it since 2.0 (a band is printed as its own flat ink, the same on paper and on
+// ultramarine).
+const MID_L = 0.68;
 const MID_C = 0.15;
-const KEEP_L = 0.7;
+const KEEP_L = 1;
+
+/** The hue of the band of that name. */
+export const hueNamed = (name) => BANDS.find((b) => b.name === name).hue;
 
 /** The band a hue is, if it is one. */
 export const bandOf = (hue) => BANDS.find((b) => Math.abs(b.hue - hue) < 2);

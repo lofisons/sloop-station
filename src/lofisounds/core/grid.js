@@ -1,4 +1,4 @@
-/* lofisounds 1.4.0 · lofisounds/core/grid.ts · copied by tools/lofisounds.mjs: ours to edit, anything not m-jolnir's alone goes back to lofisounds first */
+/* lofisounds 2.0.0 · lofisounds/core/grid.ts · copied by tools/lofisounds.mjs: ours to edit, anything not m-jolnir's alone goes back to lofisounds first */
 // Time on a grid and pitch on rows: where the piano roll's rows, lines and
 // notes go, and the timeline's ruler and clips, as numbers. Pure and
 // framework-free, like geometry.ts: the React parts and the showcase draw
