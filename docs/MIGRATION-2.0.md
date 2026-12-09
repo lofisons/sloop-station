@@ -6,10 +6,33 @@ The change is aesthetic only: no feature, action, shortcut, file format or test 
 
 ## Status
 
-In progress. Work in progress is on the branch `claude/jolly-pascal-4da9f9`; `main` receives it only when the four suites are green.
+Done on 2026-12-09, and on `main`. The four suites are green (`npm test`, `npm run e2e`,
+`xvfb-run -a npm run e2e:desktop`, `npm run e2e:android`).
 
-To see how far it is: `git log --oneline origin/main` and `git log --oneline origin/claude/jolly-pascal-4da9f9`
-(commits of the migration say 2.0 or ultramar), then run the app and compare it with the boards below.
+Done:
+
+- **The print.** lofisounds 2.0 copied in by `tools/lofisounds.mjs` (sheets, `core/`, Geist Pixel; Dela Gothic One
+  into `vendor/fonts/`), the nine flat bands in `src/model/bands.js`, `data-app` on the root, `src/styles.css`
+  rewritten with tokens and bands only (the raw-colour grep finds nothing), the page's and the windows' colours.
+- **The composition.** The top bar (name, status, transport, the tempo in pixel numerals with the beat, the
+  katakana), the tabs, the empty view with its loud word; TRACKS (section plates with their band, track rows with
+  the numbered square and the steps, the track's knobs, the keyboard); HOME (the scope, the track's knobs, the
+  keyboard); NOTES (knobs, the roll and the drum grid, the pads, the keyboard); SONG (blocks in their band, the
+  entry's keys, the export); every page of knobs (ENV to GLO) as plates; SAVE; the settings dialog, toasts, the
+  tour and the learning mode's tips.
+- **The parts.** Keys, fields, lists, checkboxes, tabs, dialogs and toasts by `data-slot` (`src/ui/dom.js`); the 2.0
+  knob (`src/ui/knob.js`); the scope with `trace()` (`src/ui/scope.js`). The lofisounds skill is 2.0's.
+- **Looked at.** Every view, light and dark, at 360×800, 412×915, 1280×800, 1440×900 and 915×412.
+- **The docs.** AGENTS.md (CLAUDE.md links to it), README, CONTRIBUTING, ROADMAP, the spec and the changelog.
+
+Still different from the board, on purpose (nothing the app does was removed or added):
+
+- The FILL, undo, redo and TAP keys sit beside the tempo knob in TRACKS, and the input's level is in the top bar:
+  the app has them, the board does not draw them.
+- A section's plate says playing, next, stored or empty; the board says "4 bars · loop", which TRACKS does not know.
+- The roll and the drum grid are the app's own grid (its tests select its cells), drawn to the board's rules,
+  not lofisounds' piano roll.
+- The status is a key (2 px) and not a tag, since it is pressed to connect.
 
 ## What it must look like
 
