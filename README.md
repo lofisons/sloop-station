@@ -205,7 +205,7 @@ src/
   i18n.js     the language; i18n/es.js and i18n/help-es.js (Spanish)
   model/      bands.js (each track's colour)
   store/      db.js (the app's settings, IndexedDB)
-  lofisounds/ lofisounds' theme, scale, colours, ui.css and geometry (copied, see below)
+  lofisounds/ lofisounds' theme, scale, colours, sheets, geometry and Geist Pixel (copied, see below)
 desktop/      the desktop app (Electron): main.cjs, preload.cjs, paths.cjs
 android/      the Android app (Capacitor): MidiBridge (USB MIDI) and HostFiles (saving) plugins
 ```
@@ -213,12 +213,15 @@ android/      the Android app (Capacitor): MidiBridge (USB MIDI) and HostFiles (
 ### Design: lofisounds
 
 The look follows [lofisounds](https://github.com/lofisons/lofisounds), lofisons' library of audio and interface
-parts: black and white (light or dark as the system says), square corners, Geist Mono, hairlines, and colour only to
-say "this thing" (each track has its band; DRUMS takes the hammer's yellow). Knobs are drawn with its geometry and
-change while turned; Escape sends a knob back to where it was.
+parts, in its 2.0 look, *ultramar print*: two inks and a paper (ultramarine on paper in the light, cream on
+ultramarine in the dark, as the system says), square plates that share 2 px outlines, Geist Mono for the interface
+with Dela Gothic One for a view's loud word and Geist Pixel for the tempo, and colour only to say "this thing" (each
+track and each section has its flat band; DRUMS takes the hammer's yellow). Knobs are drawn with its geometry and
+change while turned; Escape sends a knob back to where it was. The board the app is built to is
+`lofisounds/showcase/reference/05-mjolnir.html` there; [`docs/MIGRATION-2.0.md`](docs/MIGRATION-2.0.md) shows it.
 
-lofisounds is React; m-jolnir is uncompiled JavaScript, so it takes its sheets (`ui.css` draws by `data-slot`), its
-theme and its geometry, not its components. To bring in a new version:
+lofisounds is React; m-jolnir is uncompiled JavaScript, so it takes its sheets (`ui.css` and `lofisounds.css` draw by
+`data-slot`), its theme, its faces and its geometry, not its components. To bring in a new version:
 
 ```bash
 node tools/lofisounds.mjs ../lofisounds
@@ -229,7 +232,8 @@ The rules for an agent changing the app are in [`AGENTS.md`](AGENTS.md).
 ## License
 
 GPL-3.0-only, like SLOOP, from which it takes the parameter tables and the protocol. LAME/lamejs: LGPL-3.0
-(`vendor/lame.LICENSE.txt`). Geist and Geist Mono: SIL OFL 1.1 (`vendor/fonts`).
+(`vendor/lame.LICENSE.txt`). Geist, Geist Mono, Geist Pixel and Dela Gothic One: SIL OFL 1.1
+(`vendor/fonts`, `src/lofisounds/fonts`).
 
 ## Credits
 

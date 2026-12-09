@@ -58,8 +58,9 @@ the other way round. m-jolnir keeps no projects of its own.
    (`tests/i18n.test.mjs`).
 8. **Storage.** Only the app's own settings, locally (IndexedDB). Versions before 0.4 also kept projects and loop
    audio there, in stores 0.4 leaves alone.
-9. The look follows lofisounds (see `AGENTS.md`):
-   - light or dark as the system says, colours only from tokens or bands, square corners, Geist Mono;
+9. The look follows lofisounds 2.0, *ultramar print* (see `AGENTS.md` and `docs/MIGRATION-2.0.md`):
+   - light or dark as the system says (two inks and a paper), colours only from tokens or bands, square plates
+     with 2 px outlines, Geist Mono with the display and pixel faces;
    - nothing a finger must hit under 40 px; no text under 10 px;
    - on Android the app turns with the phone, upright or lying down (`fullUser`, which keeps a rotation lock).
 

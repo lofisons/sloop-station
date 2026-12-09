@@ -11,4 +11,4 @@ Ideas for after 0.4, in no fixed order. Nothing here is promised; open an issue 
   like `src/i18n/es.js` and `src/i18n/help-es.js`).
 - **macOS and iOS** apps.
 - **Signed Windows builds** (needs a code-signing certificate) and **publishing on the Play Store**.
-- **Other design languages** than lofisounds' black and white, explored later.
+- **Other design languages** than lofisounds' ultramar print, explored later.

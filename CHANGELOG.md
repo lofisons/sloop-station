@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **The look is lofisounds 2.0, *ultramar print***: ultramarine ink on paper in the light, cream on ultramarine in
+  the dark; plates that share 2 px outlines; a view's loud word in Dela Gothic One, the tempo in Geist Pixel; each
+  track, section and block of the song in its flat band; pressed, chosen and playing as the ink negative; the
+  vermilion focus ring. Every view is rebuilt to the approved board (`docs/MIGRATION-2.0.md`): the top bar with the
+  tempo and the beat, the sections as plates with their band, the track rows, the pages as plates of knobs, the
+  keyboard under TRACKS and NOTES. Nothing the app does has changed.
+
 ## 0.5.0
 
 ### Changed

@@ -48,7 +48,8 @@ Building the desktop and Android apps: [`docs/BUILDING.md`](docs/BUILDING.md).
   every string goes through `t()` and has its Spanish in `src/i18n/es.js`; the learning mode's texts
   (`src/ui/help-texts.js`) have theirs in `src/i18n/help-es.js`. `tests/i18n.test.mjs` fails on a missing one.
 - **The look follows lofisounds.** Read the lofisounds section of [`AGENTS.md`](AGENTS.md) before changing anything
-  visible: tokens and bands only (no raw colours in `src/styles.css`), square edges, Geist Mono, nothing a finger
+  visible: lofisounds 2.0 (two inks and a paper, 2 px outlines and 1 px divisions, no grey, gradient, blur or soft shadow),
+  tokens and bands only (no raw colours in `src/styles.css`), square edges, the four bundled faces, nothing a finger
   must hit under 40 px, no text under 10 px; check 360, 412 and 1280 wide and a 915×412 landscape phone, light and
   dark.
 - **The FM-1 is the source of truth.** The app keeps no projects of its own; it shows and changes what is on the
