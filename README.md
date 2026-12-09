@@ -4,6 +4,13 @@
 a phone (Android) or a computer (Linux, Windows) and its small screen becomes a big one: every SLOOP screen, its
 oscilloscope, notes both ways, the song order, and the song's export to WAV or MP3.
 
+## Migration to lofisounds 2.0 (ultramar print)
+
+In progress. What the app must look like, what done means and how to continue are in
+[`docs/MIGRATION-2.0.md`](docs/MIGRATION-2.0.md), with the approved boards.
+
+![The approved board](docs/migration-2.0/05-mjolnir.jpg)
+
 ## Features
 
 - **Extended mode.** Every SLOOP screen on demand, from a row of keys as the FM-1's own buttons reach them. The app
