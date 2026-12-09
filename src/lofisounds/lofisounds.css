@@ -1874,7 +1874,8 @@
   }
 }
 
-/* the playhead: a line of ink through the whole drawing, never in the way */
+/* the playhead: a line through the whole drawing, never in the way (vermilion
+   in 2.0, below) */
 :is([data-slot="piano-roll-grid"], [data-slot="timeline-canvas"]) > [data-slot="playhead"] {
   position: absolute;
   top: 0;
@@ -2779,7 +2780,7 @@ button.lofi-readout[aria-expanded="true"] {
   background: var(--faint);
 }
 .lofi-led[data-led="go"] {
-  background: var(--go);
+  background: var(--led-lit);
 }
 .lofi-led[data-led="rec"],
 .lofi-led[data-led="armed"] {

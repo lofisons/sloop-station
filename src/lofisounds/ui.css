@@ -206,7 +206,7 @@
   border-radius: 50%;
   background: var(--faint);
 }
-[data-slot="led"][data-signal="go"] { background: var(--go); }
+[data-slot="led"][data-signal="go"] { background: var(--led-lit); }
 [data-slot="led"][data-signal="warn"] { background: var(--warn); }
 [data-slot="led"][data-signal="stop"] { background: var(--stop); }
 [data-slot="led"][data-signal="ink"] { background: var(--ink); }
@@ -1239,7 +1239,7 @@ kbd {
 }
 :is([data-slot="alert"], [data-slot="toast"])[data-variant="go"]::before,
 [data-slot="toast"][data-type="success"]::before,
-:is([data-slot="alert"], [data-slot="toast"])[data-variant="success"]::before { background: var(--go); }
+:is([data-slot="alert"], [data-slot="toast"])[data-variant="success"]::before { background: var(--led-lit); }
 :is([data-slot="alert"], [data-slot="toast"])[data-variant="warn"]::before,
 [data-slot="toast"][data-type="warning"]::before,
 :is([data-slot="alert"], [data-slot="toast"])[data-variant="warning"]::before { background: var(--warn); }
@@ -1574,6 +1574,32 @@ kbd {
   [data-fold][data-variant="quiet"] > [data-slot="collapsible-trigger"] {
     min-height: 40px;
   }
+}
+
+/* ---------------------------------------------------------------- fold (2.0) */
+/* folds stacked in a panel are plates: each shares its 2 px outline of ink
+   with the next (a quiet fold, inside a plate, keeps no rule) */
+[data-fold]:not([data-variant="quiet"]) {
+  border-bottom: var(--edge-w) solid var(--edge);
+}
+
+/* ---------------------------------------------------------------- negative (2.0) */
+/* a region printed in negative (the row that plays, the one now): ink for the
+   ground and the ground for ink, and the scale's names turned with it, so
+   every part inside it (keys, tags, LEDs, hairlines) prints itself in
+   negative too. Put data-negative on the region. */
+[data-negative] {
+  background: var(--foreground);
+  color: var(--background);
+  --ink: var(--background);
+  --ground: var(--foreground);
+  --edge: var(--background);
+  --soft: color-mix(in oklab, var(--background) 78%, var(--foreground));
+  --faint: color-mix(in oklab, var(--background) 78%, var(--foreground));
+  --line: color-mix(in oklab, var(--background) 30%, transparent);
+  --hover: color-mix(in oklab, var(--background) 14%, transparent);
+  --selected: color-mix(in oklab, var(--background) 18%, transparent);
+  --pressed: color-mix(in oklab, var(--background) 24%, transparent);
 }
 
 /* ---------------------------------------------------------------- swatch (1.2) */
