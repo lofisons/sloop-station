@@ -2,7 +2,7 @@
 // m-jolnir: the FM-1's companion. Wires the FM-1 (or the demo device), its USB audio and the interface: a header
 // with the transport, and every SLOOP screen (src/ui/device-panel.js).
 import './platform/install.js';
-import { h, clear, toast, dialog, icon, setKey } from './ui/dom.js';
+import { h, toggleSwitch, segmented, clear, toast, dialog, icon, setKey } from './ui/dom.js';
 import { t, getLang } from './i18n.js';
 import { SloopDevice } from './protocol/device.js';
 import { MockSloop } from './protocol/mock.js';
@@ -355,6 +355,10 @@ class App {
   }
 
   // ---- settings ------------------------------------------------------------------------------------------
+  /**
+   * Settings, as an app has them: a few groups of rows, a name on the left and its control on the right. Every change
+   * takes effect at once; the dialog only closes.
+   */
   async settingsDialog() {
     const s = this.settings;
     const real = this.dev && !this.mock;
@@ -362,53 +366,58 @@ class App {
     const inputs = (devices || []).filter((d) => d.kind === 'audioinput');
     const outputs = (devices || []).filter((d) => d.kind === 'audiooutput');
     const current = this.audio.stream?.getAudioTracks()[0]?.getSettings().deviceId || s.inputId;
-    const inSel = h('select', { 'aria-label': t('Audio input') },
-      h('option', { value: '' }, t('None')),
+    const row = (name, control, note) => h('div.set-row', { 'data-slot': 'field', 'data-orientation': 'horizontal' },
+      h('div.set-name', {}, h('span', { 'data-slot': 'field-label' }, name), note ? h('span', { 'data-slot': 'field-description' }, note) : null),
+      control);
+    const group = (name, ...rows) => h('fieldset.set-group', { 'data-slot': 'fieldset' }, h('legend', { 'data-slot': 'field-legend' }, name), rows);
+    const value = (text) => h('span.set-value', {}, text);
+
+    const inSel = this.mock ? null : h('select', {
+      'aria-label': t('Audio input'),
+      onchange: async () => {
+        if (inSel.value) await this._useInput(inSel.value);
+        else if (this.audio.attached) { this.audio.detach(); s.inputId = null; this.saveSettings(); this.panel?.render(); }
+      },
+    }, h('option', { value: '' }, t('None')),
       inputs.map((d) => h('option', { value: d.deviceId, selected: d.deviceId === current }, d.label || t('Input'))));
     const canOut = AudioInput.canPickOutput && !isAndroid() && outputs.length > 0;
-    const outSel = canOut ? h('select', { 'aria-label': t('Audio output') },
-      h('option', { value: '' }, t('The system’s')),
+    const outSel = canOut ? h('select', {
+      'aria-label': t('Audio output'),
+      onchange: async () => {
+        s.outputId = outSel.value;
+        this.saveSettings();
+        await this.audio.setOutput(s.outputId).catch((e) => toast(t('Could not use that output: {m}', { m: e.message }), { kind: 'error' }));
+      },
+    }, h('option', { value: '' }, t('The system’s')),
       outputs.filter((d) => d.deviceId !== 'default').map((d) => h('option', { value: d.deviceId, selected: d.deviceId === s.outputId }, d.label || t('Output')))) : null;
-    const mon = h('input', { type: 'checkbox', checked: s.monitor });
-    const learn = h('input', { type: 'checkbox', checked: s.learn });
     const theme = window.mjolnirTheme;
-    const themeSel = theme ? h('select', { 'aria-label': t('Theme') },
-      theme.CHOICES.map((v) => h('option', { value: v, selected: v === theme.get() }, { system: t('As the system'), light: t('Light'), dark: t('Dark') }[v]))) : null;
-    const kbps = h('select', { 'aria-label': t('MP3 quality') }, [128, 192, 256, 320].map((k) => h('option', { value: k, selected: k === s.mp3kbps }, `${k} kbps`)));
-    const dev = this.dev;
-    const body = h('div.form-grid', {},
-      h('label', {}, t('The FM-1’s audio (input)')), this.mock ? h('span.hint', {}, t('the demo’s')) : inSel,
-      h('p.hint.span2', {}, isAndroid()
-        ? t('On Android the FM-1 is found by itself as the USB audio input. The FM-1 has no USB audio output: it plays through its own jack.')
-        : t('SLOOP 2.3+ sends its sound over the same USB ("Felucca"). It draws HOME’s oscilloscope and records the export. The FM-1 has no USB audio output: it plays through its own jack.')),
-      outSel ? h('label', {}, t('Output (to hear it)')) : null, outSel,
-      h('label', {}, t('Hear the FM-1 through the computer (monitor)')), mon,
-      h('label', {}, t('MP3 quality')), kbps,
-      h('label', {}, t('Learning mode')), learn,
-      h('p.hint.span2', {}, t('Explains each control when you point at it (or touch it on a phone): what an LFO is, an envelope, an arpeggiator… '),
-        h('button.btn.small', { type: 'button', onclick: () => { document.querySelector('dialog.modal[open]')?.dispatchEvent(new Event('cancel')); this.learn.tour(); } }, t('Take the tour'))),
-      themeSel ? h('label', {}, t('Theme')) : null, themeSel,
-      h('label', {}, t('Language')), h('span', {}, getLang() === 'es' ? 'Español' : 'English'),
-      h('p.hint.span2', {}, t('The app speaks your device’s language (English or Spanish).')),
-      dev ? h('label', {}, t('Mode')) : null, dev ? h('span', {}, t('Extended')) : null,
-      dev ? h('p.hint.span2', {}, t('The app and the FM-1 each show the screen their player chose; everything you change on one changes on the other.')) : null);
-    const ok = await dialog(t('Settings'), body, [{ label: t('Cancel'), value: false }, { label: t('Save'), value: true, primary: true }]);
-    if (!ok) return;
-    s.monitor = mon.checked;
-    s.learn = learn.checked;
-    s.mp3kbps = Number(kbps.value);
-    this.learn.set(s.learn);
-    if (themeSel) theme.set(themeSel.value);
-    if (outSel && outSel.value !== s.outputId) {
-      s.outputId = outSel.value;
-      await this.audio.setOutput(s.outputId).catch((e) => toast(t('Could not use that output: {m}', { m: e.message }), { kind: 'error' }));
-    }
-    this.saveSettings();
-    if (!this.mock) {
-      if (inSel.value && inSel.value !== current) await this._useInput(inSel.value);
-      else if (!inSel.value && this.audio.attached) { this.audio.detach(); s.inputId = null; this.saveSettings(); this.panel.render(); }
-      this.audio.setMonitor(s.monitor);
-    }
+    const closeThen = (fn) => () => { document.querySelector('dialog.modal[open]')?.dispatchEvent(new Event('cancel')); fn(); };
+
+    const body = h('div.settings', {},
+      group(t('Audio'),
+        row(t('Input'), inSel || value(t('Demo'))),
+        outSel ? row(t('Output'), outSel) : null,
+        row(t('Monitor'), toggleSwitch({ on: s.monitor, label: t('Monitor'), onChange: (on) => { s.monitor = on; this.saveSettings(); if (!this.mock) this.audio.setMonitor(on); } }),
+          isAndroid() ? null : t('Hear the FM-1 here'))),
+      group(t('Export'),
+        row('MP3', segmented({
+          label: t('MP3 quality'), value: s.mp3kbps,
+          options: [128, 192, 256, 320].map((k) => ({ value: k, label: String(k) })),
+          onChange: (k) => { s.mp3kbps = Number(k); this.saveSettings(); },
+        }), 'kbps')),
+      group(t('Appearance'),
+        theme ? row(t('Theme'), segmented({
+          label: t('Theme'), value: theme.get(),
+          options: [{ value: 'system', label: t('Auto') }, { value: 'light', label: t('Light') }, { value: 'dark', label: t('Dark') }],
+          onChange: (v) => theme.set(v),
+        })) : null,
+        row(t('Language'), value(getLang() === 'es' ? 'Español' : 'English'), t('The device’s'))),
+      group(t('Help'),
+        row(t('Learning mode'), toggleSwitch({ on: s.learn, label: t('Learning mode'), onChange: (on) => { s.learn = on; this.learn.set(on); this.saveSettings(); } }),
+          t('Explains each control')),
+        row(t('Guided tour'), h('button.btn', { type: 'button', onclick: closeThen(() => this.learn.tour()) }, t('Start')))),
+      real ? group('FM-1', row(t('Firmware'), value(this.dev.info.version.replace(/^FELUCCA\s*/, '')))) : null);
+    await dialog(t('Settings'), body, [{ label: t('Done'), value: true, primary: true }]);
   }
 
   _err = (e) => { toast(e?.message || String(e), { kind: 'error' }); };

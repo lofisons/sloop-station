@@ -1648,6 +1648,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--ground);
+  isolation: isolate;
 }
 [data-slot="piano-roll-sheet"] {
   display: flex;

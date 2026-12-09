@@ -79,8 +79,8 @@ async function main() {
   await page.waitForSelector('dialog.modal[open] select[aria-label="Audio input"]', { timeout: 15000 });
   const fake = await page.locator('dialog.modal[open] select[aria-label="Audio input"] option').nth(1).getAttribute('value');
   await page.locator('dialog.modal[open] select[aria-label="Audio input"]').selectOption(fake);
-  await page.getByRole('button', { name: 'Save' }).click();
-  await page.waitForFunction(() => window.mjolnir.audio.attached, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.mjolnir.audio.attached, null, { timeout: 5000 });   // at once, as an app's settings
+  await page.getByRole('button', { name: 'Done' }).click();
   assert.match(await page.locator('.status').innerText(), /SLOOP/);
   // (the simulated FM-1 calls itself "DEMO" in its version string; what counts is that this is not demo mode)
   assert.ok(await page.evaluate(() => !!window.mjolnir.dev && !window.mjolnir.mock), 'connected over MIDI, not in demo mode');
@@ -113,8 +113,8 @@ async function main() {
   await page.waitForFunction(() => window.__bars.length >= 1);
   assert.equal(await page.evaluate(() => window.__bars[0]), false);
   await page.locator('.settings-btn').click();
-  await page.locator('dialog.modal[open] select[aria-label="Theme"]').selectOption('dark');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.locator('dialog.modal[open] [aria-label="Theme"] button', { hasText: 'Dark' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
   await page.waitForFunction(() => window.__bars.at(-1) === true && document.documentElement.classList.contains('dark'));
 
   await browser.close();

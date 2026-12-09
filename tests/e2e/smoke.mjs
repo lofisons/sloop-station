@@ -146,22 +146,30 @@ async function main() {
   assert.equal(await marked.count(), 1);
   assert.equal(await marked.getAttribute('data-help'), 'p:ATK');
 
-  // the theme: the system's by default; one chosen in Settings wins over it and is kept for the next start
+  // settings take effect at once. The theme: the system's by default; one chosen wins over it and is kept
   assert.equal(await page.evaluate(() => window.mjolnirTheme.get()), 'system');
   await page.locator('.settings-btn').click();
-  await page.locator('dialog.modal[open] select[aria-label="Theme"]').selectOption('dark');
-  await page.getByRole('button', { name: 'Save' }).click();
+  const themeKey = (name) => page.locator('dialog.modal[open] [aria-label="Theme"] button', { hasText: name });
+  await themeKey('Dark').click();
   assert.ok(await page.evaluate(() => document.documentElement.classList.contains('dark')));
   assert.equal(await page.evaluate(() => localStorage.getItem('m-jolnir-theme')), 'dark');
+  await page.getByRole('button', { name: 'Done' }).click();
   await page.locator('.settings-btn').click();
-  assert.equal(await page.locator('dialog.modal[open] select[aria-label="Theme"]').inputValue(), 'dark');
-  await page.locator('dialog.modal[open] select[aria-label="Theme"]').selectOption('system');
-  await page.getByRole('button', { name: 'Save' }).click();
+  assert.equal(await themeKey('Dark').getAttribute('aria-pressed'), 'true');
+  await themeKey('Auto').click();
   assert.ok(await page.evaluate(() => document.documentElement.classList.contains('light')));
+  // a switch and the MP3 quality are kept as they are turned
+  await page.getByRole('switch', { name: 'Monitor' }).click();
+  assert.equal(await page.evaluate(() => window.mjolnir.settings.monitor), true);
+  await page.getByRole('switch', { name: 'Monitor' }).click();
+  await page.locator('dialog.modal[open] [aria-label="MP3 quality"] button', { hasText: '320' }).click();
+  assert.equal(await page.evaluate(() => window.mjolnir.settings.mp3kbps), 320);
+  await page.locator('dialog.modal[open] [aria-label="MP3 quality"] button', { hasText: '192' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
 
   // the tour runs from settings
   await page.locator('.settings-btn').click();
-  await page.getByRole('button', { name: 'Take the tour' }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
   await page.waitForSelector('.tour-card');
   for (let k = 0; k < 12 && await page.locator('.tour-card').count(); k++) await page.locator('.tour-card .primary').click();
   assert.equal(await page.locator('.tour-card').count(), 0);

@@ -4,10 +4,15 @@
 
 ### Added
 
-- **Light or dark, your choice:** ⚙ Settings › Theme: as the system (the default), light or dark. On Android the
-  status bar and the navigation bar take the theme's paper, with dark icons on the light one.
+- **Light or dark, your choice:** ⚙ Settings › Appearance › Theme: auto (as the system, the default), light or
+  dark. On Android the status bar and the navigation bar take the theme's paper, with dark icons on the light one.
 
 ### Changed
+
+- **Settings, as an app has them:** groups (audio, export, appearance, help, the FM-1) of rows with a name and its
+  control (switches, keys of one choice, lists) and no paragraphs. Every change takes effect at once; DONE closes.
+- Softer text is darker, to read at 4.5:1 or more in both themes; under a finger, the keys of one choice are a full
+  40 px and a checkbox's row is a finger tall.
 
 - **m-jolnir is open source and free**, under the GPL-3.0. It is the FM-1's companion: SLOOP is the first firmware it
   supports, and more will follow.

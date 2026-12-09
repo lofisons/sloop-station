@@ -109,7 +109,35 @@ export function dialog(title, body, buttons = [{ label: t('Close'), value: true,
     dlg.addEventListener('click', (e) => { if (e.target === dlg) close(undefined); });
     document.body.append(dlg);
     dlg.showModal();
+    // the dialog itself holds the focus at first, so no control rings before a key is pressed (Tab goes on into it)
+    dlg.tabIndex = -1;
+    dlg.focus();
   });
+}
+
+/** A switch (ui.css): a key that is on or off, said by aria-checked. onChange(on) when it is turned. */
+export function toggleSwitch({ on = false, label, onChange }) {
+  const el = h('button', { type: 'button', role: 'switch', 'aria-checked': String(on), 'aria-label': label, 'data-slot': 'switch' },
+    h('span', { 'data-slot': 'switch-thumb' }));
+  el.addEventListener('click', () => {
+    const now = el.getAttribute('aria-checked') !== 'true';
+    el.setAttribute('aria-checked', String(now));
+    onChange?.(now);
+  });
+  return el;
+}
+
+/** Keys of one choice (ui.css's toggle group): options [{ value, label }]; onChange(value) when another is chosen. */
+export function segmented({ options, value, label, onChange }) {
+  const keys = options.map((o) => h('button', {
+    type: 'button', 'data-slot': 'toggle-group-item', 'data-value': o.value, 'aria-pressed': String(o.value === value),
+    onclick: () => {
+      for (const k of keys) k.setAttribute('aria-pressed', String(k === keyOf(o.value)));
+      onChange?.(o.value);
+    },
+  }, o.label));
+  const keyOf = (v) => keys.find((k) => k.dataset.value === String(v));
+  return h('div', { 'data-slot': 'toggle-group', role: 'group', 'aria-label': label }, keys);
 }
 
 export function fmtTime(sec) {
