@@ -75,6 +75,8 @@ header.top > .status { flex: 0 1 auto; min-width: 72px; }
 .brand { white-space: nowrap; font: 700 var(--t-body) / 1 var(--mono); color: var(--ink); }
 .status { gap: 7px; flex: 0 1 auto; min-width: 0; }
 .status > span { max-width: 22ch; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* where the bar has room (the board's width), the status says all of itself */
+@media (min-width: 1100px) { .status > span { max-width: 40ch; } }
 /* the transport: two keys of one outline; play is ink while it plays, record is vermilion */
 .transport { flex: none; }
 .transport .rec.on { background: var(--stop); border-color: var(--stop); color: var(--ground); z-index: 1; }
@@ -229,7 +231,9 @@ input[type=range].trk-fader { appearance: none; position: absolute; inset: 0; wi
 @media (max-width: 420px) {
   .trk-page { display: none; }
   .trk { grid-template-columns: 40px minmax(0, 1fr) 72px auto; grid-template-areas: "num name level btns" "steps steps steps steps"; }
-  .section { padding: 12px 8px 8px; gap: 6px; }
+  /* a phone's plate is narrow: its letter over its state, so a long state (GUARDADA, SIGUIENTE) still fits */
+  .section { padding: 12px 8px 8px; gap: 4px; flex-direction: column; align-items: flex-start; justify-content: center; }
+  .section-state { max-width: 100%; }
 }
 /* the selected track's knobs: a plate, its tag a square of the track's band, the knobs parted by hairlines */
 .trk-knobs { display: flex; align-items: stretch; border: var(--edge-w) solid var(--edge); flex: none; }
@@ -384,7 +388,8 @@ dialog.modal[open]::backdrop { opacity: 1; transition: opacity var(--dur-base) v
 }
 .modal-body { overflow: auto; }
 .modal-body p { margin: 0 0 8px; font: 400 14px / 1.5 var(--head); }
-.modal-body p.hint { font: 400 var(--t) / 18px var(--mono); color: var(--soft); }
+/* a dialog's help is read, so it is set in Geist (board 02's dialog), only softer */
+.modal-body p.hint { font: 400 var(--t-body) / 1.5 var(--head); color: var(--soft); }
 .modal-body ul { margin: 0 0 8px; padding-left: 20px; font: 400 14px / 1.5 var(--head); }
 .form-grid { display: grid; grid-template-columns: 1fr auto; gap: 10px 14px; align-items: center; }
 .form-grid > label { font: 600 var(--t-legend) / 1.3 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; }
@@ -405,9 +410,10 @@ dialog.modal[open]::backdrop { opacity: 1; transition: opacity var(--dur-base) v
 .help-tip p { margin: 0; }
 .help-tip .help-tip-hint { margin-top: 6px; padding-top: 6px; border-top: var(--hair-w) solid color-mix(in oklab, var(--ground) 40%, transparent); }
 .help-tip .help-tip-hint::before { content: 'Tip: '; font-weight: 600; }
-/* the tour: the page set back under a wash of its own ground, the thing shown outlined in ink; its card floats */
-.tour-spot { position: fixed; z-index: 70; outline: var(--edge-w) solid var(--edge); box-shadow: 0 0 0 9999px color-mix(in oklab, var(--ground) 72%, transparent); pointer-events: none; transition: top var(--dur-base) var(--ease), left var(--dur-base) var(--ease), width var(--dur-base) var(--ease), height var(--dur-base) var(--ease); }
-.tour-card, .tour-offer { position: fixed; z-index: 71; width: min(340px, calc(100vw - 22px)); padding: 14px 16px 16px; background: var(--popover); color: var(--popover-foreground); border: var(--edge-w) solid var(--edge); box-shadow: var(--lift); }
+/* the tour: the page set back under a wash of its own ground, the thing shown outlined in ink; its card floats
+   (the 5 px hollow shadow of what floats) */
+.tour-spot { position: fixed; z-index: 70; outline: var(--edge-w) solid var(--edge); box-shadow: 0 0 0 9999px color-mix(in oklab, var(--ground) 72%, transparent); left: 0; top: 0; pointer-events: none; transition: transform var(--dur-base) var(--ease), width var(--dur-base) var(--ease), height var(--dur-base) var(--ease); }
+.tour-card, .tour-offer { position: fixed; z-index: 71; width: min(340px, calc(100vw - 22px)); padding: 14px 16px 16px; background: var(--popover); color: var(--popover-foreground); border: var(--edge-w) solid var(--edge); box-shadow: var(--float); }
 .tour-card b, .tour-offer b { display: block; font: 400 var(--t-title) / 1.1 var(--display); text-transform: uppercase; margin-bottom: 8px; }
 .tour-card p, .tour-offer p { margin: 0 0 14px; font: 400 var(--t-body) / 1.5 var(--head); }
 .tour-count { margin-bottom: 6px; color: var(--faint); }
@@ -427,6 +433,10 @@ dialog.modal[open]::backdrop { opacity: 1; transition: opacity var(--dur-base) v
   outline: 2px solid var(--focus); outline-offset: -2px;
 }
 :is(.trk-num, .last-touched):focus-visible { outline-offset: 2px; }
+/* a thing printed in its band (a block, a note) may be the red band, the focus's own colour: the ring keeps a
+   line of paper inside it, so it shows on any band */
+:is(.song-block, .cell.on, .cell.tie):focus-visible { box-shadow: inset 0 0 0 4px var(--ground); }
+.song-block.on:focus-visible { box-shadow: inset 0 0 0 4px var(--ground), 3px 3px 0 var(--ink); }
 
 /* a finger leaves :hover behind on what it tapped: on a screen with no hover, hover draws nothing */
 @media (hover: none) {
@@ -492,7 +502,7 @@ dialog.modal[open]::backdrop { opacity: 1; transition: opacity var(--dur-base) v
 }
 .song-block:first-child { margin-left: 0; }
 .song-block b { font-size: 22px; line-height: 0.92; }
-.song-block span:not(.song-grip) { font: 600 var(--t-legend) / 1.2 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+.song-block span:not(.song-grip) { font: 600 var(--t-legend) / 1.2 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .song-block.on { box-shadow: 3px 3px 0 var(--ink); z-index: 1; }
 .song-block.empty { background: transparent; border-style: dashed; color: var(--ink); }
 .song-block.playing { background: var(--ink); color: var(--ground); z-index: 1; }
@@ -516,3 +526,9 @@ dialog.modal[open]::backdrop { opacity: 1; transition: opacity var(--dur-base) v
 .song-export { padding: 12px 12px 16px; display: flex; flex-direction: column; gap: 10px; }
 .song-export .hint { margin: 0; }
 .song-export .row { gap: 16px; }
+
+/* a checkbox is drawn 18 px but a finger needs 40: an invisible margin of the box itself takes the touch */
+@media (pointer: coarse) {
+  input[data-slot="checkbox"] { position: relative; }
+  input[data-slot="checkbox"]::after { content: ''; position: absolute; inset: -11px; }
+}

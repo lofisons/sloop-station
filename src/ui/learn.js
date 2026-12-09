@@ -92,7 +92,8 @@ export class Learn {
       el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       const r = el.getBoundingClientRect();
       const pad = 6;
-      Object.assign(shade.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
+      // moved by a transform (the GPU's), sized by its box
+      Object.assign(shade.style, { transform: `translate(${r.left - pad}px, ${r.top - pad}px)`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
       card.replaceChildren(
         h('div.tour-count', {}, t('{i} of {n}', { i: i + 1, n: steps.length })),
         h('b', {}, title), h('p', {}, text),
