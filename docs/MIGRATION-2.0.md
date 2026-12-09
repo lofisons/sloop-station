@@ -24,6 +24,22 @@ Done:
   knob (`src/ui/knob.js`); the scope with `trace()` (`src/ui/scope.js`). The lofisounds skill is 2.0's.
 - **Looked at.** Every view, light and dark, at 360×800, 412×915, 1280×800, 1440×900 and 915×412.
 - **The docs.** AGENTS.md (CLAUDE.md links to it), README, CONTRIBUTING, ROADMAP, the spec and the changelog.
+- **The second pass (2026-12-09).** Every remaining view (SONG, ENV, LFO, FX, SCALE, EDIT, ARP, GLO, SAVE, the
+  settings dialog, the tour, the learning mode's tip) put beside board 05 and boards 02 and 03 at 360×800,
+  412×915, 1280×800 and 915×412, light and dark. A keyboard focus pass: every stop of HOME, TRACKS, NOTES, SONG,
+  ENV, GLO and SAVE tabbed through and its ring checked (a vermilion ring on each; a block or a note in the red
+  band, the focus's own colour, now keeps a line of paper inside its ring). Worst-case text: the whole app in
+  Spanish and a song of 16 entries (a phone's section plate puts its letter over its state, so GUARDADA and
+  SIGUIENTE fit; a block's length gives way before its grip, its number kept; the status says all of itself where
+  the bar has room). Emil Kowalski's skills (`emil-design-eng`, `review-animations`, `break-ui`,
+  `fix-layout-shift`) applied inside lofisounds' rules: the tour's spot moves by a transform, not top and left;
+  its card floats with the 5 px hollow shadow of what floats; a checkbox takes a 40 px touch around its 18 px
+  box; a dialog's help is read, so it is set in Geist (lofisounds' `--head`, which lofisounds' `scale.css` now
+  defines: it was used but missing, so reading text fell back to the mono face). The rest held: entrances are
+  ease-out under 300 ms (the dialog from 0.97 and centred, the toast up 6 px and out faster), hover is gated to
+  fine pointers, reduced motion keeps the fades and drops the movement, pressed keys fill with ink and never
+  scale, and numerals that change (the tempo, the readouts) are set in fixed-width faces, so nothing shifts.
+  lofisounds copied in again from `main` afterwards.
 
 Still different from the board, on purpose (nothing the app does was removed or added):
 
@@ -33,6 +49,10 @@ Still different from the board, on purpose (nothing the app does was removed or 
 - The roll and the drum grid are the app's own grid (its tests select its cells), drawn to the board's rules,
   not lofisounds' piano roll.
 - The status is a key (2 px) and not a tag, since it is pressed to connect.
+- The chosen song block is lifted by a hard shadow and not printed in negative: the negative is the block that
+  plays, and the block keeps its band (the board lifts the chosen track's square the same way).
+- A white key with the keyboard's focus keeps its ring inside itself, under the black keys (lofisounds' keyboard
+  draws it so).
 
 ## What it must look like
 
