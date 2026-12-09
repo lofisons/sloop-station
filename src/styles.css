@@ -1,0 +1,534 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* m-jolnir's own sheet, after the design's (src/design: theme, scale, colors, ui, parts). The look:
+   ultramarine ink on paper (cream on ultramarine in the dark), two weights of
+   line (2 px for a thing's edge, 1 px inside it), square corners, plates that share their outlines, colour only
+   where a thing has its own (a track's or a section's band, read as --tone). Tokens only: never a raw colour
+   here. Keys, fields, tabs, toasts, dialogs, the knob, the keyboard, the pads and the scope are drawn by
+   the design's sheets through their data-slot (src/ui/dom.js, knob.js, keyboard.js, scope.js); this sheet lays the
+   views out and draws what the views alone have. */
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+/* a phone's app, not a page: no pull-to-refresh or rubber band behind the screens, no font inflation lying down,
+   taps answer at once (no double-tap zoom wait) and a held control never selects its label */
+html { overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button, [role="button"], [role="tab"], a, label, .cell { touch-action: manipulation; }
+button, [role="button"], [role="tab"] { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* the paper is the root's (scale.css: [data-app]); the body lies clear on it */
+body {
+  background: none; color: var(--ink);
+  font: 500 var(--t) / 1.5 var(--mono); font-variant-numeric: tabular-nums;
+  display: flex; flex-direction: column; overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+button, select, input, textarea { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+svg text { font-family: var(--mono); }
+/* the legend: a stamped word, 10 px, capitals */
+.legend, .sections-head, .kb-head, .song-total, .song-state, .tour-count {
+  font: 600 var(--t-legend) / 1.2 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink);
+}
+
+/* ---- keys (ui.css draws them; m-jolnir's states and groups) ---- */
+/* a key that stays on is the ink negative, as ui.css draws a pressed key */
+[data-slot="button"].on { background: var(--ink); color: var(--ground); border-color: var(--ink); }
+[data-slot="button"] > span { white-space: nowrap; }
+/* keys side by side share one outline */
+.seg, .transport, .trk-btns, .song-add { display: inline-flex; align-items: center; }
+:is(.seg, .transport, .trk-btns, .song-add) > [data-slot="button"] + [data-slot="button"] { margin-left: calc(var(--edge-w) * -1); }
+:is(.seg, .transport, .trk-btns, .song-add) > [data-slot="button"]:is(.on, :focus-visible, [aria-pressed="true"]) { z-index: 1; }
+/* a word between two keys of a group (a length, a count): a cell of the same outline */
+.seg > b {
+  align-self: stretch; display: inline-flex; align-items: center; justify-content: center; min-width: 8em; padding: 0 10px;
+  margin-left: calc(var(--edge-w) * -1); border: var(--edge-w) solid var(--edge);
+  font: 600 11px / 1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
+}
+label.inline { display: inline-flex; align-items: center; gap: 6px; font: var(--ui); white-space: nowrap; }
+/* fields (ui.css draws them); a list keeps its arrow, two hard halves of ink (a drawing, not a shade) */
+select[data-slot="select-trigger"][data-slot] {
+  appearance: none; padding-right: 30px; cursor: pointer; max-width: 100%;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%);
+  background-position: calc(100% - 14px) 55%, calc(100% - 9px) 55%; background-size: 5px 5px; background-repeat: no-repeat;
+}
+select option { background: var(--popover); color: var(--popover-foreground); }
+/* a checkbox's tick, in the paper's colour (an input holds no icon of its own) */
+input[data-slot="checkbox"]::before { content: ''; width: 9px; height: 5px; border: solid var(--ground); border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); visibility: hidden; }
+input[data-slot="checkbox"]:checked::before { visibility: visible; }
+.hint { color: var(--soft); font: 400 var(--t) / 18px var(--mono); }
+.error { color: var(--stop); }
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.spacer { flex: 1; }
+/* thin square scrollbars in ink, in every container that scrolls */
+* { scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+
+/* ---- the top bar: the name, the FM-1's state, its transport, the tempo, the audio's level, the name again ---- */
+header.top {
+  display: flex; align-items: center; gap: 12px; padding: 0 20px; height: 54px; flex: none;
+  border-bottom: var(--edge-w) solid var(--edge); flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+}
+header.top::-webkit-scrollbar { display: none; }
+header.top > * { flex: none; }
+header.top > .spacer { flex: 1 1 0; }
+header.top > .status { flex: 0 1 auto; min-width: 72px; }
+/* the app's name in lowercase in its corner, no logo */
+.brand { white-space: nowrap; font: 700 var(--t-body) / 1 var(--mono); color: var(--ink); }
+.status { gap: 7px; flex: 0 1 auto; min-width: 0; }
+.status > span { max-width: 22ch; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* where the bar has room, the status says all of itself */
+@media (min-width: 1100px) { .status > span { max-width: 40ch; } }
+/* the transport: two keys of one outline; play is ink while it plays, record is vermilion */
+.transport { flex: none; }
+.transport .rec.on { background: var(--stop); border-color: var(--stop); color: var(--ground); z-index: 1; }
+.transport .rec.on > svg[data-signal] { color: inherit; }
+/* the tempo in the screen's numerals, its legend, and the bar's sixteen steps as ticks */
+.position { display: inline-flex; align-items: center; gap: 10px; margin-left: 12px; white-space: nowrap; }
+.pos-bpm { font: 400 22px / 1 var(--pixel); }
+.pos-where { font: 600 var(--t-legend) / 1.2 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; }
+.pos-beat { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+.pos-beat i { width: 8px; height: 8px; border: var(--hair-w) solid var(--edge); }
+.pos-beat i:nth-child(4n + 1) { height: 14px; }
+.pos-beat i.done { background: var(--ink); }
+.pos-beat i.now { background: var(--stop); }
+.btn.busy { background: var(--ink); color: var(--ground); border-color: var(--ink); animation: lofi-blink 1s steps(1) infinite; }
+/* the input's level: a measure outlined in ink, filled with ink; the clip latch in vermilion */
+.in-meter { position: relative; width: 64px; height: 8px; flex: none; border: var(--hair-w) solid var(--edge); }
+.in-meter div { position: absolute; inset: 0; background: var(--ink); transform-origin: left; transform: scaleX(0); }
+.in-meter.clip div { background: var(--stop); }
+.kana { font-size: var(--t-body); line-height: 1; white-space: nowrap; }
+
+/* ---- the FM-1, the whole window ---- */
+.main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.device { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+
+@media (max-width: 760px) {
+  header.top { gap: 8px; padding: 0 12px; height: 48px; }
+  .in-meter { width: 40px; }
+  .pos-beat, .kana { display: none; }
+  .position { margin-left: 8px; gap: 6px; }
+}
+/* a narrow phone: HOME's scope reads the tempo and the section, so the bar keeps only what is pressed */
+@media (max-width: 480px) {
+  .position, .in-meter { display: none; }
+}
+/* a phone lying down (the Android app's way, at any width): the bar in one row, thinner */
+@media (max-height: 520px) and (orientation: landscape) {
+  header.top { height: 44px; padding: 0 12px; gap: 8px; }
+  .in-meter { width: 40px; }
+  .pos-beat { display: none; }
+  /* NOTES: the grid needs the height; the hint is in the learning mode, the track's sound in its row */
+  .steps-hint { display: none; }
+  .track-picker .track-btn { flex-direction: row; justify-content: center; align-items: baseline; gap: 8px; padding-block: 10px 6px; }
+}
+
+/* ---- the FM-1 ---- */
+/* the screens, as the FM-1's buttons: tabs (ui.css), in the FM-1's own words; the row scrolls sideways on a
+   narrow screen */
+.screens-bar { display: flex; align-items: stretch; gap: 8px; border-bottom: var(--edge-w) solid var(--edge); padding: 0 12px; flex: none; }
+.screens { display: flex; gap: 0; overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1; border: 0; }
+.screens::-webkit-scrollbar { display: none; }
+.screen-key { flex: none; white-space: nowrap; color: var(--faint); }
+.screen-key.on { color: var(--ink); }
+.device-body { flex: 1; overflow: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+/* not connected: the FM-1 as a line drawing, the view's loud word, its two keys */
+.empty-device { margin: auto; padding: 24px; text-align: center; max-width: 560px; }
+.empty-device [data-slot="display"] { font-size: clamp(32px, 6vw, 56px); margin: 0 0 16px; }
+.empty-device p { margin: 0 auto 20px; max-width: 46ch; font: 400 14px / 1.5 var(--head); }
+.empty-device .row { justify-content: center; gap: 16px; }
+/* the FM-1, drawn in line: its body 2 px, its details hairlines, nothing filled */
+.fm1-sketch { width: 190px; height: 112px; margin: 0 auto 28px; border: var(--edge-w) solid var(--edge); position: relative; }
+.fm1-screen { position: absolute; left: 18px; top: 16px; width: 82px; height: 50px; border: var(--hair-w) solid var(--edge); color: var(--ink); font: 400 16px / 1 var(--pixel); display: grid; place-items: center; }
+.fm1-knobs { position: absolute; right: 14px; top: 16px; display: grid; grid-template-columns: repeat(2, 26px); gap: 8px; }
+.fm1-knobs i { width: 26px; height: 26px; border-radius: 50%; border: var(--hair-w) solid var(--edge); }
+
+/* TRACKS' top: the sections A to D as one plate, then the keys for playing and the tempo's knob */
+.tracks-top { display: flex; gap: 16px; align-items: stretch; flex: none; }
+.tracks-top .sections { flex: 1 1 auto; min-width: 0; }
+.tracks-top .sections-head { display: none; }
+.perform { display: flex; gap: 16px; align-items: center; flex: none; }
+
+/* the sections A to D: one plate of four, each with its band along the top, its letter in the display face and
+   what it holds as a legend; the one that plays in negative, the one queued blinking */
+.sections-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.switch { cursor: pointer; }
+.section-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: var(--edge-w) solid var(--edge); height: 100%; }
+.section {
+  display: flex; align-items: center; gap: 10px; min-height: 56px; min-width: 0; padding: 14px 14px 10px; cursor: pointer;
+  border: 0; border-left: var(--edge-w) solid var(--edge); background: none; color: var(--ink); text-align: left;
+  box-shadow: inset 0 4px 0 var(--tone, var(--ink));
+  transition: background-color 120ms var(--ease), color 120ms var(--ease);
+}
+.section:first-child { border-left: 0; }
+.section-name { font-size: 22px; line-height: 0.92; }
+.section-state { font: 600 var(--t-legend) / 1.2 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.section.playing, .section:active:not(:disabled) { background: var(--ink); color: var(--ground); }
+.section.next { animation: lofi-blink 0.6s steps(1) infinite; }
+.section:disabled { opacity: 0.4; cursor: default; }
+.sections > .hint { margin: 8px 0 0; }
+
+/* TRACKS: one plate, a row a track parted by hairlines of ink: its number on a square of
+   its band, its name and sound, its pattern's sixteen steps (a step that holds a note in its band, the one that
+   sounds in negative), its level, which sixteen show, mute and solo */
+.tracks { border: var(--edge-w) solid var(--edge); flex: none; }
+.trk {
+  display: grid; align-items: center; column-gap: 12px; padding: 10px 12px; min-height: 60px;
+  grid-template-columns: 40px 96px minmax(0, 1fr) 110px 30px auto;
+  grid-template-areas: "num name steps level page btns";
+}
+.trk + .trk { border-top: var(--hair-w) solid var(--edge); }
+.trk.selected { background: var(--hover); }
+.trk-num {
+  grid-area: num; width: 40px; height: 40px; padding: 0; display: grid; place-items: center; cursor: pointer;
+  background: var(--tone); border: var(--edge-w) solid var(--edge); color: var(--ultramarine);
+  font-size: 18px; line-height: 1;
+}
+.trk.selected .trk-num { box-shadow: 3px 3px 0 var(--ink); }
+.trk-num:active { background: var(--ink); color: var(--ground); }
+.trk-name {
+  grid-area: name; min-width: 0; min-height: 40px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  background: none; border: 0; padding: 0; text-align: left; cursor: pointer; color: var(--ink); line-height: 1.25;
+}
+.trk-name b { font: 700 var(--t) / 1.25 var(--mono); }
+.trk-sound { font: 600 var(--t-legend) / 1.25 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trk-steps { grid-area: steps; min-width: 0; min-height: 40px; display: flex; align-items: center; background: none; border: 0; padding: 0; cursor: pointer; }
+.trk-cells { flex: 1 1 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.trk-cells > span { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.trk-cells i { height: 40px; border: 1.5px solid color-mix(in oklab, var(--ink) 40%, transparent); }
+.trk-cells i.note { background: var(--tone); border-color: var(--edge); }
+/* a step that stretches the note before it: outlined in ink, hatched in its band */
+.trk-cells i.tie { border-color: var(--edge); background: repeating-linear-gradient(135deg, var(--tone) 0 3px, transparent 3px 6px); }
+.trk-cells i.out { border-style: dashed; opacity: 0.4; }
+.trk-cells i.play { background: var(--pressed); }
+.trk-cells i.play:is(.note, .tie) { background: var(--ink); border-color: var(--edge); }
+.trk-page { grid-area: page; font: 600 var(--t-legend) / 1.2 var(--mono); letter-spacing: 0.1em; color: var(--faint); text-align: center; white-space: nowrap; }
+/* the level lying down: a small plate washed in the track's band, a line of ink where the level is, the meter a
+   bar of ink along its foot; the range on top of it, invisible, takes the drag (a finger still scrolls the page
+   up and down over it) */
+.trk-level { grid-area: level; position: relative; height: 40px; border: 1.5px solid var(--edge); background: color-mix(in oklab, var(--tone) 40%, var(--ground)); }
+.trk-amount { position: absolute; inset: -1.5px auto -1.5px 0; width: calc(var(--amount, 0) * 100%); border-right: var(--edge-w) solid var(--edge); }
+.trk-meter { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--ink); transform-origin: left; transform: scaleX(0); transition: transform .08s linear; }
+input[type=range].trk-fader { appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.trk-level:has(.trk-fader:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.trk-btns { grid-area: btns; }
+.trk.muted :is(.trk-cells, .trk-level) { opacity: .4; }
+@media (hover: hover) and (pointer: fine) {
+  .trk-steps:hover .trk-cells i:not(.note, .tie, .out, .play) { background: var(--hover); }
+  .trk-name:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+}
+/* narrower: the steps under the name, the full width of the row */
+@media (max-width: 900px) {
+  .trk {
+    grid-template-columns: 40px minmax(0, 1fr) minmax(72px, 110px) auto auto; row-gap: 8px; column-gap: 8px; padding: 10px;
+    grid-template-areas: "num name level page btns" "steps steps steps steps steps";
+  }
+  .trk-cells { gap: 6px; }
+  .trk-cells > span { gap: 2px; }
+  .trk-cells i { height: 32px; }
+  .tracks-top { flex-wrap: wrap; }
+  .tracks-top .sections { flex-basis: 100%; }
+  .perform { flex: 1 1 auto; justify-content: space-between; }
+}
+@media (max-width: 420px) {
+  .trk-page { display: none; }
+  .trk { grid-template-columns: 40px minmax(0, 1fr) 72px auto; grid-template-areas: "num name level btns" "steps steps steps steps"; }
+  /* a phone's plate is narrow: its letter over its state, so a long state (GUARDADA, SIGUIENTE) still fits */
+  .section { padding: 12px 8px 8px; gap: 4px; flex-direction: column; align-items: flex-start; justify-content: center; }
+  .section-state { max-width: 100%; }
+}
+/* the selected track's knobs: a plate, its tag a square of the track's band, the knobs parted by hairlines */
+.trk-knobs { display: flex; align-items: stretch; border: var(--edge-w) solid var(--edge); flex: none; }
+.trk-knobs-tag {
+  width: 150px; flex: none; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 16px;
+  background: var(--tone); color: var(--ultramarine); border-right: var(--edge-w) solid var(--edge);
+  font: 600 var(--t-legend) / 1.2 var(--mono); letter-spacing: 0.1em; text-transform: uppercase;
+}
+.trk-knobs-tag b { font-size: 26px; line-height: 0.92; }
+/* its knobs are the interface's here: their travel in ink */
+.trk-knobs .page-knobs { flex: 1 1 auto; --tone: var(--ink); }
+@media (max-width: 600px) {
+  .trk-knobs-tag { width: 56px; padding: 0 8px; align-items: center; }
+}
+
+/* choosing a track: one plate of four, each with its band along the top; the chosen one in negative */
+.track-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: var(--edge-w) solid var(--edge); flex: none; }
+.track-btn {
+  background: none; border: 0; border-left: var(--edge-w) solid var(--edge); padding: 10px 4px 6px; cursor: pointer; min-height: var(--h-big);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 0; color: var(--ink);
+  box-shadow: inset 0 4px 0 var(--tone);
+  transition: background-color 120ms var(--ease), color 120ms var(--ease);
+}
+.track-btn:first-child { border-left: 0; }
+.track-btn b { font: 700 var(--t) / 1.5 var(--mono); }
+.track-btn span { font: 600 var(--t-legend) / 1.5 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.7; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track-btn.on, .track-btn:active { background: var(--ink); color: var(--ground); }
+.engine-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; flex: none; }
+.engine-row label { display: inline-flex; align-items: center; gap: 8px; }
+.engine-row .lbl { font: 600 var(--t-legend) / 1.2 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; }
+
+/* the FM-1's pages: plates side by side sharing their outlines, each with its name as a panel's head and its
+   knobs parted by hairlines */
+.pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(296px, 1fr)); gap: 0; padding: 0 var(--edge-w) var(--edge-w) 0; flex: none; }
+.page { padding: 0; margin: 0 calc(var(--edge-w) * -1) calc(var(--edge-w) * -1) 0; display: flex; flex-direction: column; }
+.page h4 { margin: 0; padding: 10px 12px 8px; border-bottom: var(--hair-w) solid var(--line); }
+.page-knobs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); flex: 1; }
+.page-knobs > .knob { min-width: 0; padding: 12px 2px; border-left: var(--hair-w) solid var(--line); }
+.page-knobs > .knob:nth-child(4n + 1) { border-left: 0; }
+.page-knobs > .knob:nth-child(n + 5) { border-top: var(--hair-w) solid var(--line); }
+.span2 { grid-column: 1 / -1; }
+/* NOTES: the pattern's knobs bare in a row, the tools beside them, the roll under both */
+.pages.one { grid-template-columns: minmax(0, 1fr); padding: 0; }
+.pages.one .page { border: 0; background: none; margin: 0; }
+.pages.one .page h4 { display: none; }
+.pages.one .page-knobs { display: flex; gap: 22px; }
+.pages.one .page-knobs > .knob { padding: 0; border: 0; flex: none; }
+@media (min-width: 901px) {
+  .device-body[aria-label="NOTES"] { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 40px; align-items: center; align-content: start; grid-auto-rows: max-content; }
+  .device-body[aria-label="NOTES"] > :is(.track-picker, .keyboard-wrap), .device-body[aria-label="NOTES"] .step-scroll { grid-column: 1 / -1; }
+  .device-body[aria-label="NOTES"] > .steps-wrap { display: contents; }
+  .device-body[aria-label="NOTES"] > .pages.one { grid-row: 2 / span 2; }
+  .device-body[aria-label="NOTES"] .steps-tools { grid-column: 2; align-self: end; }
+  .device-body[aria-label="NOTES"] .steps-hint { grid-column: 2; align-self: start; margin-top: -8px; }
+}
+.tools .row { padding: 12px; }
+
+/* ---- the knob (parts.css draws it; here its place in a row, and the app's own states) ---- */
+.knob { cursor: ns-resize; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; }
+.knob:focus-visible [data-slot="knob-control"] { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 50%; }
+.knob-svg { overflow: visible; }
+.knob :is(.knob-label, .knob-value) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.knob.fixed { cursor: default; }
+/* the FM-1 moved it: its cap prints in ink for a moment */
+.knob.flash .ring { animation: knob-moved .7s var(--ease); }
+@keyframes knob-moved { 0% { fill: var(--ink); } 100% { fill: var(--ground); } }
+
+/* ---- the keyboard and the pads (cream keys, ink sharps, a held key peach) ---- */
+.keyboard-wrap { flex: none; margin-top: auto; }
+.kb-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; min-height: var(--h); }
+.kb-title { flex: 1; text-align: center; }
+.keyboard-wrap [data-slot="keys"] { height: clamp(112px, 21vh, 190px); }
+.keyboard-wrap [data-slot="pads"] { height: auto; }
+/* why a note would not sound: a line outlined in ink, its lamp the only colour */
+.kb-problem, .warn-line {
+  margin: 8px 0 0; padding: 8px 10px; border: var(--edge-w) solid var(--edge); font: 400 var(--t) / 18px var(--mono);
+  display: flex; gap: 10px; align-items: baseline;
+}
+:is(.kb-problem, .warn-line)::before { content: ''; flex: none; width: 8px; height: 8px; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--warn); }
+.kb-problem[hidden] { display: none; }
+.warn-line { margin: 0; }
+
+/* ---- NOTES: the pattern (the app's own grid: a hand paints it; drawn as the roll is) ---- */
+.steps-wrap { display: flex; flex-direction: column; gap: 12px; min-height: 0; flex: none; }
+.steps-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.steps-wrap .hint { margin: 0; }
+.step-scroll {
+  overflow: auto; border: var(--edge-w) solid var(--edge); position: relative;
+  /* as tall as the window leaves under the bar and the screens' keys: the roll scrolls inside it, the page does not
+     drag along (contain), and a fling ends on a row */
+  max-height: max(260px, calc(100dvh - 132px)); overscroll-behavior: contain; scroll-padding-top: 22px;
+}
+/* the ruler: the steps' numbers, sticky over the grid (its corner over the lane names too) */
+.ruler {
+  position: sticky; top: 0; z-index: 2; height: 20px; display: flex; align-items: center; padding-left: 5px;
+  font: 600 var(--t-legend) / 1 var(--mono); letter-spacing: 0.1em; color: transparent;
+  background: var(--ground); border-bottom: var(--hair-w) solid var(--edge);
+}
+.ruler.beat { color: var(--ink); border-left: var(--hair-w) solid var(--edge); }
+.ruler.corner { left: 0; z-index: 3; border-right: 1.5px solid var(--edge); }
+.ruler.col-on { background: color-mix(in oklab, var(--ink) 12%, var(--ground)); border-left: var(--hair-w) solid var(--stop); }
+.step-grid { display: grid; gap: 0; min-width: max-content; user-select: none; -webkit-user-select: none; }
+/* a row's name: a white key on the paper, a black key in ink */
+.lane-name {
+  font: 600 var(--t-legend) / 1 var(--mono); letter-spacing: 0.04em; color: var(--ink); padding: 0 5px; display: flex; align-items: center;
+  position: sticky; left: 0; background: var(--ground); z-index: 1; white-space: nowrap;
+  border-right: 1.5px solid var(--edge); border-bottom: var(--hair-w) solid var(--line);
+}
+.lane-name.black { background: var(--ink); color: var(--ground); }
+.step-grid button.lane-name { border-width: 0 1.5px var(--hair-w) 0; border-style: solid; border-color: var(--line); border-right-color: var(--edge); cursor: pointer; text-align: left; }
+/* a note held on the FM-1: its row's name in peach, as the keyboard holds a key */
+.lane-name[data-held] { background: var(--peach); color: var(--ultramarine); }
+/* a step: hairlines, a line of ink before each beat; a black key's row a shade of ink; a note in the track's
+   band, outlined in ink; the column that sounds washed in ink behind a vermilion line, its notes in negative */
+.cell {
+  height: 22px; min-width: 22px; padding: 0; cursor: pointer; background: none; border: 0;
+  border-left: var(--hair-w) solid var(--line); border-bottom: var(--hair-w) solid var(--line);
+  font: 600 var(--t-legend) / 1 var(--mono); color: var(--ultramarine);
+}
+.cell.beat { border-left-color: var(--edge); }
+.cell.black { background: color-mix(in oklab, var(--ink) 6%, transparent); }
+.cell.col-on { background: var(--selected); border-left-color: var(--stop); }
+.cell.on { background: var(--tone); border: var(--hair-w) solid var(--edge); }
+/* a drum hit's level, flat: a ghost fills a third of the step, a soft one two thirds, a hard one all of it
+   inside a heavier outline */
+.cell.on.ghost { background: linear-gradient(to top, var(--tone) 0 34%, transparent 34%); }
+.cell.on.soft { background: linear-gradient(to top, var(--tone) 0 67%, transparent 67%); }
+.cell.on.hard { border-width: var(--edge-w); }
+/* a step that stretches the note before it: hatched in the band */
+.cell.tie { background: repeating-linear-gradient(135deg, var(--tone) 0 2px, transparent 2px 6px); }
+.cell.on.tie { background: repeating-linear-gradient(135deg, var(--tone) 0 4px, transparent 4px 6px); }
+.cell.on.col-on { background: var(--ink); color: var(--ground); }
+.cell:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) {
+  .cell:not(.on, .tie, .col-on):hover { background: var(--hover); }
+  .step-grid button.lane-name:not(.black, [data-held]):hover { background: var(--line); }
+}
+/* how far a long job is: a measure outlined in ink, filled with ink */
+.progress { height: 11px; border: 1.5px solid var(--edge); overflow: hidden; }
+.progress-fill { height: 100%; width: 100%; background: var(--ink); transform-origin: left; transform: scaleX(0); transition: transform .1s linear; }
+
+/* ---- dialogs and messages (ui.css draws the plate; m-jolnir's insides) ---- */
+dialog.modal { padding: 0; max-height: calc(100dvh - 32px); }
+dialog.modal.wide { width: min(640px, calc(100vw - 32px)); }
+dialog.modal::backdrop { background: color-mix(in oklab, var(--ground) 70%, transparent); }
+/* a dialog comes in from almost its size, centred (a modal has no trigger to grow from); its backdrop fades */
+dialog.modal[open] { opacity: 1; transform: none; transition: opacity var(--dur-base) var(--ease), transform var(--dur-base) var(--ease); }
+dialog.modal[open]::backdrop { opacity: 1; transition: opacity var(--dur-base) var(--ease); }
+@starting-style {
+  dialog.modal[open] { opacity: 0; transform: scale(0.97); }
+  dialog.modal[open]::backdrop { opacity: 0; }
+}
+.modal-body { overflow: auto; }
+.modal-body p { margin: 0 0 8px; font: 400 14px / 1.5 var(--head); }
+/* a dialog's help is read, so it is set in Geist, only softer */
+.modal-body p.hint { font: 400 var(--t-body) / 1.5 var(--head); color: var(--soft); }
+.modal-body ul { margin: 0 0 8px; padding-left: 20px; font: 400 14px / 1.5 var(--head); }
+.form-grid { display: grid; grid-template-columns: 1fr auto; gap: 10px 14px; align-items: center; }
+.form-grid > label { font: 600 var(--t-legend) / 1.3 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; }
+.form-grid > select { max-width: min(46vw, 280px); }
+.form-grid .progress { grid-column: 1 / -1; }
+.toasts { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: grid; gap: 12px; z-index: 100; width: min(440px, calc(100vw - 32px)); pointer-events: none; margin: 0; padding: 0 6px 6px 0; }
+@media (max-height: 520px) and (orientation: landscape) { .toasts { bottom: 12px; } }
+.toast { transition: opacity var(--dur-base) var(--ease), transform var(--dur-base) var(--ease); }
+/* a toast comes up from where it leaves to: the same direction both ways; it leaves faster than it came */
+@starting-style { .toast { opacity: 0; transform: translateY(6px); } }
+.toast.out { opacity: 0; transform: translateY(6px); transition-duration: var(--dur-fast); }
+
+/* ---- the learning mode: a word for what is pointed at (a tooltip: ink, small, no arrow) ---- */
+.help-tip { position: fixed; z-index: 60; max-width: min(320px, calc(100vw - 16px)); padding: 8px 10px;
+  background: var(--ink); color: var(--ground); font: 400 var(--t) / 18px var(--mono); pointer-events: none; }
+.help-tip[hidden] { display: none; }
+.help-tip b { display: block; font-weight: 700; margin-bottom: 2px; }
+.help-tip p { margin: 0; }
+.help-tip .help-tip-hint { margin-top: 6px; padding-top: 6px; border-top: var(--hair-w) solid color-mix(in oklab, var(--ground) 40%, transparent); }
+.help-tip .help-tip-hint::before { content: 'Tip: '; font-weight: 600; }
+/* the tour: the page set back under a wash of its own ground, the thing shown outlined in ink; its card floats
+   (the 5 px hollow shadow of what floats) */
+.tour-spot { position: fixed; z-index: 70; outline: var(--edge-w) solid var(--edge); box-shadow: 0 0 0 9999px color-mix(in oklab, var(--ground) 72%, transparent); left: 0; top: 0; pointer-events: none; transition: transform var(--dur-base) var(--ease), width var(--dur-base) var(--ease), height var(--dur-base) var(--ease); }
+.tour-card, .tour-offer { position: fixed; z-index: 71; width: min(340px, calc(100vw - 22px)); padding: 14px 16px 16px; background: var(--popover); color: var(--popover-foreground); border: var(--edge-w) solid var(--edge); box-shadow: var(--float); }
+.tour-card b, .tour-offer b { display: block; font: 400 var(--t-title) / 1.1 var(--display); text-transform: uppercase; margin-bottom: 8px; }
+.tour-card p, .tour-offer p { margin: 0 0 14px; font: 400 var(--t-body) / 1.5 var(--head); }
+.tour-count { margin-bottom: 6px; color: var(--faint); }
+.tour-btns { display: flex; gap: 10px; align-items: center; }
+.tour-btns .spacer { flex: 1; }
+.tour-offer { left: 12px; bottom: 16px; }
+@media (prefers-reduced-motion: reduce) {
+  .tour-spot { transition: none; }
+  /* fewer and gentler: the dialogs and toasts keep their fade, lose their movement */
+  dialog.modal[open], .toast, .toast.out { transform: none; }
+  @starting-style { dialog.modal[open], .toast { transform: none; } }
+  .section.next, .btn.busy { animation: none; }
+}
+
+/* the app's own keys show where the keyboard is: a vermilion ring */
+:is(.section, .track-btn, .trk-num, .trk-name, .trk-steps, .step-grid button.lane-name, .song-block, .last-touched):focus-visible {
+  outline: 2px solid var(--focus); outline-offset: -2px;
+}
+:is(.trk-num, .last-touched):focus-visible { outline-offset: 2px; }
+/* a thing printed in its band (a block, a note) may be the red band, the focus's own colour: the ring keeps a
+   line of paper inside it, so it shows on any band */
+:is(.song-block, .cell.on, .cell.tie):focus-visible { box-shadow: inset 0 0 0 4px var(--ground); }
+.song-block.on:focus-visible { box-shadow: inset 0 0 0 4px var(--ground), 3px 3px 0 var(--ink); }
+
+/* a finger leaves :hover behind on what it tapped: on a screen with no hover, hover draws nothing */
+@media (hover: none) {
+  [data-slot="button"]:hover:not(:active, .on, [aria-pressed="true"], [data-on], [data-variant="primary"]) { background: transparent; }
+}
+
+/* ---- the last control moved on the FM-1: a tag with its lamp; the knob outlined ---- */
+.last-touched { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: 7px; height: 24px; padding: 0 8px; flex: none;
+  font: 600 var(--t-legend) / 1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink); background: transparent; border: 1.5px solid var(--edge); cursor: pointer; white-space: nowrap; }
+.last-touched::before { content: ''; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--go); }
+.last-touched:active { background: var(--ink); color: var(--ground); }
+@media (hover: hover) and (pointer: fine) { .last-touched:hover { background: var(--line); } }
+.knob.touched { outline: var(--hair-w) solid var(--edge); outline-offset: -4px; animation: touched-flash 1.2s var(--ease); }
+@keyframes touched-flash { 0% { background: var(--pressed); } 100% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .knob.touched, .knob.flash .ring { animation: none; } }
+@media (pointer: coarse) { .last-touched { height: var(--h-big); } }
+
+/* ---- a finger: nothing it must hit under 40 px (--h-big); the piano roll's rows as tall as a key */
+@media (pointer: coarse) {
+  .step-grid :is(.cell, .lane-name) { height: var(--h-big); }
+  .step-grid .cell { min-width: var(--h-big); }
+  .switch { min-height: var(--h-big); }
+  .trk-cells i { height: 40px; }
+}
+
+/* ---- HOME: the oscilloscope (parts.css's scope) and the sound's four knobs, two plates of one outline ---- */
+.home { display: flex; flex-direction: column; flex: none; }
+.home > .track-picker { margin-bottom: 12px; }
+.home-screen { position: relative; border: var(--edge-w) solid var(--edge); }
+.home-scope { height: clamp(140px, 30vh, 230px); border: 0; }
+.scope-audio { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--ground); }
+.home-knobs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: var(--edge-w) solid var(--edge); border-top: 0; }
+.home-knobs > .knob { min-width: 0; padding: 14px 2px; border-left: var(--hair-w) solid var(--line); }
+.home-knobs > .knob:first-child { border-left: 0; }
+/* a phone lying down: the scope and its knobs side by side, so the keys fit under them */
+@media (max-height: 520px) and (orientation: landscape) {
+  .device-body { padding: 12px; gap: 12px; }
+  .home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 34%); }
+  .home > .track-picker { grid-column: 1 / -1; margin-bottom: 8px; }
+  .home-scope { height: 136px; }
+  .home-knobs { grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: var(--edge-w) solid var(--edge); border-left: 0; }
+  .home-knobs > .knob { padding: 6px 2px; }
+  .home-knobs > .knob:nth-child(odd) { border-left: 0; }
+  .home-knobs > .knob:nth-child(n + 3) { border-top: var(--hair-w) solid var(--line); }
+  .keyboard-wrap [data-slot="keys"] { height: 112px; }
+}
+@media (max-width: 600px) {
+  .device-body { padding: 12px; gap: 12px; }
+}
+
+/* ---- SONG: the order as blocks as wide as their bars, each in its section's band ---- */
+.song { display: flex; flex-direction: column; gap: 16px; flex: none; }
+.song-head { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+.song-total { color: var(--faint); }
+.song-state { display: inline-flex; align-items: center; gap: 7px; }
+/* the blocks: plates of one outline, each a flat band with its letter in the display face; an empty one dashed
+   (a place where a loop would be); the chosen one lifted by a hard shadow, the one that plays in negative */
+.song-lane { display: flex; gap: 0; align-items: stretch; overflow-x: auto; min-height: 76px; padding: 0 4px 4px 0; }
+.song-block {
+  position: relative; flex: 1 1 0; min-width: 56px; margin-left: calc(var(--edge-w) * -1); padding: 8px 18px 8px 10px; cursor: pointer;
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 4px; overflow: hidden;
+  background: var(--tone); border: var(--edge-w) solid var(--edge); color: var(--ultramarine); text-align: left; touch-action: pan-x;
+}
+.song-block:first-child { margin-left: 0; }
+.song-block b { font-size: 22px; line-height: 0.92; }
+.song-block span:not(.song-grip) { font: 600 var(--t-legend) / 1.2 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.song-block.on { box-shadow: 3px 3px 0 var(--ink); z-index: 1; }
+.song-block.empty { background: transparent; border-style: dashed; color: var(--ink); }
+.song-block.playing { background: var(--ink); color: var(--ground); z-index: 1; }
+/* how far the entry playing is: the one vermilion line along its foot */
+.song-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--stop); transform-origin: left; transform: scaleX(0); }
+/* its right edge stretches it: a grip as wide as a finger needs */
+.song-grip { position: absolute; right: 0; top: 0; bottom: 0; width: 16px; cursor: ew-resize; touch-action: none; }
+.song-grip::after { content: ''; position: absolute; right: 6px; top: calc(50% - 6px); width: 2px; height: 12px; background: currentColor; }
+@media (pointer: coarse) { .song-grip { width: 24px; } .song-block { padding-right: 26px; } }
+.song-add { margin-left: 16px; flex: none; align-self: center; }
+/* the keys that add a section: each says which by a chip of its band */
+.song-add > [data-slot="button"]::before { content: ''; width: 8px; height: 8px; flex: none; background: var(--tone); border: 1.5px solid var(--ink); }
+@media (max-width: 600px) {
+  .song-lane { flex-wrap: wrap; }
+  .song-add { flex-basis: 100%; margin: 12px 0 0; }
+  .song-add > * { flex: 1 1 0; }
+}
+.song-entry { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; border: var(--edge-w) solid var(--edge); padding: 12px; }
+.song-entry .seg > [data-slot="button"][style*="--hue"]::before { content: ''; width: 8px; height: 8px; flex: none; background: var(--tone); border: 1.5px solid currentColor; }
+.song-mode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font: 400 var(--t) / 18px var(--mono); }
+.song-export { padding: 12px 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+.song-export .hint { margin: 0; }
+.song-export .row { gap: 16px; }
+
+/* a checkbox is drawn 18 px but a finger needs 40: an invisible margin of the box itself takes the touch */
+@media (pointer: coarse) {
+  input[data-slot="checkbox"] { position: relative; }
+  input[data-slot="checkbox"]::after { content: ''; position: absolute; inset: -11px; }
+}

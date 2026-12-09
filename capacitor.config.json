@@ -1,0 +1,10 @@
+{
+  "appId": "com.lofisons.mjolnir",
+  "appName": "m-jolnir",
+  "webDir": "build/www",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

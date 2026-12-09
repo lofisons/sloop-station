@@ -1,0 +1,32 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* m-jolnir's bands: nine flat inks, one per thing (a track, a section, a block of the song). */
+
+:root {
+
+  --tone-l: 0.68;
+  --tone-c: 0.15;
+  --tone-ink-l: 0.46;
+  --tone-ink-c: 0.16;
+  --tone-fill-l: 0.88;
+  --tone-fill-c: 0.07;
+}
+
+.dark {
+  --tone-ink-l: 0.86;
+  --tone-ink-c: 0.09;
+  --tone-fill-l: 0.48;
+  --tone-fill-c: 0.14;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --tone-ink-l: 0.86;
+    --tone-ink-c: 0.09;
+    --tone-fill-l: 0.48;
+    --tone-fill-c: 0.14;
+  }
+}
+[style*="--hue"] {
+  --tone: oklch(calc(var(--tone-l) + var(--band-dl, 0)) calc(var(--tone-c) * var(--band-k, 1)) var(--hue));
+  --tone-ink: oklch(calc(var(--tone-ink-l) + var(--band-dl, 0) * 0.5) calc(var(--tone-ink-c) * var(--band-k, 1)) var(--hue));
+  --tone-fill: oklch(var(--tone-fill-l) calc(var(--tone-fill-c) * var(--band-k, 1)) var(--hue));
+}
