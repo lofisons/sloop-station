@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // HOME's oscilloscope, as SLOOP draws it (ui_draw.c graph_scope: a rising zero crossing holds it still) and as
-// lofisounds draws a scope (core/scope.js): sand on the ground with a long exposure, a dotted zero line, readings in
-// its corners. It paints what the FM-1's USB audio plays (src/audio/input.js).
+// lofisounds 2.0 prints a scope (core/scope.js, react/Scope.tsx): the signal as one 2 px line of ink over its
+// register, the same line printed again a little down and to the right in the track's colour; no trail. Readings
+// in its corners. It paints what the FM-1's USB audio plays (src/audio/input.js).
 import { h } from './dom.js';
-import { SCOPE, trigger, sampleY, grain, sand } from '../lofisounds/core/scope.js';
+import { SCOPE, trace } from '../lofisounds/core/scope.js';
 
 export class Scope {
   /** source(): {wave: Float32Array, peak} or null (no audio). */
@@ -12,15 +13,18 @@ export class Scope {
     this.canvas = h('canvas', { 'data-slot': 'scope-canvas', 'aria-hidden': 'true' });
     this.corners = {};
     const corner = (c) => (this.corners[c] = h('div', { 'data-slot': 'scope-reading', 'data-corner': c }));
-    this.el = h('div.lofi-scope.home-scope', { role: 'img' }, this.canvas,
+    this.el = h('div.lofi-scope.home-scope', { role: 'img', 'data-slot': 'scope' }, this.canvas,
       corner('top-left'), corner('top-right'), corner('bottom-left'), corner('bottom-right'));
-    this.rnd = sand(7);
     this._raf = 0;
+    this._frames = 0;
+    // the inks are read from the sheet, and again when the system changes theme
+    this._stale = () => { this._colors = null; };
+    document.addEventListener('themechange', this._stale);
     this._frame = () => { this._paint(); this._raf = requestAnimationFrame(this._frame); };
   }
 
   start() { if (!this._raf) this._raf = requestAnimationFrame(this._frame); }
-  stop() { cancelAnimationFrame(this._raf); this._raf = 0; }
+  stop() { cancelAnimationFrame(this._raf); this._raf = 0; document.removeEventListener('themechange', this._stale); }
 
   /** A corner's reading: nodes or text. */
   read(corner, ...content) { this.corners[corner].replaceChildren(...content.filter((c) => c !== null && c !== undefined)); }
@@ -38,40 +42,29 @@ export class Scope {
     if (!size) return;
     const { w, h: hh, dpr } = size;
     const g = this.canvas.getContext('2d');
-    if (!this._colors) {
+    if (!this._colors || ++this._frames % 60 === 0) {
+      // the canvas carries its inks as tokens (lofisounds.css): the line in ink, its register in the track's colour
       const cs = getComputedStyle(this.canvas);
-      this._colors = { ground: cs.backgroundColor, ink: cs.color, line: cs.borderTopColor };
+      this._colors = { ink: cs.color, register: cs.outlineColor };
     }
     const col = this._colors;
-    // the long exposure: what was drawn fades under the ground
-    g.globalAlpha = 1 - SCOPE.exposure;
-    g.fillStyle = col.ground;
-    g.fillRect(0, 0, w, hh);
-    g.globalAlpha = 1;
-    // the zero line, dotted
-    g.fillStyle = col.line;
-    const step = SCOPE.dots * dpr;
-    for (let x = 0; x < w; x += step) g.fillRect(x, Math.round(hh / 2), dpr, dpr);
+    // a print has no trail: each frame is the whole picture
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, w, hh);
     const s = this.source();
     if (!s) return;
-    const { wave } = s;
-    const t0 = trigger(wave);
-    const n = Math.floor(wave.length / 2);
-    g.fillStyle = col.ink;
-    const grains = Math.max(1, Math.round(w / n / dpr) + 1);
-    let py = sampleY(wave[t0], hh);
-    for (let i = 1; i < n; i++) {
-      const x0 = ((i - 1) / (n - 1)) * w, x1 = (i / (n - 1)) * w;
-      const y = sampleY(wave[t0 + i], hh);
-      for (let k = 0; k < grains; k++) {
-        const a = grain(this.rnd());
-        if (a === null) continue;
-        const f = k / grains;
-        g.globalAlpha = a;
-        g.fillRect(x0 + (x1 - x0) * f, py + (y - py) * f, dpr * 1.5, dpr * 1.5);
-      }
-      py = y;
-    }
-    g.globalAlpha = 1;
+    const pts = trace(s.wave, w / dpr, hh / dpr);
+    if (!pts.length) return;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.lineWidth = SCOPE.line;
+    g.lineJoin = 'round';
+    const stroke = (colour, off) => {
+      g.strokeStyle = colour;
+      g.beginPath();
+      pts.forEach(([x, y], i) => (i ? g.lineTo(x + off, y + off) : g.moveTo(x + off, y + off)));
+      g.stroke();
+    };
+    stroke(col.register, SCOPE.register);
+    stroke(col.ink, 0);
   }
 }

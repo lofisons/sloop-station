@@ -23,21 +23,31 @@ export function h(tag, props = {}, ...children) {
   }
   append(el, children);
   if (el.localName === 'button') skinKey(el);
+  else if (el.localName === 'select' || el.localName === 'input') skinField(el);
   return el;
 }
 
 /**
  * lofisounds' keys (ui.css): a button is drawn by its data-slot, data-variant and data-size. The app's own
- * classes say which: .btn (a key; .primary, .danger, .small, .big), .mini (a dense key). A key that stays on is
- * .on (styles.css draws it inverted, as ui.css draws a pressed key).
+ * classes say which: .btn (a key, 32 high; .primary, the one lifted key of a view; .danger; .big, 40 high;
+ * .icon, square), .mini (a square key for a letter: M, S). A key that stays on is .on (styles.css draws it
+ * as ui.css draws a pressed key: the ink negative).
  */
 function skinKey(el) {
   const c = el.classList;
   if (el.dataset.slot || !(c.contains('btn') || c.contains('mini'))) return;
   el.dataset.slot = 'button';
-  el.dataset.variant = c.contains('primary') ? 'primary' : c.contains('danger') ? 'destructive' : 'default';
-  if (c.contains('mini') || c.contains('small')) el.dataset.size = 'sm';
-  else if (c.contains('big')) el.dataset.size = 'lg';
+  el.dataset.variant = c.contains('primary') ? 'primary' : c.contains('danger') ? 'destructive' : c.contains('quiet') ? 'ghost' : 'default';
+  if (c.contains('big')) el.dataset.size = c.contains('icon') ? 'icon-lg' : 'lg';
+  else if (c.contains('mini') || c.contains('icon')) el.dataset.size = 'icon';
+}
+
+/** lofisounds' fields (ui.css): a field, a list and a checkbox are drawn by their data-slot too. */
+function skinField(el) {
+  if (el.dataset.slot) return;
+  if (el.localName === 'select') el.dataset.slot = 'select-trigger';
+  else if (el.type === 'checkbox') el.dataset.slot = 'checkbox';
+  else if (el.type === 'text' || el.type === 'number') el.dataset.slot = 'input';
 }
 
 function append(el, children) {
@@ -56,7 +66,7 @@ export function svg(tag, attrs = {}, ...children) {
   return el;
 }
 
-// lofisounds' message (ui.css): a hairline box, its LED the only colour
+// lofisounds' message (ui.css): a plate that floats (outlined, lifted), its LED the only colour
 const TOAST_TYPE = { ok: 'success', warn: 'warning', error: 'error', info: 'info', busy: 'loading' };
 let toastBox = null;
 function dismiss(t) {
@@ -85,12 +95,13 @@ export function dialog(title, body, buttons = [{ label: t('Close'), value: true,
   return new Promise((resolve) => {
     // body may be a function of close(value), for dialogs whose own content answers them (a list to pick from)
     const content = typeof body === 'function' ? body((v) => close(v)) : body;
-    // lofisounds' dialog (ui.css): a hairline box, its title in Geist, its keys at its foot, the safe one first
+    // lofisounds' dialog (ui.css): a plate that floats, its question in the display face, its keys (the big
+    // ones) at its foot, the safe one first
     const id = `dlg-${++dialogs}`;
     const dlg = h(`dialog.modal${wide ? '.wide' : ''}`, { 'data-slot': 'dialog-content', 'aria-labelledby': id },
       h('div', { 'data-slot': 'dialog-header' }, h('h2', { id, 'data-slot': 'dialog-title' }, title)),
       h('div.modal-body', { 'data-slot': 'dialog-body' }, content),
-      h('div.modal-actions', { 'data-slot': 'dialog-footer' }, buttons.map((b) => h(`button.btn${b.primary ? '.primary' : ''}${b.danger ? '.danger' : ''}`, {
+      h('div.modal-actions', { 'data-slot': 'dialog-footer' }, buttons.map((b) => h(`button.btn.big${b.primary ? '.primary' : ''}${b.danger ? '.danger' : ''}`, {
         type: 'button', onclick: () => close(b.value),
       }, b.label))));
     const close = (v) => { dlg.close(); dlg.remove(); resolve(v); };
@@ -122,15 +133,16 @@ export function pressable(el, { onClick, onLong, ms = 550 }) {
 }
 
 // ---- icons: lofisounds' (Remix paths on a 24 grid, named by what they do), in currentColor -------------------
-/** An icon by what it does (`play`, `stop`, `record`, `settings`…): 16 px, 12 in a dense row. */
-export function icon(name, size = 16) {
-  return svg('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'currentColor', 'aria-hidden': 'true', 'data-icon': name },
+/** An icon by what it does (`play`, `stop`, `record`, `settings`…): 16 px. */
+export function icon(name, size = 16, signal = null) {
+  // an icon that signals (record) says so: ui.css prints it in vermilion until its key is down
+  return svg('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'currentColor', 'aria-hidden': 'true', 'data-icon': name, ...(signal ? { 'data-signal': signal } : {}) },
     svg('path', { d: ICONS[name] || ICONS.more }));
 }
 
 /** A key's face: its icon and, if any, its word. An icon alone keeps its name for screen readers (aria-label). */
 export function setKey(el, name, word = '') {
-  clear(el, icon(name, el.dataset.size === 'sm' ? 12 : 16), word ? h('span', {}, word) : null);
+  clear(el, icon(name), word ? h('span', {}, word) : null);
   if (word && el.hasAttribute('aria-label')) el.setAttribute('aria-label', word);
   return el;
 }

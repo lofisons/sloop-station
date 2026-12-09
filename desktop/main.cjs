@@ -24,7 +24,7 @@ let win = null;
 function createWindow() {
   win = new BrowserWindow({
     width: 1400, height: 900, minWidth: 360, minHeight: 520,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0a0a0a' : '#ffffff', // the theme's ground, before the page paints
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#2119c4' : '#f7ead7', // the theme's ground (ultramarine, paper), before the page paints
     title: 'm-jolnir', autoHideMenuBar: true,
     icon: path.join(ROOT, 'assets', 'icon-512.png'),
     webPreferences: {

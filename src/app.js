@@ -70,8 +70,13 @@ class App {
     this.statusEl = h('button.btn.status', { type: 'button', 'data-help': 'ui:status', onclick: () => (this.dev ? this.connectionDialog() : this.connect()) },
       h('i.dot', { 'data-slot': 'led' }), h('span', {}, t('Not connected')));
     this.playBtn = h('button.btn.play', { type: 'button', 'data-help': 'ui:fm1-play', 'aria-label': t('Play / Stop'), title: t('PLAY / STOP on the FM-1'), disabled: true, onclick: () => this.dev?.play(2).catch(this._err) }, icon('play'));
-    this.recBtn = h('button.btn.rec', { type: 'button', 'data-help': 'ui:fm1-rec', 'aria-label': t('Record on the FM-1'), title: t('REC: records into the FM-1’s sequencer'), disabled: true, onclick: () => this.dev?.live(4).catch(this._err) }, icon('record'));
-    this.posEl = h('span.position', { 'data-help': 'ui:position' });
+    this.recBtn = h('button.btn.rec', { type: 'button', 'data-help': 'ui:fm1-rec', 'aria-label': t('Record on the FM-1'), title: t('REC: records into the FM-1’s sequencer'), disabled: true, onclick: () => this.dev?.live(4).catch(this._err) }, icon('record', 16, 'stop'));
+    // the tempo in the screen's numerals, its legend (BPM, the section or where the song is), and the bar's
+    // sixteen steps as ticks (a beat taller), the one that sounds in vermilion: an ornament, said by the words
+    this.bpmEl = h('b.pos-bpm');
+    this.whereEl = h('span.pos-where');
+    this.beatEl = h('span.pos-beat', { 'aria-hidden': 'true' }, Array.from({ length: 16 }, () => h('i')));
+    this.posEl = h('span.position', { 'data-help': 'ui:position', hidden: true }, this.bpmEl, this.whereEl, this.beatEl);
     this.meterEl = h('div.in-meter', { 'data-help': 'ui:meter', title: t('The FM-1’s USB audio level') }, h('div'));
     const header = h('header.top', {},
       // lofisons' identity: the app's name in lowercase in its corner, no logo (the icon is for the system)
@@ -80,7 +85,9 @@ class App {
       h('div.transport', { role: 'group', 'aria-label': t('Transport') }, this.playBtn, this.recBtn, this.posEl),
       this.meterEl,
       h('div.spacer'),
-      h('button.btn.icon.settings-btn', { type: 'button', title: t('Settings'), 'aria-label': t('Settings'), 'data-help': 'ui:settings', onclick: () => this.settingsDialog() }, icon('settings')));
+      // the name again in katakana: an ornament, never read
+      h('span.kana', { 'data-slot': 'kana', lang: 'ja', 'aria-hidden': 'true' }, 'ミョルニル'),
+      h('button.btn.icon.quiet.settings-btn', { type: 'button', title: t('Settings'), 'aria-label': t('Settings'), 'data-help': 'ui:settings', onclick: () => this.settingsDialog() }, icon('settings')));
     clear(document.getElementById('header'), header);
   }
 
@@ -96,10 +103,18 @@ class App {
     this.playBtn.classList.toggle('on', st.playing);
     if (this.playBtn.dataset.playing !== String(st.playing)) { this.playBtn.dataset.playing = String(st.playing); setKey(this.playBtn, st.playing ? 'stop' : 'play'); }
     this.recBtn.classList.toggle('on', !!st.recTracks || st.recWait);
-    let pos = `${st.bpm} BPM`;
+    let pos = 'BPM';
     if (st.songPlays) pos += ` · SONG ${st.songEntry + 1}/${st.songEntries}`;
     else if (st.section >= 0) pos += ` · ${SECTION_NAMES[st.section]}${st.sectionNext >= 0 && st.sectionNext !== st.section ? `→${SECTION_NAMES[st.sectionNext]}` : ''}`;
-    this.posEl.textContent = pos;
+    this.posEl.hidden = false;
+    this.bpmEl.textContent = String(st.bpm);
+    this.whereEl.textContent = pos;
+    // where the bar is: the selected track's step, on a bar of sixteen
+    const at = st.playing ? (st.tracks[this.dev?.sel ?? 0]?.step ?? -1) % 16 : -1;
+    if (at !== this._beatAt) {
+      this._beatAt = at;
+      [...this.beatEl.children].forEach((b, i) => { b.className = i === at ? 'now' : i < at ? 'done' : ''; });
+    }
   }
 
   _meterLoop() {
@@ -205,7 +220,7 @@ class App {
     if (this.mock) this.audio.detach();
     this.mock = null;
     this.playBtn.disabled = this.recBtn.disabled = true;
-    this.posEl.textContent = '';
+    this.posEl.hidden = true;
     this.panel.setDevice(null);
     this._setStatus(t('Not connected'));
   }

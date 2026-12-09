@@ -82,7 +82,7 @@ export class StepEditor {
     const len = this.len;
     const lenBtn = (label, title, fn, dis) => h('button.btn.small', { type: 'button', title, disabled: dis || this._busy, onclick: fn }, label);
     const tools = h('div.steps-tools', {},
-      h('span.len-ctl', { 'data-help': 'ui:steps-len' },
+      h('span.len-ctl.seg', { 'data-help': 'ui:steps-len' },
         lenBtn('−', t('One step less'), () => this.setLength(len - 1), len <= 1),
         h('b', { title: t('Pattern length (LEN)') }, t('{n} steps', { n: len })),
         lenBtn('+', t('One step more'), () => this.setLength(len + 1), len >= this.dev.info.nStep),
@@ -90,10 +90,10 @@ export class StepEditor {
       this.drum ? null : h('span.seg', { role: 'group', 'aria-label': t('Tool'), 'data-help': 'ui:steps-tool' },
         ...[['note', 'draw', t('Notes')], ['tie', 'cut', t('Tie')]].map(([k, ic, label]) => h(`button.btn.small${this.tool === k ? '.on' : ''}`, {
           type: 'button', 'aria-pressed': String(this.tool === k), onclick: () => { this.tool = k; this.render(); },
-        }, icon(ic, 12), label))),
+        }, icon(ic), label))),
       this.drum ? null : h('span.seg', { 'data-help': 'ui:steps-oct' },
-        h('button.btn.small', { type: 'button', title: t('Octave down'), onclick: () => this._scrollOctave(-1) }, icon('down', 12), '8va'),
-        h('button.btn.small', { type: 'button', title: t('Octave up'), onclick: () => this._scrollOctave(1) }, icon('up', 12), '8va')),
+        h('button.btn.small', { type: 'button', title: t('Octave down'), onclick: () => this._scrollOctave(-1) }, icon('down'), '8va'),
+        h('button.btn.small', { type: 'button', title: t('Octave up'), onclick: () => this._scrollOctave(1) }, icon('up'), '8va')),
       h(`button.btn.small${this.audition ? '.on' : ''}`, {
         type: 'button', 'data-help': 'ui:steps-hear', 'aria-pressed': String(this.audition), title: t('Hear each hit or note as it goes in'),
         onclick: () => { this.audition = !this.audition; this.render(); },

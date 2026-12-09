@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The keyboard (lofisounds' keys) or, on the drum track, the pads: what you play here sounds on the FM-1 (MIDI notes
+// The keyboard (lofisounds' keys: cream keys, ink sharps, a held key in peach) or, on the drum track, the pads: what you play here sounds on the FM-1 (MIDI notes
 // on the track's channel), and what is played on the FM-1 lights here (its keys, MIDI OUT = KEYS; its sequencer, OUT
 // = SEQ). A line under it says why a note would not sound, when the FM-1's settings stop it.
 import { h, clear, icon } from './dom.js';
@@ -58,9 +58,9 @@ export class Keyboard {
     const ch = dev.channelOf(this.track);
     this.problem = h('p.kb-problem', { role: 'status' });
     const head = h('div.kb-head', {},
-      this.drum ? null : h('button.mini', { type: 'button', 'aria-label': t('Octave down'), disabled: this.octave <= 0, onclick: () => { this.octave--; this.render(); } }, icon('down', 12)),
+      this.drum ? null : h('button.mini', { type: 'button', 'aria-label': t('Octave down'), disabled: this.octave <= 0, onclick: () => { this.octave--; this.render(); } }, icon('down')),
       h('span.kb-title', {}, this.drum ? t('Pads · channel {ch}', { ch: ch || 'OFF' }) : t('C{o} · channel {ch}', { o: this.octave, ch: ch || 'OFF' })),
-      this.drum ? null : h('button.mini', { type: 'button', 'aria-label': t('Octave up'), disabled: this.octave >= 8, onclick: () => { this.octave++; this.render(); } }, icon('up', 12)));
+      this.drum ? null : h('button.mini', { type: 'button', 'aria-label': t('Octave up'), disabled: this.octave >= 8, onclick: () => { this.octave++; this.render(); } }, icon('up')));
     this.keys = new Map();
     const body = this.drum ? this._pads() : this._piano();
     clear(this.el, head, body, this.problem);

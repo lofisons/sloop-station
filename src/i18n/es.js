@@ -220,4 +220,8 @@ export const ES = {
   "{lane} · step {n}: {level}": "{lane} · paso {n}: {level}",
   "{n} entries · {b} bars · {d} at {bpm} BPM": "{n} entradas · {b} compases · {d} a {bpm} BPM",
   "{n} steps": "{n} pasos",
+  "playing": "suena",
+  "next": "siguiente",
+  "stored": "guardada",
+  "empty": "vacía",
 };

@@ -80,16 +80,18 @@ export class DevicePanel {
     if (!dev) {
       clear(this.root, h('div.empty-device', {},
         h('div.fm1-sketch', { 'aria-hidden': 'true' }, h('div.fm1-screen', {}, 'SLOOP'), h('div.fm1-knobs', {}, h('i'), h('i'), h('i'), h('i'))),
-        h('h3', {}, t('Connect your FM-1')),
+        // the view's one loud word, printed a little off register
+        h('h2', { 'data-slot': 'display', 'data-misprint': '' }, t('Connect your FM-1')),
         h('p', {}, t('Plug the M-VAVE FM-1 running SLOOP in over USB and press Connect. Its screens, knobs, tracks and notes show up here and move both ways.')),
         h('div.row', {},
-          h('button.btn.primary', { type: 'button', onclick: () => this.app.connect() }, t('Connect FM-1')),
-          h('button.btn', { type: 'button', onclick: () => this.app.startDemo() }, t('Try the demo')))));
+          h('button.btn.big.primary', { type: 'button', onclick: () => this.app.connect() }, t('Connect FM-1')),
+          h('button.btn.big', { type: 'button', onclick: () => this.app.startDemo() }, t('Try the demo')))));
       return;
     }
-    this.navEl = h('div.screens', { role: 'tablist', 'aria-label': t('FM-1 screens'), 'data-help': 'ui:screens' },
+    // lofisounds' tabs (ui.css): capitals, the open one over a line of ink
+    this.navEl = h('div.screens', { role: 'tablist', 'data-slot': 'tabs-list', 'aria-label': t('FM-1 screens'), 'data-help': 'ui:screens' },
       SCREENS.map((s) => h(`button.screen-key${this.screen === s ? '.on' : ''}`, {
-        type: 'button', role: 'tab', 'aria-selected': String(this.screen === s), 'data-help': SCREEN_HELP[s] || `fam:${s}`,
+        type: 'button', role: 'tab', 'data-slot': 'tabs-tab', 'aria-selected': String(this.screen === s), 'data-help': SCREEN_HELP[s] || `fam:${s}`,
         onclick: () => this.show(s),
       }, s)));
     this.touchedEl = h('button.last-touched', { type: 'button', hidden: true, 'data-help': 'ui:last-touched', onclick: () => this._goTouched() });
@@ -125,7 +127,8 @@ export class DevicePanel {
     const dev = this.dev;
     const desc = dev.descOf(scope, id, track);
     const knob = new Knob({
-      desc, value: dev.valueOf(scope, id, track), hue: scope ? null : bandHue(track),
+      // a knob of a track's sound prints its travel in the track's colour; plain (TRACKS, NOTES: the board's) in ink
+      desc, value: dev.valueOf(scope, id, track), hue: scope || opts.plain ? null : bandHue(track),
       size: opts.size || 'md',
       onInput: (v) => {
         const p = scope === SCOPE.GLOBAL ? dev.setGlobal(id, v) : dev.setParam(track, id, v);
@@ -145,10 +148,11 @@ export class DevicePanel {
     if (scope === SCOPE.GLOBAL) this.keyboard?._check();
   }
 
-  _page(pg, track) {
-    return h('section.page', {},
-      h('h4', { 'data-help': `page:${pg.title}` }, pg.title),
-      h('div.page-knobs', {}, pg.ids.map((id) => this._knob(pg.scope, id, pg.scope ? null : track).el)));
+  // a page of the FM-1: a plate, its name a panel's head in the display face, its knobs parted by hairlines
+  _page(pg, track, opts = {}) {
+    return h('section.page', { 'data-slot': 'card', 'data-help': opts.plain ? `page:${pg.title}` : undefined },
+      h('h4', { 'data-slot': 'display', 'data-size': 'title', 'data-help': `page:${pg.title}` }, pg.title),
+      h('div.page-knobs', {}, pg.ids.map((id) => this._knob(pg.scope, id, pg.scope ? null : track, opts).el)));
   }
 
   _trackPicker() {
@@ -180,7 +184,7 @@ export class DevicePanel {
     this.parts.push(scope);
     const knobs = homeParams(dev.info, dev.tracks[sel]?.engine ?? 0, drum)
       .map(({ scope: sc, id }) => this._knob(sc, id, sc ? null : sel).el);
-    const noAudio = this.app.audio.attached ? null : h('button.btn.small.scope-audio', { type: 'button', onclick: () => this.app.pickAudio() }, icon('mic', 12), t('Choose the FM-1’s audio'));
+    const noAudio = this.app.audio.attached ? null : h('button.btn.scope-audio', { type: 'button', onclick: () => this.app.pickAudio() }, icon('mic'), t('Choose the FM-1’s audio'));
     const wrap = h('div.home', { style: trackStyle(sel) },
       this._trackPicker(),
       h('div.home-screen', { 'data-help': 'ui:scope' }, scope.el, noAudio),
@@ -211,18 +215,22 @@ export class DevicePanel {
     const dev = this.dev;
     const live = dev.hasLive;
     const perform = h('div.perform', { 'data-help': 'ui:perform' },
+      h('div.seg', {},
       h('button.btn', { type: 'button', 'data-help': 'ui:fm1-fill', title: t('FILL while you hold it'), disabled: !live,
         onpointerdown: () => dev.layerKey(LAYER.GLO, 8, true).catch(this._err),
         onpointerup: () => dev.layerKey(LAYER.GLO, 8, false).catch(this._err),
         onpointerleave: (e) => { if (e.buttons) dev.layerKey(LAYER.GLO, 8, false).catch(() => {}); } }, 'FILL'),
       h('button.btn', { type: 'button', 'data-help': 'ui:fm1-undo', title: t('Undo on the FM-1'), disabled: !live, 'aria-label': t('Undo on the FM-1'), onclick: () => dev.live(5, 0).catch(this._err) }, icon('undo')),
       h('button.btn', { type: 'button', 'data-help': 'ui:fm1-undo', title: t('Redo on the FM-1'), disabled: !live, 'aria-label': t('Redo on the FM-1'), onclick: () => dev.live(5, 1).catch(this._err) }, icon('redo')),
-      h('button.btn', { type: 'button', 'data-help': 'ui:fm1-tap', title: t('Tap tempo'), disabled: !live, onclick: () => dev.layerTap(LAYER.GLO, 15).catch(this._err) }, 'TAP'),
+      h('button.btn', { type: 'button', 'data-help': 'ui:fm1-tap', title: t('Tap tempo'), disabled: !live, onclick: () => dev.layerTap(LAYER.GLO, 15).catch(this._err) }, 'TAP')),
       h('div.bpm-knob', {}, this._knob(SCOPE.GLOBAL, G.BPM, null, { size: 'sm' }).el));
     this.strips = dev.tracks.map((_, i) => this._strip(i));
-    clear(this.body, perform, this._sections(),
+    // as the board lays TRACKS out: the sections A to D with the tempo beside them, a row a track, the selected
+    // track's knobs, and the keyboard at the foot
+    clear(this.body, h('div.tracks-top', {}, this._sections(), perform),
       h('div.tracks', { role: 'list' }, this.strips.map((s) => s.el)),
       this._trackKnobs());
+    this._addKeyboard(this.body);
     this._onMix();
     this._readPatterns();
   }
@@ -231,7 +239,7 @@ export class DevicePanel {
   // sixteen squares (lit where a step holds a note, the playhead on the one playing), its level, mute and solo
   _strip(i) {
     const dev = this.dev;
-    const tile = h('button.trk-num', { type: 'button', 'data-help': 'ui:track-pick', 'aria-label': t('Select {t}', { t: trackName(i) }),
+    const tile = h('button.trk-num', { type: 'button', 'data-slot': 'display', 'data-size': 'title', 'data-help': 'ui:track-pick', 'aria-label': t('Select {t}', { t: trackName(i) }),
       onclick: () => this._select(i) }, String(i + 1));
     const name = h('span.trk-sound');
     const head = h('button.trk-name', { type: 'button', 'data-help': 'ui:edit', title: t('Edit this track (selects it on the FM-1)'),
@@ -239,7 +247,7 @@ export class DevicePanel {
     const cells = Array.from({ length: 16 }, () => h('i'));
     const page = h('span.trk-page');
     const steps = h('button.trk-steps', { type: 'button', 'data-help': 'ui:trk-steps', 'aria-label': t('Steps of {t}', { t: trackName(i) }),
-      onclick: () => { this._select(i); this.show('NOTES'); } }, h('span.trk-cells', {}, [0, 4, 8, 12].map((k) => h('span', {}, cells.slice(k, k + 4)))), page);
+      onclick: () => { this._select(i); this.show('NOTES'); } }, h('span.trk-cells', {}, [0, 4, 8, 12].map((k) => h('span', {}, cells.slice(k, k + 4)))));
     const meter = h('div.trk-meter');
     const fader = h('input.trk-fader', { type: 'range', min: 0, max: 127, step: 1, 'aria-label': t('Level {t}', { t: trackName(i) }),
       oninput: (e) => dev.setMix(i, { level: Number(e.target.value) }).catch(() => {}),
@@ -247,7 +255,7 @@ export class DevicePanel {
     const level = h('div.trk-level', { 'data-help': 'ui:strip' }, meter, h('div.trk-amount'), fader);
     const mute = h('button.mini.mute', { type: 'button', 'data-help': 'ui:mute', title: 'Mute', 'aria-label': t('Mute {t}', { t: trackName(i) }), onclick: () => this._mute(i) }, 'M');
     const solo = h('button.mini.solo', { type: 'button', 'data-help': 'ui:solo', title: 'Solo', 'aria-label': t('Solo {t}', { t: trackName(i) }), disabled: !dev.hasLive, onclick: () => dev.layerTap(LAYER.GLO, 4 + i).catch(this._err) }, 'S');
-    const el = h('div.trk', { role: 'listitem', style: trackStyle(i) }, tile, head, steps, level, h('div.trk-btns', {}, mute, solo));
+    const el = h('div.trk', { role: 'listitem', style: trackStyle(i) }, tile, head, steps, level, page, h('div.trk-btns', {}, mute, solo));
     return { el, tile, name, cells, page, meter, level, fader, mute, solo, i, at: -1 };
   }
 
@@ -257,10 +265,10 @@ export class DevicePanel {
     const i = dev.sel;
     const drum = dev.isDrum(i);
     const knobs = [[SCOPE.TRACK, P.SSWING], drum ? [SCOPE.GLOBAL, G.DRLVL] : [SCOPE.TRACK, P.LEVEL], [SCOPE.TRACK, P.SLEN], [SCOPE.TRACK, P.PAN]]
-      .map(([scope, id]) => this._knob(scope, id, scope === SCOPE.TRACK ? i : null))
+      .map(([scope, id]) => this._knob(scope, id, scope === SCOPE.TRACK ? i : null, { plain: true }))
       .filter(Boolean);
     return h('div.trk-knobs', { style: trackStyle(i), 'data-help': 'ui:trk-knobs' },
-      h('span.trk-knobs-tag', {}, h('b', {}, String(i + 1)), trackName(i)),
+      h('span.trk-knobs-tag', {}, h('b', { 'data-slot': 'display', 'data-size': 'title' }, String(i + 1)), h('span', {}, trackName(i))),
       h('div.page-knobs', {}, knobs.map((k) => k.el)));
   }
 
@@ -286,7 +294,8 @@ export class DevicePanel {
       c.className = n >= len ? 'out' : lit[n] === 1 ? 'note' : lit[n] === 2 ? 'tie' : '';
       if (n === at) c.classList.add('play');
     });
-    s.page.textContent = len > 16 ? `${page + 1}/${Math.ceil(len / 16)}` : '';
+    // which sixteen of its steps show, of how many (1/1 for a pattern of one bar), as the FM-1 says it
+    s.page.textContent = `${page + 1}/${Math.ceil(len / 16)}`;
     s.at = at;
   }
 
@@ -333,13 +342,13 @@ export class DevicePanel {
       const b = h('button.section', {
         type: 'button', style: sectionStyle(k), disabled: !live,
         title: store ? t('Store the loop playing now in section {s}', { s: name }) : t('Section {s}: plays on the next bar (stopped: loads it). Hold to store.', { s: name }),
-      }, h('span', {}, name));
+      }, h('span.section-name', { 'data-slot': 'display', 'data-size': 'title' }, name), h('span.section-state'));
       pressable(b, { onClick: () => this._section(k, store), onLong: () => this._section(k, true) });
       return b;
     });
     return h('div.sections', { 'data-help': 'ui:sections' },
       h('div.sections-head', {}, h('span', {}, store ? t('Store the loop in a section') : t('Sections'))),
-      h('div.section-row', {}, this.sectionBtns),
+      h('div.section-row', { role: 'group', 'aria-label': t('Sections') }, this.sectionBtns),
       !live ? h('p.hint', {}, t('Your SLOOP has no LIVE command (2.7+): update it for transport and sections.')) : null);
   }
 
@@ -369,10 +378,11 @@ export class DevicePanel {
     const sel = dev.sel;
     const pattern = buildPages(dev.info, { drum: dev.isDrum(sel) }).find((p) => p.title === 'PATTERN');
     const wrap = h('div.steps-wrap');
-    clear(this.body, this._trackPicker(), pattern ? h('div.pages.one', {}, this._page(pattern, sel)) : null, wrap);
+    clear(this.body, this._trackPicker(), pattern ? h('div.pages.one', {}, this._page(pattern, sel, { plain: true })) : null, wrap);
     this.steps = new StepEditor(wrap, dev, trackStyle);
     this.parts.push(this.steps);
     this.steps.load(sel);
+    this._addKeyboard(this.body);
   }
 
   // ---- SONG ---------------------------------------------------------------------------------------------
@@ -420,7 +430,7 @@ export class DevicePanel {
     clear(this.body,
       this._sections({ store: true }),
       h('p.hint', {}, t('Tap a section to store the loop playing now in it. TRACKS plays them; SONG puts them in order.')),
-      h('section.page.tools', { 'data-help': 'page:TOOLS' }, h('h4', {}, 'TOOLS'),
+      h('section.page.tools', { 'data-slot': 'card', 'data-help': 'page:TOOLS' }, h('h4', { 'data-slot': 'display', 'data-size': 'title' }, 'TOOLS'),
         h('div.row', {},
           tool(G.CLRSEQ, t('Clear the pattern'), t('Clears the selected track’s steps on the FM-1.'), false),
           tool(G.INITSND, t('Initialise the sound'), t('Sets the selected track’s sound back to its engine’s defaults.'), false),
@@ -436,6 +446,10 @@ export class DevicePanel {
       b.classList.toggle('stored', !!((st.sectionsStored >> k) & 1));
       b.classList.toggle('playing', st.section === k);
       b.classList.toggle('next', st.sectionNext === k);
+      // what the section holds or does, as a legend beside its letter
+      const stored = !!((st.sectionsStored >> k) & 1);
+      const state = st.section === k ? t('playing') : st.sectionNext === k ? t('next') : stored ? t('stored') : t('empty');
+      if (b.lastChild.textContent !== state) b.lastChild.textContent = state;
     });
     if (this.screen !== 'TRACKS') return;
     for (const s of this.strips) {

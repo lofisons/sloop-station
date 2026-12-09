@@ -63,7 +63,7 @@ export class SongScreen {
         type: 'button', style: { ...sectionStyle(e.section), flexGrow: e.bars },
         'aria-label': t('Entry {i}: section {s}, {b} bars', { i: i + 1, s: SECTION_NAMES[e.section], b: e.bars }),
         'aria-pressed': String(i === this.sel), onclick: () => { this.sel = i; this.render(); },
-      }, h('b', {}, SECTION_NAMES[e.section]), h('span', {}, t('{b} bars', { b: e.bars })),
+      }, h('b', { 'data-slot': 'display', 'data-size': 'title' }, SECTION_NAMES[e.section]), h('span', {}, t('{b} bars', { b: e.bars })),
       h('i.song-progress'), h('span.song-grip', { 'aria-hidden': 'true' }));
       this._bindStretch(b, i);
       return b;
@@ -72,7 +72,7 @@ export class SongScreen {
       SECTION_NAMES.map((n, k) => h('button.btn.small', {
         type: 'button', style: sectionStyle(k), disabled: song.entries.length >= SONG.STEPS,
         title: t('Add section {s} at the end', { s: n }), onclick: () => this._add(k),
-      }, icon('add', 12), n)));
+      }, icon('add'), n)));
     const e = song.entries[this.sel];
     const editor = h('div.song-entry', { 'data-help': 'ui:song-entry' },
       h('span.legend', {}, t('Entry {i}', { i: this.sel + 1 })),
@@ -85,19 +85,19 @@ export class SongScreen {
         h('button.btn.small', { type: 'button', 'aria-label': t('One bar more'), disabled: e.bars >= SONG.MAX_BARS, onclick: () => this._set({ bars: e.bars + 1 }) }, '+'),
         h('button.btn.small', { type: 'button', title: t('Double its bars'), disabled: e.bars * 2 > SONG.MAX_BARS, onclick: () => this._set({ bars: e.bars * 2 }) }, '×2')),
       h('div.seg', {},
-        h('button.btn.small', { type: 'button', 'aria-label': t('Move earlier'), disabled: this.sel === 0, onclick: () => this._move(-1) }, icon('left', 12)),
-        h('button.btn.small', { type: 'button', 'aria-label': t('Move later'), disabled: this.sel >= song.entries.length - 1, onclick: () => this._move(1) }, icon('right', 12)),
-        h('button.btn.small', { type: 'button', title: t('Copy it after itself'), disabled: song.entries.length >= SONG.STEPS, onclick: () => this._copy() }, icon('copy', 12), t('Copy')),
-        h('button.btn.small.danger', { type: 'button', 'aria-label': t('Remove this entry'), disabled: song.entries.length <= 1, onclick: () => this._remove() }, icon('delete', 12))));
+        h('button.btn.small', { type: 'button', 'aria-label': t('Move earlier'), disabled: this.sel === 0, onclick: () => this._move(-1) }, icon('left')),
+        h('button.btn.small', { type: 'button', 'aria-label': t('Move later'), disabled: this.sel >= song.entries.length - 1, onclick: () => this._move(1) }, icon('right')),
+        h('button.btn.small', { type: 'button', title: t('Copy it after itself'), disabled: song.entries.length >= SONG.STEPS, onclick: () => this._copy() }, icon('copy'), t('Copy')),
+        h('button.btn.small.danger', { type: 'button', 'aria-label': t('Remove this entry'), disabled: song.entries.length <= 1, onclick: () => this._remove() }, icon('delete'))));
     const empties = [...new Set(song.entries.filter((x) => !song.stored[x.section]).map((x) => SECTION_NAMES[x.section]))];
     this.statusEl = h('span.song-state');
     const head = h('div.song-head', {},
       h('span.legend', {}, t('Song order')),
       h('span.song-total', {}, t('{n} entries · {b} bars · {d} at {bpm} BPM', { n: song.entries.length, b: total, d: fmtDur((total * 240) / bpm), bpm })),
-      h('label.switch', { 'data-help': 'ui:song-loop' }, h('input', { type: 'checkbox', checked: song.loop, onchange: (ev) => { song.loop = ev.target.checked; this._changed(); } }), ' ', t('Loop')),
+      h('label.switch', { 'data-slot': 'choice', 'data-help': 'ui:song-loop' }, h('input', { type: 'checkbox', checked: song.loop, onchange: (ev) => { song.loop = ev.target.checked; this._changed(); } }), ' ', t('Loop')),
       h('span.spacer'),
       this.statusEl,
-      h('button.btn.small', { type: 'button', title: t('Read it again from the FM-1'), onclick: () => this.load() }, icon('refresh', 12), t('Reload')));
+      h('button.btn.small', { type: 'button', title: t('Read it again from the FM-1'), onclick: () => this.load() }, icon('refresh'), t('Reload')));
     this.modeEl = h('div.song-mode');
     clear(this.root,
       head,
@@ -232,12 +232,12 @@ export class SongScreen {
 
   // ---- export -----------------------------------------------------------------------------------------------
   _exportPanel() {
-    const fmt = h('select', { 'aria-label': t('Format') }, h('option', { value: 'wav' }, 'WAV'), h('option', { value: 'mp3', selected: this.app.settings.exportFormat === 'mp3' }, 'MP3'));
+    const fmt = h('select', { 'aria-label': t('Format'), 'data-size': 'lg' }, h('option', { value: 'wav' }, 'WAV'), h('option', { value: 'mp3', selected: this.app.settings.exportFormat === 'mp3' }, 'MP3'));
     fmt.addEventListener('change', () => { this.app.settings.exportFormat = fmt.value; this.app.saveSettings(); });
-    return h('div.song-export', { 'data-help': 'ui:song-export' },
+    return h('div.song-export', { 'data-slot': 'card', 'data-help': 'ui:song-export' },
       h('span.legend', {}, t('Export')),
       h('p.hint', {}, t('The FM-1 plays the song from the start in song mode and m-jolnir records its USB audio, then saves it as a file.')),
-      h('div.row', {}, fmt, h('button.btn.primary', { type: 'button', onclick: () => this.app.exportSong({ format: fmt.value, song: this.song }) }, icon('record'), t('Record the song'))));
+      h('div.row', {}, fmt, h('button.btn.big.primary', { type: 'button', onclick: () => this.app.exportSong({ format: fmt.value, song: this.song }) }, icon('record'), t('Record the song'))));
   }
 }
 

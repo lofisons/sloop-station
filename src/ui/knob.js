@@ -6,10 +6,12 @@ import { formatValue } from '../protocol/params.js';
 import { knob as knobGeometry, knobSize } from '../lofisounds/core/geometry.js';
 import { bandStyle } from '../model/bands.js';
 
-// lofisounds' knob: eleven ticks, a hairline ring, the travel as a 1.5 px arc in the thing's colour (--tone; ink
-// without one), a 2 px needle in ink; its word under it and its value at rest under the word. Sizes in px, made
-// fit for a finger on a touch screen (44 at least).
-const SIZES = { md: 44, sm: 36, xs: 32 };
+// lofisounds' knob (2.0, board 03), in lofisounds' own markup so lofisounds.css draws it: from its edge inward the
+// travel (3 px, in the thing's colour: --tone; ink without one), eleven ticks, then the cap, a flat disc outlined
+// in ink with its lower right shaded and one hard shadow, the needle from its middle; its word under it in
+// capitals and its value at rest under the word. In the hand the cap is ink and its shadow peach. Sizes in px,
+// made fit for a finger on a touch screen (44 at least).
+const SIZES = { md: 60, sm: 48, xs: 36 };
 const coarse = () => globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
 
 export class Knob {
@@ -22,20 +24,22 @@ export class Knob {
     const g = knobGeometry(px, 0);
     const line = (cls) => svg('line', { class: cls });
     this.ticks = g.ticks.map((t) => {
-      const l = line(t.long ? 'knob-tick long' : 'knob-tick');
+      const l = line(t.long ? 'tick long' : 'tick');
       l.setAttribute('x1', t.from[0]); l.setAttribute('y1', t.from[1]); l.setAttribute('x2', t.to[0]); l.setAttribute('y2', t.to[1]);
       return l;
     });
-    this.ring = svg('circle', { class: 'knob-ring', cx: g.ring.c, cy: g.ring.c, r: g.ring.r });
-    this.fill = svg('path', { class: 'knob-fill' });
-    this.needle = line('knob-needle');
-    this.svg = svg('svg', { width: px, height: px, viewBox: `0 0 ${px} ${px}`, class: 'knob-svg', 'aria-hidden': 'true', 'data-slot': 'knob-control' },
-      ...this.ticks, this.ring, this.fill, this.needle);
-    this.valueEl = h('div.knob-value', { 'data-slot': 'knob-value' });
-    this.labelEl = h('div.knob-label');
-    this.el = h(`div.knob.knob-${size}`, {
-      tabindex: 0, role: 'slider', style: hue === null ? undefined : bandStyle(hue),
-    }, this.svg, this.labelEl, this.valueEl);
+    this.ring = svg('circle', { class: 'ring', cx: g.ring.c, cy: g.ring.c, r: g.ring.r });
+    this.shade = svg('path', { class: 'shade', d: g.shade });
+    this.fill = svg('path', { class: 'travel' });
+    this.needle = line('needle');
+    this.svg = svg('svg', { width: px, height: px, viewBox: `0 0 ${px} ${px}`, class: 'knob-svg', 'aria-hidden': 'true' },
+      ...this.ticks, this.ring, this.shade, this.fill, this.needle);
+    this.valueEl = h('span.knob-value.lofi-knob-at-rest');
+    this.labelEl = h('span.knob-label.lofi-knob-name');
+    this.el = h(`div.knob.lofi-knob.knob-${size}`, {
+      tabindex: 0, role: 'slider',
+      style: { ...(hue === null ? {} : bandStyle(hue)), '--lofi-knob': `${px}px`, '--lofi-knob-tick': g.tick, '--lofi-knob-needle': g.needleW, '--lofi-knob-shadow': `${g.shadow}px` },
+    }, h('div', { 'data-slot': 'knob-control' }, this.svg), this.labelEl, this.valueEl);
     this._bind();
     this.setDesc(desc);
   }
@@ -46,7 +50,9 @@ export class Knob {
     this.el.setAttribute('aria-label', desc.label);
     this.el.setAttribute('aria-valuemin', desc.min);
     this.el.setAttribute('aria-valuemax', desc.max);
-    this.el.classList.toggle('fixed', !(desc.max > desc.min));
+    const fixed = !(desc.max > desc.min);
+    this.el.classList.toggle('fixed', fixed);
+    this.el.toggleAttribute('data-disabled', fixed);
     this._draw();
   }
 
