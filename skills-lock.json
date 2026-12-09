@@ -3,7 +3,7 @@
   "skills": {
     "lofisounds": {
       "source": "lofisons/lofisounds",
-      "commit": "fe384a91d00f37c012da4cbd6174e00b3f66fe02",
+      "commit": "1e90dbeea01517aa3af12f3f6bfb002a975fa21f",
       "sourceType": "github",
       "skillPath": "skills/lofisounds/SKILL.md"
     }
