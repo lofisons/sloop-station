@@ -46,8 +46,8 @@ svg text { font-family: var(--mono); }
 }
 label.inline { display: inline-flex; align-items: center; gap: 6px; font: var(--ui); white-space: nowrap; }
 /* fields (ui.css draws them); a list keeps its arrow, two hard halves of ink (a drawing, not a shade) */
-select[data-slot="select-trigger"] {
-  appearance: none; padding-right: 26px; cursor: pointer; max-width: 100%;
+select[data-slot="select-trigger"][data-slot] {
+  appearance: none; padding-right: 30px; cursor: pointer; max-width: 100%;
   background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%);
   background-position: calc(100% - 14px) 55%, calc(100% - 9px) 55%; background-size: 5px 5px; background-repeat: no-repeat;
 }
@@ -70,6 +70,7 @@ header.top {
 header.top::-webkit-scrollbar { display: none; }
 header.top > * { flex: none; }
 header.top > .spacer { flex: 1 1 0; }
+header.top > .status { flex: 0 1 auto; min-width: 72px; }
 /* the app's name in lowercase in its corner, no logo */
 .brand { white-space: nowrap; font: 700 var(--t-body) / 1 var(--mono); color: var(--ink); }
 .status { gap: 7px; flex: 0 1 auto; min-width: 0; }
@@ -262,7 +263,7 @@ input[type=range].trk-fader { appearance: none; position: absolute; inset: 0; wi
 
 /* the FM-1's pages: plates side by side sharing their outlines, each with its name as a panel's head and its
    knobs parted by hairlines */
-.pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(264px, 1fr)); gap: 0; padding: 0 var(--edge-w) var(--edge-w) 0; flex: none; }
+.pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(296px, 1fr)); gap: 0; padding: 0 var(--edge-w) var(--edge-w) 0; flex: none; }
 .page { padding: 0; margin: 0 calc(var(--edge-w) * -1) calc(var(--edge-w) * -1) 0; display: flex; flex-direction: column; }
 .page h4 { margin: 0; padding: 10px 12px 8px; border-bottom: var(--hair-w) solid var(--line); }
 .page-knobs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); flex: 1; }
@@ -404,7 +405,6 @@ dialog.modal[open]::backdrop { opacity: 1; transition: opacity var(--dur-base) v
 .help-tip p { margin: 0; }
 .help-tip .help-tip-hint { margin-top: 6px; padding-top: 6px; border-top: var(--hair-w) solid color-mix(in oklab, var(--ground) 40%, transparent); }
 .help-tip .help-tip-hint::before { content: 'Tip: '; font-weight: 600; }
-.learning .page h4[data-help] { text-decoration: underline dotted var(--edge) 1px; text-underline-offset: 4px; }
 /* the tour: the page set back under a wash of its own ground, the thing shown outlined in ink; its card floats */
 .tour-spot { position: fixed; z-index: 70; outline: var(--edge-w) solid var(--edge); box-shadow: 0 0 0 9999px color-mix(in oklab, var(--ground) 72%, transparent); pointer-events: none; transition: top var(--dur-base) var(--ease), left var(--dur-base) var(--ease), width var(--dur-base) var(--ease), height var(--dur-base) var(--ease); }
 .tour-card, .tour-offer { position: fixed; z-index: 71; width: min(340px, calc(100vw - 22px)); padding: 14px 16px 16px; background: var(--popover); color: var(--popover-foreground); border: var(--edge-w) solid var(--edge); box-shadow: var(--lift); }
