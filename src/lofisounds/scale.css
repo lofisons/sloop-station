@@ -25,6 +25,8 @@
   --t-display: clamp(40px, 6vw, 92px);
   /* What a colour is for, said once; the theme says what it is. */
   --mono: var(--font-mono);
+  /* Reading: a paragraph somebody reads (a dialog's text, a help text), in Geist. */
+  --head: var(--font-heading);
   --display: var(--font-display);
   --pixel: var(--font-pixel);
   --ground: var(--background);

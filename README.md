@@ -6,8 +6,10 @@ oscilloscope, notes both ways, the song order, and the song's export to WAV or M
 
 ## Migration to lofisounds 2.0 (ultramar print)
 
-In progress. What the app must look like, what done means and how to continue are in
-[`docs/MIGRATION-2.0.md`](docs/MIGRATION-2.0.md), with the approved boards.
+Done (2026-12-09): every view is printed in lofisounds 2.0 and was compared with its board, light and dark, at
+360, 412, 1280 and a 915×412 landscape phone, in English and Spanish, with a keyboard focus pass. What was looked
+at and what still differs from the board on purpose are in [`docs/MIGRATION-2.0.md`](docs/MIGRATION-2.0.md),
+with the approved boards.
 
 ![The approved board](docs/migration-2.0/05-mjolnir.jpg)
 
