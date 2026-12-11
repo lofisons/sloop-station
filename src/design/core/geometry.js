@@ -270,3 +270,23 @@ export const xyAt = (px, py, w, h) => ({
   x: w > 0 ? Math.max(0, Math.min(1, px / w)) : 0,
   y: h > 0 ? Math.max(0, Math.min(1, 1 - py / h)) : 0,
 });
+
+// An encoder (lofisounds 2.0.9): an endless knob, a knob's cap with a tick for each of its 24 clicks all the way
+// round (the quarters long; a small one keeps only those) and no travel, its needle turned 15° a click.
+export const DETENTS = 24;
+
+export function encoder(size, clicks) {
+  const k = knob(size, 0);
+  const c = size / 2;
+  const fine = size >= 36;
+  const [inner, outer] = k.ticks.length
+    ? [Math.hypot(k.ticks[0].from[0] - c, k.ticks[0].from[1] - c), Math.hypot(k.ticks[0].to[0] - c, k.ticks[0].to[1] - c)]
+    : [c - 6, c - 3];
+  const ticks = Array.from({ length: DETENTS }, (_, i) => {
+    const deg = (360 / DETENTS) * i;
+    return { from: polar(c, deg, inner), to: polar(c, deg, outer + 1.5), long: i % (DETENTS / 4) === 0 };
+  }).filter((t) => t.long || fine);
+  const turned = Number.isFinite(clicks) ? ((Math.round(clicks) % DETENTS) + DETENTS) % DETENTS : 0;
+  return { size, ring: k.ring, shade: k.shade, ticks, tick: k.tick, needleW: k.needleW, shadow: k.shadow,
+    needle: { from: [c, c], to: polar(c, (360 / DETENTS) * turned, k.ring.r - 2) } };
+}

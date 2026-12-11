@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Offline: the app's files, cached on install; network first so an update shows up at the next start.
-const CACHE = 'm-jolnir-v10';
+const CACHE = 'm-jolnir-v11';
 // every file of src/ and vendor/ (tests/sw.test.mjs checks none is missing)
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png',
-  'assets/icon-maskable-512.png', 'src/app.js', 'src/audio/capture-worklet.js', 'src/audio/export.js',
+  'assets/icon-maskable-512.png', 'src/app.js', 'src/start.js', 'src/modes.js', 'src/emulator/app.js', 'src/emulator/panel.js', 'src/audio/capture-worklet.js', 'src/audio/export.js',
   'src/audio/input.js', 'src/audio/mock-synth.js', 'src/audio/mp3-worker.js', 'src/audio/wav.js', 'src/i18n.js',
   'src/i18n/es.js', 'src/i18n/help-es.js', 'src/design/colors.css',
   'src/design/core/geometry.js', 'src/design/core/icons.js',
@@ -23,6 +23,10 @@ const FILES = [
   'vendor/fonts/geist-latin-ext-wght-normal.woff2', 'vendor/fonts/geist-latin-wght-normal.woff2',
   'vendor/fonts/geist-mono-latin-ext-wght-normal.woff2', 'vendor/fonts/geist-mono-latin-wght-normal.woff2',
   'vendor/lame.min.js',
+  // DEMO: the FM-1 emulated (its firmwares are fetched from their publishers, never cached here)
+  'vendor/fm1/catalog.js', 'vendor/fm1/device.js', 'vendor/fm1/lcd.js', 'vendor/fm1/notes.js', 'vendor/fm1/offline.js',
+  'vendor/fm1/panel.js', 'vendor/fm1/tap.js', 'vendor/fm1/tools.js', 'vendor/fm1/webmcp.js', 'vendor/fm1/worklet.js',
+  'vendor/fm1/fm1_web.wasm', 'vendor/fm1/firmwares.json',
 ];
 
 self.addEventListener('install', (e) => {

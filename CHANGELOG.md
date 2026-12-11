@@ -4,6 +4,12 @@
 
 ### Added
 
+- **Two modes, chosen on a welcome screen.** **DEMO** is the FM-1 emulated: its real firmware runs in the app
+  (WebAssembly, from the FM-1's emulator), with its screen, MASTER, the seven encoders, the fourteen buttons and their
+  LEDs, and its 27 keys (also the computer's keys). A firmware is picked from the catalog and downloaded from its
+  publisher when started, or opened from a `.fwsc` file; an agent in the browser (WebMCP) gets the FM-1's tools.
+  **CREATION** is m-jolnir as it was, the companion for an FM-1 running SLOOP; a MODES key in its bar goes back.
+  `?mode=demo` and `?mode=creation` open one directly; the old `?demo` still opens CREATION's simulated SLOOP.
 - **Android's bars follow the theme:** the status bar and the navigation bar take its paper, with dark icons on a
   light one.
 - **Colour schemes:** ⚙ Settings › Appearance › Theme is one line showing the scheme chosen; it opens the

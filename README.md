@@ -39,11 +39,17 @@ m-jolnir is free and open source (GPL-3.0).
   at 0, another track soloed, or external sync.
 - **Learning mode.** Point at (or tap) any control and it explains what it does in plain words, with a practical
   tip; plus a one-minute guided tour. Turned on and off in ⚙ Settings.
-- **Demo mode** with a simulated FM-1, to try everything without the device.
+- **Two modes**, chosen when it opens:
+  - **DEMO**: the FM-1 emulated, with no device. Its real firmware runs in the app (the FM-1's emulator, in
+    WebAssembly): pick one from the catalog of community firmwares (downloaded from its publisher when you start it)
+    or open a `.fwsc` file, and play its screen, knobs, buttons and keys.
+  - **CREATION**: everything below, with your FM-1 running SLOOP; it also has a simulated SLOOP to try it without
+    the device.
 - **Your language.** The interface follows the device's language: English or Spanish.
 - **Light or dark.** As the system says, or as you choose in ⚙ Settings.
 - **No projects of its own.** The FM-1 is the source of truth; the app only stores its own settings, locally.
-- **Free and open source**, with no accounts, no telemetry and no network use.
+- **Free and open source**, with no accounts and no telemetry. The network is used only by DEMO, to download the
+  firmware you start.
 - **Apps for Linux, Windows and Android** that work offline. It also runs in the browser (Chrome) as a PWA.
 
 The FM-1 has no USB audio output, so no audio goes back to it: it plays through its own jack. The app can play the

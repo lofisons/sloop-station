@@ -46,3 +46,17 @@ LIVE play/mute, CLOCK OUT, notes) and reads the replies with the same parsers th
 - that the recorded USB audio (`FM1_USB_WAV`) is not silent.
 
 With SLOOP 2.8.5: `147/147 checks passed against FELUCCA SLOOP 2.8.5`. Add `-v` to see each check.
+
+## 4. DEMO mode: the emulator inside m-jolnir
+
+The welcome screen's DEMO runs the emulator in the app itself: its WebAssembly build (`fm1-web`) in an
+AudioWorklet, with the framework-free core of the FM-1's fork, `rmandevs/fm1-vuisdk` (`ui/fm1/core`: the device,
+the panel's names, the catalog, the tools an agent uses), copied as plain ES modules into `vendor/fm1/`:
+
+```bash
+cd fm1-vuisdk/ui && node tools/vanilla.mjs ../../m-jolnir
+```
+
+m-jolnir owns that copy: a change is made in the fork and copied again, never in `vendor/fm1`. The panel is
+m-jolnir's own (`src/emulator/panel.js`, drawn with `src/design`). It is not yet connected to CREATION: running SLOOP
+in the emulator and using CREATION's screens on it is the next step.

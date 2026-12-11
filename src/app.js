@@ -19,6 +19,7 @@ import { DevicePanel, SCREENS } from './ui/device-panel.js';
 import { songSeconds } from './ui/song.js';
 import { schemeSummary, schemePicker, customSchemeEditor } from './ui/scheme.js';
 import { keepChoice, readChoice } from './design/core/schemes.js';
+import { modeHref } from './modes.js';
 
 const AUDIO_NAME = /felucca|sloop|fm-?1|m-?vave/i;
 const isAndroid = () => window.mjolnirHost?.kind === 'android' || /Android/i.test(navigator.userAgent);
@@ -89,6 +90,8 @@ class App {
       h('div.spacer'),
       // the name again in katakana: an ornament, never read
       h('span.kana', { 'data-slot': 'kana', lang: 'ja', 'aria-hidden': 'true' }, 'ミョルニル'),
+      // back to the welcome screen, where DEMO (the emulator) is the other mode
+      inArtifact() ? null : h('a.btn.quiet.modes-key', { href: modeHref(location.search, null), 'data-slot': 'button', 'data-variant': 'ghost' }, t('Modes')),
       h('button.btn.icon.quiet.settings-btn', { type: 'button', title: t('Settings'), 'aria-label': t('Settings'), 'data-help': 'ui:settings', onclick: () => this.settingsDialog() }, icon('settings')));
     clear(document.getElementById('header'), header);
   }

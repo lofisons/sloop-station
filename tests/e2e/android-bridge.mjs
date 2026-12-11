@@ -69,7 +69,7 @@ async function main() {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.addInitScript(fakeCapacitor);
-  await page.goto(`http://127.0.0.1:${PORT}/?nosw&notour&lang=en`);
+  await page.goto(`http://127.0.0.1:${PORT}/?nosw&notour&lang=en&mode=creation`);
   await page.waitForFunction(() => window.mjolnir?.panel);
   assert.equal(await page.evaluate(() => window.mjolnirHost?.kind), 'android');
   assert.equal(await page.evaluate(() => typeof navigator.requestMIDIAccess), 'function');

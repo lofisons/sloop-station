@@ -22,6 +22,14 @@ async function main() {
   const page = await app.firstWindow();
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  // the welcome screen asks for a mode; DEMO's emulator loads its catalog and its worklet over app:// too
+  await page.waitForSelector('.mode-card', { timeout: 20000 });
+  await page.locator('.mode-card[data-mode="demo"]').click();
+  await page.waitForFunction(() => document.querySelectorAll('.fm1-actions option').length > 5, null, { timeout: 20000 });
+  const refused = await page.evaluate(() => window.mjolnirDemo.device.boot(new Uint8Array(64), 'nothing').then(() => 'booted', (e) => e.message));
+  assert.match(refused, /not an FM-1 update package/);
+  await page.locator('.modes-key').click();
+  await page.locator('.mode-card[data-mode="creation"]').click();
   await page.waitForFunction(() => window.mjolnir?.panel, null, { timeout: 20000 });
   assert.match(page.url(), /^app:\/\/m-jolnir\//);
   assert.equal(await page.evaluate(() => window.mjolnirHost?.kind), 'desktop');

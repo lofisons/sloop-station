@@ -278,6 +278,28 @@ async function main() {
   assert.match(await es.locator('.help-tip').innerText(), /Ataque/);
   await es.screenshot({ path: `${OUT}/es.png` });
 
+  // the welcome screen: two modes. DEMO is the FM-1 emulated (its catalog, a package the emulator refuses, the way
+  // back); CREATION is everything above, and the old ?demo still opens its simulated SLOOP
+  const modes = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  modes.on('pageerror', (e) => errors.push(e.message));
+  await modes.goto(URL_('lang=en'));
+  assert.equal(await modes.locator('.mode-card').count(), 2);
+  await modes.screenshot({ path: `${OUT}/welcome.png` });
+  await modes.locator('.mode-card[data-mode="demo"]').click();
+  await modes.waitForFunction(() => document.querySelectorAll('.fm1-actions option').length > 5);
+  assert.equal(await modes.locator('.fm1-key').count(), 14);
+  assert.equal(await modes.locator('.fm1-panel .encoder').count(), 7);
+  assert.equal(await modes.locator('.fm1-keys button').count(), 27);
+  await modes.setInputFiles('.fm1-actions input[type=file]', { name: 'bad.fwsc', mimeType: 'application/octet-stream', buffer: Buffer.from('not a firmware') });
+  await modes.waitForFunction(() => window.mjolnirDemo.device.state.getSnapshot().status === 'failed', null, { timeout: 15000 });
+  assert.match(await modes.locator('.fm1-state').innerText(), /not an FM-1 update package/i);
+  await modes.screenshot({ path: `${OUT}/demo-mode.png` });
+  await modes.locator('.modes-key').click();
+  await modes.locator('.mode-card[data-mode="creation"]').click();
+  await modes.waitForSelector('.empty-device');
+  assert.match(new URL(modes.url()).search, /mode=creation/);
+  await modes.close();
+
   // the scheme paints the first frame, before any module loads; the theme before schemes is read as lofisons
   const first = await browser.newPage({ viewport: { width: 800, height: 600 }, colorScheme: 'light' });
   first.on('pageerror', (e) => errors.push(e.message));
