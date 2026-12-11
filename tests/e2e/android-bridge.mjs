@@ -39,6 +39,7 @@ function fakeCapacitor() {
   };
   window.__saved = [];
   window.__bars = [];
+  window.__papers = [];
   const saves = {};
   const plugins = {
     MidiBridge: {
@@ -51,7 +52,7 @@ function fakeCapacitor() {
       saveFinish: async () => { window.__saved.push(saves.t); return {}; },
       saveAbort: async () => ({}),
     },
-    SystemBars: { set: async ({ dark }) => { window.__bars.push(dark); return {}; } },
+    SystemBars: { set: async ({ dark, paper }) => { window.__bars.push(dark); window.__papers.push(paper); return {}; } },
   };
   window.Capacitor = {
     isNativePlatform: () => true,
@@ -114,8 +115,14 @@ async function main() {
   assert.equal(await page.evaluate(() => window.__bars[0]), false);
   await page.locator('.settings-btn').click();
   await page.locator('dialog.modal[open] [aria-label="Theme"] button', { hasText: 'Dark' }).click();
-  await page.getByRole('button', { name: 'Done' }).click();
   await page.waitForFunction(() => window.__bars.at(-1) === true && document.documentElement.classList.contains('dark'));
+  assert.equal(await page.evaluate(() => window.__papers.at(-1)), '#2119c4');
+  // a scheme: the bars take its paper
+  await page.locator('dialog.modal[open] [data-slot="scheme"][data-scheme="gruvbox"]').click();
+  await page.waitForFunction(() => window.__papers.at(-1) === '#282828' && window.__bars.at(-1) === true);
+  await page.locator('dialog.modal[open] [data-slot="scheme"][data-scheme="lofisons"]').click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.waitForFunction(() => window.__papers.at(-1) === '#2119c4');
 
   await browser.close();
   const real = errors.filter((e) => !/favicon/.test(e));

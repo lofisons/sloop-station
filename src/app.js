@@ -17,6 +17,8 @@ import { Learn } from './ui/learn.js';
 import { store } from './store/db.js';
 import { DevicePanel, SCREENS } from './ui/device-panel.js';
 import { songSeconds } from './ui/song.js';
+import { schemePicker } from './ui/scheme.js';
+import { SCHEMES, keepChoice } from './design/core/schemes.js';
 
 const AUDIO_NAME = /felucca|sloop|fm-?1|m-?vave/i;
 const isAndroid = () => window.mjolnirHost?.kind === 'android' || /Android/i.test(navigator.userAgent);
@@ -406,11 +408,15 @@ class App {
           onChange: (k) => { s.mp3kbps = Number(k); this.saveSettings(); },
         }), 'kbps')),
       group(t('Appearance'),
-        theme ? row(t('Theme'), segmented({
-          label: t('Theme'), value: theme.get(),
-          options: [{ value: 'system', label: t('Auto') }, { value: 'light', label: t('Light') }, { value: 'dark', label: t('Dark') }],
-          onChange: (v) => theme.set(v),
-        })) : null,
+        theme ? h('div.set-row.set-wide', { 'data-slot': 'field', 'data-orientation': 'vertical' },
+          h('div.set-name', {}, h('span', { 'data-slot': 'field-label' }, t('Theme'))),
+          schemePicker({
+            value: theme.choice(),
+            onChange: (c) => theme.keep(keepChoice(c)),
+            modeLabel: (m) => ({ system: t('Auto'), light: t('Light'), dark: t('Dark'), amoled: 'AMOLED' })[m],
+            schemeLabel: (n) => ({ softpaper: t('Soft paper'), softcarbon: t('Soft carbon'), monochrome: t('Monochrome') })[n] || SCHEMES[n].label,
+            modesLabel: t('Theme'), schemesLabel: t('Colour scheme'),
+          })) : null,
         row(t('Language'), value(getLang() === 'es' ? 'Español' : 'English'), t('The device’s'))),
       group(t('Help'),
         row(t('Learning mode'), toggleSwitch({ on: s.learn, label: t('Learning mode'), onChange: (on) => { s.learn = on; this.learn.set(on); this.saveSettings(); } }),

@@ -6,9 +6,15 @@
 
 - **Light or dark, your choice:** ⚙ Settings › Appearance › Theme: auto (as the system, the default), light or
   dark. On Android the status bar and the navigation bar take the theme's paper, with dark icons on the light one.
+- **Colour schemes:** ⚙ Settings › Appearance › Theme has, beside auto, light and dark, every scheme of lofisounds
+  2.0.5 as a card in its own colours: lofisons (the default), soft paper, soft carbon, monochrome (with an AMOLED
+  black), Catppuccin, Dracula, Tokyo Night, Gruvbox, Nord and more. Only the colours change; the shape of the print
+  stays. The scheme paints from the first frame and follows the system's light or dark; the browser's bar and
+  Android's bars take its paper. A theme chosen before is kept as lofisons in that mode.
 
 ### Changed
 
+- From lofisounds 2.0.1: a knob sweeps 270°, as the board draws it; work under way is 14 px high.
 - **Settings, as an app has them:** groups (audio, export, appearance, help, the FM-1) of rows with a name and its
   control (switches, keys of one choice, lists) and no paragraphs. Every change takes effect at once; DONE closes.
 - Softer text is darker, to read at 4.5:1 or more in both themes; under a finger, the keys of one choice are a full

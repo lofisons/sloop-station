@@ -43,10 +43,23 @@ test('the system bars follow the theme: now, and at every change', async () => {
   const bridge = { nativePromise: async (plugin, method, opts) => { calls.push([plugin, method, opts]); return {}; } };
   const doc = new EventTarget();
   doc.documentElement = { classList: { contains: (c) => c === 'dark' } };
-  followTheme(bridge, doc);
+  followTheme(bridge, doc, null);
   const ev = new Event('themechange');
   ev.detail = { dark: false };
   doc.dispatchEvent(ev);
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(calls, [['SystemBars', 'set', { dark: true }], ['SystemBars', 'set', { dark: false }]]);
+});
+
+test('the system bars take the scheme’s paper', async () => {
+  const calls = [];
+  const bridge = { nativePromise: async (plugin, method, opts) => { calls.push([plugin, method, opts]); return {}; } };
+  const doc = new EventTarget();
+  doc.documentElement = { classList: { contains: (c) => c === 'dark' } };
+  followTheme(bridge, doc, { paper: () => '#282828' });
+  const ev = new Event('themechange');
+  ev.detail = { dark: false, paper: '#fbf1c7' };
+  doc.dispatchEvent(ev);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(calls, [['SystemBars', 'set', { dark: true, paper: '#282828' }], ['SystemBars', 'set', { dark: false, paper: '#fbf1c7' }]]);
 });

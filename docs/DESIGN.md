@@ -5,13 +5,18 @@ m-jolnir's interface follows a few strict rules. Read them before drawing or cha
 - **Where it lives.** `src/design/` holds the theme (`theme.css`), the scale (`scale.css`), the bands
   (`colors.css`), the interface's parts (`ui.css`: keys, fields, lists, checkboxes, tabs, dialogs, toasts) and the
   audio parts (`parts.css`: the knob, the keyboard and pads, the scope, the piano roll), plus their geometry and icons
-  (`core/`). `src/styles.css` lays the views out. After adding or removing a file, `sw.js` lists every file again
+  (`core/`, ported from lofisounds' TypeScript to plain JavaScript; `ui.css` is lofisounds' without its
+  comments). `src/styles.css` lays the views out. After adding or removing a file, `sw.js` lists every file again
   (`tests/sw.test.mjs` says which is missing).
 - **How the app meets it.** `src/ui/dom.js` gives keys, fields, toasts and dialogs their `data-slot` markup (so
   `ui.css` draws them) and the icons; `src/ui/knob.js` draws the knob (ticks, cap, its shade, the travel in the
   thing's band) from `core/geometry.js`; `src/ui/scope.js` draws the signal with `core/scope.js`'s `trace()`.
 - **Two inks and a paper:** ultramarine on paper in the light, cream on ultramarine in the dark, as the system says
-  or as the user chooses in Settings (`src/theme.js`; on Android the `SystemBars` plugin paints the system's bars); the root carries `data-app` (the paper's grain). No grey, gradient, blur, radius or soft
+  or as the user chooses in Settings; or another of lofisounds' colour schemes, chosen there too (only the colours
+  change, never the print). `src/theme.js` paints the first frame from the choice kept in localStorage
+  (`lofisons-scheme`, with its paint in either light, from `src/design/core/schemes.js`'s `keepChoice`), follows
+  the system and gives the browser's bar its paper; on Android the `SystemBars` plugin paints the system's bars
+  with it. The picker is `src/ui/scheme.js` (SchemePicker's markup). The root carries `data-app` (the paper's grain). No grey, gradient, blur, radius or soft
   shadow: the only shadow is the hollow hard one (`--lift` on a view's one primary key, and on what floats).
 - **Two weights of line:** `--edge-w` (2 px) is a thing's outline, `--hair-w` (1 px) a division inside it; plates
   that touch share one outline. Everything with an edge is square (round only for a knob, an LED or a pivot).

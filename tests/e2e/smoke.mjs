@@ -158,6 +158,23 @@ async function main() {
   assert.equal(await themeKey('Dark').getAttribute('aria-pressed'), 'true');
   await themeKey('Auto').click();
   assert.ok(await page.evaluate(() => document.documentElement.classList.contains('light')));
+  // a colour scheme beside the mode: its tokens on the root, kept with its paints
+  const card = (name) => page.locator(`dialog.modal[open] [data-slot="scheme"][data-scheme="${name}"]`);
+  assert.equal(await card('lofisons').getAttribute('aria-checked'), 'true');
+  await card('gruvbox').click();
+  await themeKey('Dark').click();
+  assert.equal(await card('gruvbox').getAttribute('aria-checked'), 'true');
+  assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--background')), '#282828');
+  assert.equal(await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content), '#282828');
+  assert.deepEqual(await page.evaluate(() => { const k = JSON.parse(localStorage.getItem('lofisons-scheme')); return [k.scheme, k.mode]; }), ['gruvbox', 'dark']);
+  // soft paper is a light alone: no other mode offered
+  await card('softpaper').click();
+  assert.equal(await page.locator('dialog.modal[open] [aria-label="Theme"] button').count(), 1);
+  assert.ok(await page.evaluate(() => document.documentElement.classList.contains('light')));
+  await card('lofisons').click();
+  await themeKey('Auto').click();
+  assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--background')), '');
+  assert.equal(await page.evaluate(() => localStorage.getItem('m-jolnir-theme')), 'system');
   // a switch and the MP3 quality are kept as they are turned
   await page.getByRole('switch', { name: 'Monitor' }).click();
   assert.equal(await page.evaluate(() => window.mjolnir.settings.monitor), true);
@@ -223,6 +240,23 @@ async function main() {
   await es.waitForSelector('.help-tip:not([hidden])');
   assert.match(await es.locator('.help-tip').innerText(), /Ataque/);
   await es.screenshot({ path: `${OUT}/es.png` });
+
+  // the scheme paints the first frame, before any module loads; the theme before schemes is read as lofisons
+  const first = await browser.newPage({ viewport: { width: 800, height: 600 }, colorScheme: 'light' });
+  first.on('pageerror', (e) => errors.push(e.message));
+  await first.goto(URL_('lang=en'));
+  await first.evaluate(() => { localStorage.clear(); localStorage.setItem('m-jolnir-theme', 'dark'); });
+  await first.route('**/src/app.js', (r) => r.abort());
+  await first.reload();
+  assert.deepEqual(await first.evaluate(() => [window.mjolnirTheme.choice(), document.documentElement.className]), [{ scheme: 'lofisons', mode: 'dark' }, 'dark']);
+  await first.evaluate(() => localStorage.setItem('lofisons-scheme', JSON.stringify({ scheme: 'nord', mode: 'system',
+    light: { dark: false, tokens: { background: '#eceff4', foreground: '#2e3440' } }, dark: { dark: true, tokens: { background: '#2e3440', foreground: '#eceff4' } } })));
+  await first.reload();
+  assert.deepEqual(await first.evaluate(() => [document.documentElement.style.getPropertyValue('--background'), document.documentElement.className]), ['#eceff4', 'light']);
+  await first.emulateMedia({ colorScheme: 'dark' });
+  await first.waitForFunction(() => document.documentElement.style.getPropertyValue('--background') === '#2e3440');
+  assert.equal(await first.evaluate(() => document.querySelector('meta[name="theme-color"]').content), '#2e3440');
+  await first.close();
 
   await browser.close();
   const real = errors.filter((e) => !/favicon/.test(e));

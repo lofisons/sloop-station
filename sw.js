@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Offline: the app's files, cached on install; network first so an update shows up at the next start.
-const CACHE = 'm-jolnir-v9';
+const CACHE = 'm-jolnir-v10';
 // every file of src/ and vendor/ (tests/sw.test.mjs checks none is missing)
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png',
@@ -9,14 +9,14 @@ const FILES = [
   'src/i18n/es.js', 'src/i18n/help-es.js', 'src/design/colors.css',
   'src/design/core/geometry.js', 'src/design/core/icons.js',
   'src/design/core/keys.js',
-  'src/design/core/scope.js',
+  'src/design/core/schemes.js', 'src/design/core/scope.js',
   'src/design/fonts/GeistPixel.woff2', 'src/design/parts.css',
   'src/design/scale.css', 'src/design/theme.css', 'src/design/ui.css', 'src/midi/access.js',
   'src/midi/framer.js', 'src/model/bands.js', 'src/platform/android-host.js', 'src/platform/android-midi.js',
   'src/platform/install.js', 'src/protocol/device.js', 'src/protocol/mock.js', 'src/protocol/param-tables.js',
   'src/protocol/params.js', 'src/protocol/sysex.js', 'src/store/db.js', 'src/styles.css', 'src/theme.js',
   'src/ui/device-panel.js', 'src/ui/dom.js', 'src/ui/help-texts.js', 'src/ui/keyboard.js', 'src/ui/knob.js',
-  'src/ui/learn.js', 'src/ui/scope.js', 'src/ui/song.js', 'src/ui/steps.js', 'src/ui/tracks.js',
+  'src/ui/learn.js', 'src/ui/scheme.js', 'src/ui/scope.js', 'src/ui/song.js', 'src/ui/steps.js', 'src/ui/tracks.js',
   'src/util/emitter.js', 'src/util/host.js', 'vendor/fonts/dela-gothic-one-kana-400-normal.woff2',
   'vendor/fonts/dela-gothic-one-latin-400-normal.woff2',
   'vendor/fonts/dela-gothic-one-latin-ext-400-normal.woff2', 'vendor/fonts/fonts.css',

@@ -16,9 +16,9 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * The status bar and the navigation bar in the app's theme: painted with its paper, their icons in its ink (dark on
- * the light paper, light on the dark one). set({ dark }) follows the page's theme; the last one is kept, so the bars
- * start right at the next launch, before the page is drawn.
+ * The status bar and the navigation bar in the app's colours: painted with its paper, their icons dark on a light
+ * paper and light on a dark one. set({ dark, paper }) follows the page (paper is the scheme's, "#rrggbb"; without it,
+ * lofisons' own); the last one is kept, so the bars start right at the next launch, before the page is drawn.
  */
 @CapacitorPlugin(name = "SystemBars")
 public class SystemBarsPlugin extends Plugin {
@@ -32,24 +32,40 @@ public class SystemBarsPlugin extends Plugin {
         boolean systemDark = (getContext().getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
         boolean dark = p.contains("dark") ? p.getBoolean("dark", false) : systemDark;
-        getActivity().runOnUiThread(() -> paint(dark));
+        Integer paper = p.contains("paper") ? colour(p.getString("paper", null)) : null;
+        getActivity().runOnUiThread(() -> paint(dark, paper));
     }
 
     @PluginMethod
     public void set(PluginCall call) {
         boolean dark = Boolean.TRUE.equals(call.getBoolean("dark", false));
-        getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("dark", dark).apply();
+        String given = call.getString("paper");
+        Integer paper = colour(given);
+        SharedPreferences.Editor kept = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("dark", dark);
+        if (paper != null) kept.putString("paper", given);
+        else kept.remove("paper");
+        kept.apply();
         getActivity().runOnUiThread(() -> {
-            paint(dark);
+            paint(dark, paper);
             call.resolve();
         });
     }
 
+    /** A paper as "#rrggbb", or null. */
+    private static Integer colour(String hex) {
+        if (hex == null || !hex.matches("#[0-9a-fA-F]{6}")) return null;
+        try {
+            return Color.parseColor(hex);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
     @SuppressWarnings("deprecation")
-    private void paint(boolean dark) {
+    private void paint(boolean dark, Integer given) {
         Window window = getActivity().getWindow();
         View decor = window.getDecorView();
-        int paper = dark ? PAPER_DARK : PAPER_LIGHT;
+        int paper = given != null ? given : dark ? PAPER_DARK : PAPER_LIGHT;
         // before Android 15 the bars take a colour; from 15 on they are transparent and show what is behind them
         window.setStatusBarColor(paper);
         window.setNavigationBarColor(paper);
