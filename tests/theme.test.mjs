@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { keepChoice, paletteOf } from '../src/design/core/schemes.js';
+import { cardOn, keepChoice, paletteOf, pickerCards, pickerMode } from '../src/design/core/schemes.js';
 
 const SOURCE = readFileSync(new URL('../src/theme.js', import.meta.url), 'utf8');
 
@@ -92,7 +92,7 @@ test('a kept scheme that is not sound falls back to the old key', () => {
 // what the page's script gives, as plain objects of this realm
 const plain = (o) => JSON.parse(JSON.stringify(o));
 
-test('your own colours and a picture’s palette travel with the choice, and paint the first frame', () => {
+test('your own colours, and a picture’s palette kept before (m-jolnir offers none now), travel with the choice and paint the first frame', () => {
   const custom = { paper: '#101820', ink: '#f2aa4c', accent: '#e94b3c' };
   const p = page({}, false);
   p.theme.keep(keepChoice({ scheme: 'custom', mode: 'dark', custom }));
@@ -110,4 +110,14 @@ test('your own colours and a picture’s palette travel with the choice, and pai
   assert.equal(q.props.get('--background'), picture.dark.paper);
   q.dark = false;
   assert.equal(q.props.get('--background'), picture.light.paper);
+});
+
+test('a choice kept with mode amoled still loads: black, and the AMOLED card under dark', () => {
+  const p = page({ 'lofisons-scheme': JSON.stringify(keepChoice({ scheme: 'monochrome', mode: 'amoled' })) }, false);
+  assert.deepEqual(plain(p.theme.choice()), { scheme: 'monochrome', mode: 'amoled' });
+  assert.equal(p.props.get('--background'), '#000000');
+  const choice = plain(p.theme.choice());
+  assert.equal(pickerMode(choice), 'dark');
+  const amoled = pickerCards(choice, 'dark').find((c) => c.id === 'amoled');
+  assert.ok(cardOn(amoled, choice));
 });

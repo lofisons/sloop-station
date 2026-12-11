@@ -4,16 +4,15 @@
 
 ### Added
 
-- **Light or dark, your choice:** ⚙ Settings › Appearance › Theme: auto (as the system, the default), light or
-  dark. On Android the status bar and the navigation bar take the theme's paper, with dark icons on the light one.
-- **Colour schemes:** ⚙ Settings › Appearance › Theme has, beside auto, light and dark, every scheme of lofisounds
-  2.0.5 as a card in its own colours: lofisons (the default), soft paper, soft carbon, monochrome (with an AMOLED
-  black), Catppuccin, Dracula, Tokyo Night, Gruvbox, Nord and more. Only the colours change; the shape of the print
-  stays. The scheme paints from the first frame and follows the system's light or dark; the browser's bar and
-  Android's bars take its paper. A theme chosen before is kept as lofisons in that mode.
-- **A picture's colours, or your own:** the theme's last cards. FROM A PICTURE asks for an image and paints the
-  interface in its colours; YOUR OWN takes a paper, an ink and an accent. Under each light (auto, light, dark,
-  AMOLED) only the schemes printed in it are cards: soft paper under light, soft carbon under dark.
+- **Android's bars follow the theme:** the status bar and the navigation bar take its paper, with dark icons on a
+  light one.
+- **Colour schemes:** ⚙ Settings › Appearance › Theme is one line showing the scheme chosen; it opens the
+  schemes of lofisounds 2.0.8, under system, light or dark: lofisons (the default, as the system says), soft paper
+  (light), soft carbon (dark), monochrome and its AMOLED black, Catppuccin, Dracula, Tokyo Night, Gruvbox, Nord and
+  more, each a card in its own colours. MAKE YOUR OWN takes a paper, an ink and an accent and says whether the ink
+  reads. Only the colours change; the shape of the print stays. The scheme paints from the first frame and follows
+  the system; the browser's bar and Android's bars take its paper. A theme chosen before is kept as lofisons in that
+  mode. The picker speaks lofisounds' words in every language.
 
 ### Changed
 

@@ -114,7 +114,8 @@ async function main() {
   await page.waitForFunction(() => window.__bars.length >= 1);
   assert.equal(await page.evaluate(() => window.__bars[0]), false);
   await page.locator('.settings-btn').click();
-  await page.locator('dialog.modal[open] [aria-label="Theme"] button', { hasText: 'Dark' }).click();
+  await page.locator('dialog.modal[open] [data-slot="scheme-summary"]').click();
+  await page.locator('dialog.modal[open] [aria-label="light"] button', { hasText: /^dark$/ }).click();
   await page.waitForFunction(() => window.__bars.at(-1) === true && document.documentElement.classList.contains('dark'));
   assert.equal(await page.evaluate(() => window.__papers.at(-1)), '#2119c4');
   // a scheme: the bars take its paper

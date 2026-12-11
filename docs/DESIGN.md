@@ -16,8 +16,10 @@ m-jolnir's interface follows a few strict rules. Read them before drawing or cha
   change, never the print). `src/theme.js` paints the first frame from the choice kept in localStorage
   (`lofisons-scheme`, with its paint in either light, from `src/design/core/schemes.js`'s `keepChoice`), follows
   the system and gives the browser's bar its paper; on Android the `SystemBars` plugin paints the system's bars
-  with it. The picker is `src/ui/scheme.js` (SchemePicker's markup, the lights then the schemes printed in the one chosen;
-  a picture's colours from an image, your own from three swatches). The root carries `data-app` (the paper's grain). No grey, gradient, blur, radius or soft
+  with it. Settings show it as one line (`src/ui/scheme.js`, lofisounds' SchemeSummary) that opens a sub-menu
+  with the picker (the lights, then the schemes printed in the one chosen; AMOLED among the darks) and from there
+  the sub-menu where your own is made (`dialog()`'s `nav.push`, a back key in its head). Their words are lofisounds',
+  never translated; a scheme from a picture is lowkey's alone. The root carries `data-app` (the paper's grain). No grey, gradient, blur, radius or soft
   shadow: the only shadow is the hollow hard one (`--lift` on a view's one primary key, and on what floats).
 - **Two weights of line:** `--edge-w` (2 px) is a thing's outline, `--hair-w` (1 px) a division inside it; plates
   that touch share one outline. Everything with an edge is square (round only for a knob, an LED or a pivot).

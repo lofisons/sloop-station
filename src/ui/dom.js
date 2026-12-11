@@ -93,19 +93,48 @@ export function toast(msg, { kind = 'info', ms = 3200 } = {}) {
 let dialogs = 0;
 export function dialog(title, body, buttons = [{ label: t('Close'), value: true, primary: true }], { wide = false } = {}) {
   return new Promise((resolve) => {
-    // body may be a function of close(value), for dialogs whose own content answers them (a list to pick from)
-    const content = typeof body === 'function' ? body((v) => close(v)) : body;
     // A dialog (ui.css): a plate that floats, its question in the display face, its keys (the big
-    // ones) at its foot, the safe one first
+    // ones) at its foot, the safe one first. A dialog may open sub-menus inside itself (nav.push: another title and
+    // body, a back key in its head; Escape or back returns one level); its keys close it from any of them.
     const id = `dlg-${++dialogs}`;
+    const heading = h('h2', { id, 'data-slot': 'dialog-title' }, title);
+    const back = h('button.btn.icon.quiet.dialog-back', { type: 'button', 'aria-label': t('Back'), title: t('Back'), hidden: true, onclick: () => nav.back() }, icon('back'));
+    const main = h('div.modal-body', { 'data-slot': 'dialog-body' });
+    const stack = [];
+    const nav = {
+      /** Open a sub-menu: its title and its content in place of the dialog's. */
+      push(subTitle, content) {
+        stack.push({ title: heading.textContent, nodes: [...main.childNodes], scroll: main.scrollTop });
+        heading.textContent = subTitle;
+        main.replaceChildren(content);
+        main.scrollTop = 0;
+        back.hidden = false;
+        back.focus();
+      },
+      /** Back one level. */
+      back() {
+        const was = stack.pop();
+        if (!was) return;
+        heading.textContent = was.title;
+        main.replaceChildren(...was.nodes);
+        main.scrollTop = was.scroll;
+        back.hidden = !stack.length;
+        dlg.dispatchEvent(new Event('navback'));
+      },
+      get depth() { return stack.length; },
+    };
+    // body may be a function of close(value) and nav, for dialogs whose own content answers them (a list to pick
+    // from) or opens sub-menus
+    const content = typeof body === 'function' ? body((v) => close(v), nav) : body;
+    main.append(content);
     const dlg = h(`dialog.modal${wide ? '.wide' : ''}`, { 'data-slot': 'dialog-content', 'aria-labelledby': id },
-      h('div', { 'data-slot': 'dialog-header' }, h('h2', { id, 'data-slot': 'dialog-title' }, title)),
-      h('div.modal-body', { 'data-slot': 'dialog-body' }, content),
+      h('div', { 'data-slot': 'dialog-header' }, back, heading),
+      main,
       h('div.modal-actions', { 'data-slot': 'dialog-footer' }, buttons.map((b) => h(`button.btn.big${b.primary ? '.primary' : ''}${b.danger ? '.danger' : ''}`, {
         type: 'button', onclick: () => close(b.value),
       }, b.label))));
     const close = (v) => { dlg.close(); dlg.remove(); resolve(v); };
-    dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(undefined); });
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); if (stack.length) nav.back(); else close(undefined); });
     dlg.addEventListener('click', (e) => { if (e.target === dlg) close(undefined); });
     document.body.append(dlg);
     dlg.showModal();

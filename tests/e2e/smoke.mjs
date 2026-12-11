@@ -4,7 +4,6 @@
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
 import { mkdirSync, statSync, readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -147,62 +146,72 @@ async function main() {
   assert.equal(await marked.count(), 1);
   assert.equal(await marked.getAttribute('data-help'), 'p:ATK');
 
-  // settings take effect at once. The theme: the system's by default; one chosen wins over it and is kept
+  // settings take effect at once. The colour scheme: one line in Settings (lofisounds 2.0.8), the picker in a
+  // sub-menu, your own in a sub-menu of its own; lofisons as the system says by default; never translated
   assert.equal(await page.evaluate(() => window.mjolnirTheme.get()), 'system');
   await page.locator('.settings-btn').click();
-  const themeKey = (name) => page.locator('dialog.modal[open] [aria-label="Theme"] button', { hasText: name });
-  await themeKey('Dark').click();
+  const dlg = page.locator('dialog.modal[open]');
+  const summary = dlg.locator('[data-slot="scheme-summary"]');
+  assert.equal(await dlg.locator('[data-slot="scheme-picker"]').count(), 0);
+  assert.match(await summary.innerText(), /lofisons/i);
+  await summary.click();
+  assert.match(await dlg.locator('[data-slot="dialog-title"]').innerText(), /colour scheme/i);
+  const lightKey = (name) => dlg.locator('[aria-label="light"] button', { hasText: new RegExp(`^${name}$`, 'i') });
+  const card = (name) => dlg.locator(`[data-slot="scheme"][data-scheme="${name}"]`);
+  assert.deepEqual(await dlg.locator('[aria-label="light"] button').evaluateAll((b) => b.map((x) => x.textContent)), ['system', 'light', 'dark']);
+  assert.equal(await card('lofisons').getAttribute('aria-checked'), 'true');
+  await lightKey('dark').click();
   assert.ok(await page.evaluate(() => document.documentElement.classList.contains('dark')));
   assert.equal(await page.evaluate(() => localStorage.getItem('m-jolnir-theme')), 'dark');
-  await page.getByRole('button', { name: 'Done' }).click();
-  await page.locator('.settings-btn').click();
-  assert.equal(await themeKey('Dark').getAttribute('aria-pressed'), 'true');
-  await themeKey('Auto').click();
-  assert.ok(await page.evaluate(() => document.documentElement.classList.contains('light')));
-  // a colour scheme beside the mode: its tokens on the root, kept with its paints
-  const card = (name) => page.locator(`dialog.modal[open] [data-slot="scheme"][data-scheme="${name}"]`);
-  assert.equal(await card('lofisons').getAttribute('aria-checked'), 'true');
+  // under dark: AMOLED is a card after Monochrome, soft carbon is there, soft paper is not; nothing asks for a picture
+  const ids = await dlg.locator('[data-slot="scheme-cards"] [data-scheme]').evaluateAll((b) => b.map((x) => x.dataset.scheme));
+  assert.equal(ids[ids.indexOf('monochrome') + 1], 'amoled');
+  assert.ok(ids.includes('softcarbon') && !ids.includes('softpaper') && !ids.includes('picture'));
+  assert.equal(await dlg.locator('input[type="file"], [data-scheme-action="picture"]').count(), 0);
+  await card('amoled').click();
+  assert.deepEqual(await page.evaluate(() => [document.documentElement.style.getPropertyValue('--background'), window.mjolnirTheme.choice()]), ['#000000', { scheme: 'monochrome', mode: 'amoled' }]);
+  assert.equal(await card('amoled').getAttribute('aria-checked'), 'true');
+  assert.equal(await card('monochrome').getAttribute('aria-checked'), 'false');
   await card('gruvbox').click();
-  await themeKey('Dark').click();
-  assert.equal(await card('gruvbox').getAttribute('aria-checked'), 'true');
   assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--background')), '#282828');
   assert.equal(await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content), '#282828');
   assert.deepEqual(await page.evaluate(() => { const k = JSON.parse(localStorage.getItem('lofisons-scheme')); return [k.scheme, k.mode]; }), ['gruvbox', 'dark']);
-  // each light lists its own schemes: soft paper only under light, soft carbon only under dark (lofisounds 2.0.7)
-  assert.equal(await card('softpaper').count(), 0);
-  assert.equal(await card('softcarbon').count(), 1);
-  await themeKey('Light').click();
+  // soft paper only under light; a light the scheme lacks moves it to its pair
+  await lightKey('light').click();
   assert.equal(await card('softcarbon').count(), 0);
   await card('softpaper').click();
-  assert.ok(await page.evaluate(() => document.documentElement.classList.contains('light')));
-  await themeKey('Dark').click();
+  await lightKey('dark').click();
   assert.equal(await card('softcarbon').getAttribute('aria-checked'), 'true');
   assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--background')), '#25221f');
-  // your own: three colours, painted as they are typed; a dark paper prints in the dark
-  await themeKey('Light').click();
-  await card('custom').click();
-  assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--background')), '#f8ebd5');
-  const hex = (name) => page.locator(`dialog.modal[open] [data-slot="color-picker-input"][aria-label="${name} · hex"]`);
-  await hex('Paper').fill('#101820');
-  await hex('Paper').press('Enter');
-  await hex('Ink').fill('f2aa4c');
-  await hex('Ink').press('Enter');
+  // back: the line says what was chosen
+  await dlg.locator('.dialog-back').click();
+  assert.match(await summary.innerText(), /soft carbon/i);
+  // your own, in a sub-menu of its own: what to do, the three colours and what each is for, whether the ink reads
+  await summary.click();
+  assert.equal(await card('custom').count(), 0);
+  await dlg.locator('[data-scheme-action="custom"]').click();
+  assert.match(await dlg.locator('[data-slot="dialog-title"]').innerText(), /your own/i);
+  assert.match(await dlg.locator('[data-slot="scheme-how"]').innerText(), /^Pick three colours\./);
+  const colour = (role, v) => dlg.locator(`[data-role="${role}"] input[type="color"]`).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('change')); }, v);
+  await colour('paper', '#101820');
+  await colour('ink', '#f2aa4c');
   assert.deepEqual(await page.evaluate(() => [document.documentElement.style.getPropertyValue('--background'), document.documentElement.style.getPropertyValue('--foreground'), document.documentElement.classList.contains('dark')]), ['#101820', '#f2aa4c', true]);
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('lofisons-scheme')).custom), { paper: '#101820', ink: '#f2aa4c', accent: '#fb542e' });
-  assert.equal(await themeKey('Dark').getAttribute('aria-pressed'), 'true');
-  // a picture's: its card asks for a picture, read small into a scheme that paints the interface
-  await themeKey('Auto').click();
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), card('picture').click()]);
-  await chooser.setFiles(join(ROOT, 'assets/icon-512.png'));
-  await page.waitForFunction(() => window.mjolnirTheme.choice().scheme === 'picture');
-  assert.equal(await card('picture').getAttribute('aria-checked'), 'true');
-  assert.match(await page.evaluate(() => document.documentElement.style.getPropertyValue('--background')), /^#[0-9a-f]{6}$/);
+  assert.match(await dlg.locator('[data-slot="scheme-reads"]').innerText(), /reads well/);
+  await colour('ink', '#141c24');
+  assert.match(await dlg.locator('[data-slot="scheme-reads"]').innerText(), /too faint to read/);
+  await colour('ink', '#f2aa4c');
+  // Escape goes back one level: the picker, with your own a card now
+  await page.keyboard.press('Escape');
+  assert.equal(await card('custom').getAttribute('aria-checked'), 'true');
   // your colours stay with the choice while another is chosen
-  assert.equal(await page.evaluate(() => window.mjolnirTheme.choice().custom.paper), '#101820');
   await card('lofisons').click();
-  await themeKey('Auto').click();
+  assert.equal(await page.evaluate(() => window.mjolnirTheme.choice().custom.paper), '#101820');
+  await lightKey('system').click();
   assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--background')), '');
   assert.equal(await page.evaluate(() => localStorage.getItem('m-jolnir-theme')), 'system');
+  await page.keyboard.press('Escape');
+  assert.equal(await dlg.locator('[data-slot="scheme-picker"]').count(), 0);
   // a switch and the MP3 quality are kept as they are turned
   await page.getByRole('switch', { name: 'Monitor' }).click();
   assert.equal(await page.evaluate(() => window.mjolnir.settings.monitor), true);

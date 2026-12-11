@@ -17,8 +17,8 @@ import { Learn } from './ui/learn.js';
 import { store } from './store/db.js';
 import { DevicePanel, SCREENS } from './ui/device-panel.js';
 import { songSeconds } from './ui/song.js';
-import { schemePicker, pickPicture, ownColours } from './ui/scheme.js';
-import { CUSTOM, SCHEMES, choiceModes, keepChoice, readChoice } from './design/core/schemes.js';
+import { schemeSummary, schemePicker, customSchemeEditor } from './ui/scheme.js';
+import { keepChoice, readChoice } from './design/core/schemes.js';
 
 const AUDIO_NAME = /felucca|sloop|fm-?1|m-?vave/i;
 const isAndroid = () => window.mjolnirHost?.kind === 'android' || /Android/i.test(navigator.userAgent);
@@ -408,54 +408,41 @@ class App {
           onChange: (k) => { s.mp3kbps = Number(k); this.saveSettings(); },
         }), 'kbps')),
       group(t('Appearance'),
-        theme ? this._schemeRow(theme) : null,
+        theme ? this._schemeRow(theme, () => nav) : null,
         row(t('Language'), value(getLang() === 'es' ? 'Español' : 'English'), t('The device’s'))),
       group(t('Help'),
         row(t('Learning mode'), toggleSwitch({ on: s.learn, label: t('Learning mode'), onChange: (on) => { s.learn = on; this.learn.set(on); this.saveSettings(); } }),
           t('Explains each control')),
         row(t('Guided tour'), h('button.btn', { type: 'button', onclick: closeThen(() => this.learn.tour()) }, t('Start')))),
       real ? group('FM-1', row(t('Firmware'), value(this.dev.info.version.replace(/^FELUCCA\s*/, '')))) : null);
-    await dialog(t('Settings'), body, [{ label: t('Done'), value: true, primary: true }]);
+    let nav = null;
+    await dialog(t('Settings'), (close, n) => { nav = n; return body; }, [{ label: t('Done'), value: true, primary: true }]);
   }
 
   /**
-   * Settings' theme: lofisounds' scheme picker (the lights, then the schemes printed in the one chosen), and while
-   * your own scheme is chosen its three colours. A picture is asked for from its card. Each change is kept and painted
-   * at once (src/theme.js).
+   * Settings' theme: one line, lofisounds' scheme summary, which opens a sub-menu with the picker; "make your own"
+   * opens a sub-menu of its own with the editor. Nothing of them is translated (lofisounds' words, a scheme's name is a
+   * name). Each change is kept and painted at once (src/theme.js).
    */
-  _schemeRow(theme) {
+  _schemeRow(theme, nav) {
     let choice = readChoice(theme.choice());
-    const askPicture = async () => {
-      const picture = await pickPicture();
-      if (picture) keep({ ...choice, scheme: 'picture', picture });
-    };
-    const picker = schemePicker({
-      value: choice,
-      onChange: (c) => keep(c),
-      onPickPicture: askPicture,
-      modeLabel: (m) => ({ system: t('Auto'), light: t('Light'), dark: t('Dark'), amoled: 'AMOLED' })[m],
-      nameLabel: (n) => ({ softpaper: t('Soft paper'), softcarbon: t('Soft carbon'), monochrome: t('Monochrome'),
-        picture: t('From a picture'), custom: t('Your own') })[n] || SCHEMES[n].label,
-      modesLabel: t('Theme'), schemesLabel: t('Colour scheme'),
-    });
-    // your colours may change the light they print in (a dark paper is a dark)
-    const own = ownColours({
-      value: choice.custom ?? CUSTOM,
-      labels: { paper: t('Paper'), ink: t('Ink'), accent: t('Accent') },
-      onChange: (custom) => keep({ ...choice, scheme: 'custom', custom, mode: choiceModes('custom', { custom })[0] }),
-    });
-    const another = h('button.btn', { type: 'button', onclick: askPicture }, t('Another picture'));
-    const show = () => { own.hidden = choice.scheme !== 'custom'; another.hidden = choice.scheme !== 'picture'; };
-    function keep(c) {
+    let picker = null;
+    const keep = (c) => {
       choice = readChoice(c);
       theme.keep(keepChoice(choice));
-      picker.update(choice);
-      own.update(choice.custom ?? CUSTOM);
-      show();
-    }
-    show();
-    return h('div.set-row.set-wide', { 'data-slot': 'field', 'data-orientation': 'vertical' },
-      h('div.set-name', {}, h('span', { 'data-slot': 'field-label' }, t('Theme'))), picker, own, another);
+      summary.update(choice);
+      picker?.update(choice);
+    };
+    const openPicker = () => {
+      picker = schemePicker({
+        value: choice, onChange: keep,
+        onEditCustom: () => nav().push('Your own', customSchemeEditor({ value: choice, onChange: keep })),
+      });
+      nav().push('Colour scheme', picker);
+    };
+    const summary = schemeSummary({ value: choice, onOpen: openPicker });
+    return h('div.set-row', { 'data-slot': 'field', 'data-orientation': 'horizontal' },
+      h('div.set-name', {}, h('span', { 'data-slot': 'field-label' }, t('Theme'))), summary);
   }
 
   _err = (e) => { toast(e?.message || String(e), { kind: 'error' }); };

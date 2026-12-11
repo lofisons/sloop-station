@@ -387,6 +387,8 @@ dialog.modal[open]::backdrop { opacity: 1; transition: opacity var(--dur-base) v
   dialog.modal[open] { opacity: 0; transform: scale(0.97); }
   dialog.modal[open]::backdrop { opacity: 0; }
 }
+/* a sub-menu inside a dialog: the back key beside its title */
+dialog.modal [data-slot="dialog-header"]:has(> .dialog-back:not([hidden])) { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
 .modal-body { overflow: auto; }
 .modal-body p { margin: 0 0 8px; font: 400 14px / 1.5 var(--head); }
 /* a dialog's help is read, so it is set in Geist, only softer */
@@ -402,14 +404,12 @@ dialog.modal[open]::backdrop { opacity: 1; transition: opacity var(--dur-base) v
 .set-row select { max-width: min(46vw, 240px); }
 .set-value { font: 400 var(--t) / 18px var(--mono); color: var(--soft); }
 .set-row [data-slot="toggle-group-item"] { min-width: 44px; }
-.set-wide { justify-content: stretch; gap: 12px; padding: 10px 0 14px; }
-/* your own scheme's three colours: a name, its swatch (the system's colour picker behind it), its hex typed */
-.own-colours { display: grid; grid-template-columns: auto auto minmax(0, 9ch); gap: 8px 12px; align-items: center; justify-content: start; }
-.own-colour { display: contents; }
-.own-colours [data-swatch] { position: relative; }
-.own-colours [data-swatch] [data-slot="popover-trigger"] { width: var(--h-big); height: var(--h-big); }
-.own-colours [data-slot="color-picker-native"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
-.set-wide > [data-slot="button"] { justify-self: start; }
+/* the colour scheme's line: lofisounds' summary, as wide as a phone lets it be */
+.set-row [data-slot="scheme-summary"] { max-width: min(58vw, 280px); }
+/* lofisounds' Swatch drawn with the system's colour picker (src/ui/scheme.js): the picker's input lies hidden under
+   its key, so the system's picker opens there */
+[data-swatch] { position: relative; }
+[data-swatch] [data-slot="color-picker-native"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
 .form-grid { display: grid; grid-template-columns: 1fr auto; gap: 10px 14px; align-items: center; }
 .form-grid > label { font: 600 var(--t-legend) / 1.3 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; }
 .form-grid > select { max-width: min(46vw, 280px); }
