@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The interface's colours from the first paint (a classic script in <head>, before the page is drawn; it loads no
 // module). The user's choice is lofisounds' scheme choice: a scheme (lofisons, the default, or another) and its mode
-// (system, light, dark, amoled), chosen in Settings and kept in localStorage under lofisounds' key with its paint in
-// either light (src/design/core/schemes.js keepChoice), so this script paints it without the schemes' table: as
-// lofisounds' FIRST_PAINT does, then again whenever the system changes its light or dark. lofisons is the theme sheet
-// itself (the class alone); another scheme sets its tokens on the root. The theme before schemes ("m-jolnir-theme":
-// system, light or dark) is read as lofisons in that mode, and is still written while the scheme is lofisons.
-// window.mjolnirTheme gets the choice and keeps a new one; each paint says 'themechange' with its paper (the
-// browser's bar, Android's bars).
+// (system, light, dark, amoled), with your own colours or a picture's palette when those were chosen. It is chosen
+// in Settings and kept in localStorage under lofisounds' key with its paint in either light (src/design/core/
+// schemes.js keepChoice), so this script paints it without the schemes' table: as lofisounds' FIRST_PAINT does, then
+// again whenever the system changes its light or dark. lofisons is the theme sheet itself (the class alone); another
+// scheme sets its tokens on the root. The theme before schemes ("m-jolnir-theme": system, light or dark) is read as
+// lofisons in that mode, and is still written while the scheme is lofisons. window.mjolnirTheme gets the choice and
+// keeps a new one; each paint says 'themechange' with its paper (the browser's bar, Android's bars).
 (function () {
   const KEY = 'lofisons-scheme';
   const OLD = 'm-jolnir-theme';
@@ -62,8 +62,11 @@
     KEY,
     /** The mode: system, light, dark or amoled. */
     get: () => kept.mode,
-    /** The choice: { scheme, mode }. */
-    choice: () => ({ scheme: kept.scheme, mode: kept.mode }),
+    /** The choice: { scheme, mode }, with your own colours and the picture's palette when they were kept. */
+    choice: () => {
+      const { light, dark, ...choice } = kept;
+      return JSON.parse(JSON.stringify(choice));
+    },
     isDark: () => !!current().dark,
     /** The paper painted now, as #rrggbb. */
     paper: () => (current().tokens && current().tokens.background) || PAPER[current().dark ? 'dark' : 'light'],

@@ -2868,6 +2868,11 @@ kbd {
 [data-slot="scheme-bands"] i {
   background: var(--c);
 }
+[data-slot="scheme"][data-blank] {
+  --k: var(--ink, var(--foreground));
+  --p: transparent;
+  border-style: dashed;
+}
 [data-slot="scheme"][aria-checked="true"] {
   border-width: var(--edge-w, 2px);
   outline: var(--edge-w, 2px) solid var(--ink, var(--foreground));

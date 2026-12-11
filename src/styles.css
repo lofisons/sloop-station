@@ -403,6 +403,13 @@ dialog.modal[open]::backdrop { opacity: 1; transition: opacity var(--dur-base) v
 .set-value { font: 400 var(--t) / 18px var(--mono); color: var(--soft); }
 .set-row [data-slot="toggle-group-item"] { min-width: 44px; }
 .set-wide { justify-content: stretch; gap: 12px; padding: 10px 0 14px; }
+/* your own scheme's three colours: a name, its swatch (the system's colour picker behind it), its hex typed */
+.own-colours { display: grid; grid-template-columns: auto auto minmax(0, 9ch); gap: 8px 12px; align-items: center; justify-content: start; }
+.own-colour { display: contents; }
+.own-colours [data-swatch] { position: relative; }
+.own-colours [data-swatch] [data-slot="popover-trigger"] { width: var(--h-big); height: var(--h-big); }
+.own-colours [data-slot="color-picker-native"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.set-wide > [data-slot="button"] { justify-self: start; }
 .form-grid { display: grid; grid-template-columns: 1fr auto; gap: 10px 14px; align-items: center; }
 .form-grid > label { font: 600 var(--t-legend) / 1.3 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; }
 .form-grid > select { max-width: min(46vw, 280px); }

@@ -4,6 +4,7 @@
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { mkdirSync, statSync, readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -167,10 +168,37 @@ async function main() {
   assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--background')), '#282828');
   assert.equal(await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content), '#282828');
   assert.deepEqual(await page.evaluate(() => { const k = JSON.parse(localStorage.getItem('lofisons-scheme')); return [k.scheme, k.mode]; }), ['gruvbox', 'dark']);
-  // soft paper is a light alone: no other mode offered
+  // each light lists its own schemes: soft paper only under light, soft carbon only under dark (lofisounds 2.0.7)
+  assert.equal(await card('softpaper').count(), 0);
+  assert.equal(await card('softcarbon').count(), 1);
+  await themeKey('Light').click();
+  assert.equal(await card('softcarbon').count(), 0);
   await card('softpaper').click();
-  assert.equal(await page.locator('dialog.modal[open] [aria-label="Theme"] button').count(), 1);
   assert.ok(await page.evaluate(() => document.documentElement.classList.contains('light')));
+  await themeKey('Dark').click();
+  assert.equal(await card('softcarbon').getAttribute('aria-checked'), 'true');
+  assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--background')), '#25221f');
+  // your own: three colours, painted as they are typed; a dark paper prints in the dark
+  await themeKey('Light').click();
+  await card('custom').click();
+  assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--background')), '#f8ebd5');
+  const hex = (name) => page.locator(`dialog.modal[open] [data-slot="color-picker-input"][aria-label="${name} · hex"]`);
+  await hex('Paper').fill('#101820');
+  await hex('Paper').press('Enter');
+  await hex('Ink').fill('f2aa4c');
+  await hex('Ink').press('Enter');
+  assert.deepEqual(await page.evaluate(() => [document.documentElement.style.getPropertyValue('--background'), document.documentElement.style.getPropertyValue('--foreground'), document.documentElement.classList.contains('dark')]), ['#101820', '#f2aa4c', true]);
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('lofisons-scheme')).custom), { paper: '#101820', ink: '#f2aa4c', accent: '#fb542e' });
+  assert.equal(await themeKey('Dark').getAttribute('aria-pressed'), 'true');
+  // a picture's: its card asks for a picture, read small into a scheme that paints the interface
+  await themeKey('Auto').click();
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), card('picture').click()]);
+  await chooser.setFiles(join(ROOT, 'assets/icon-512.png'));
+  await page.waitForFunction(() => window.mjolnirTheme.choice().scheme === 'picture');
+  assert.equal(await card('picture').getAttribute('aria-checked'), 'true');
+  assert.match(await page.evaluate(() => document.documentElement.style.getPropertyValue('--background')), /^#[0-9a-f]{6}$/);
+  // your colours stay with the choice while another is chosen
+  assert.equal(await page.evaluate(() => window.mjolnirTheme.choice().custom.paper), '#101820');
   await card('lofisons').click();
   await themeKey('Auto').click();
   assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--background')), '');

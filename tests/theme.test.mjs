@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { keepChoice } from '../src/design/core/schemes.js';
+import { keepChoice, paletteOf } from '../src/design/core/schemes.js';
 
 const SOURCE = readFileSync(new URL('../src/theme.js', import.meta.url), 'utf8');
 
@@ -87,4 +87,27 @@ test('keep: a new choice is painted and kept; lofisons takes every token off and
 test('a kept scheme that is not sound falls back to the old key', () => {
   const p = page({ 'lofisons-scheme': '{"scheme":', 'm-jolnir-theme': 'dark' }, false);
   assert.deepEqual({ ...p.theme.choice() }, { scheme: 'lofisons', mode: 'dark' });
+});
+
+// what the page's script gives, as plain objects of this realm
+const plain = (o) => JSON.parse(JSON.stringify(o));
+
+test('your own colours and a picture’s palette travel with the choice, and paint the first frame', () => {
+  const custom = { paper: '#101820', ink: '#f2aa4c', accent: '#e94b3c' };
+  const p = page({}, false);
+  p.theme.keep(keepChoice({ scheme: 'custom', mode: 'dark', custom }));
+  assert.deepEqual(plain(p.theme.choice()), { scheme: 'custom', mode: 'dark', custom });
+  assert.equal(p.props.get('--background'), '#101820');
+  assert.ok(p.classes.has('dark'));
+  // another scheme chosen keeps your colours in the choice, to go back to
+  p.theme.keep(keepChoice({ ...p.theme.choice(), scheme: 'nord' }));
+  assert.deepEqual(plain(p.theme.choice().custom), custom);
+
+  const picture = paletteOf(new Uint8ClampedArray([250, 240, 220, 255, 20, 30, 60, 255, 200, 60, 40, 255, 40, 160, 90, 255]));
+  const q = page({ 'lofisons-scheme': JSON.stringify(keepChoice({ scheme: 'picture', mode: 'system', picture })) }, true);
+  assert.equal(q.theme.choice().scheme, 'picture');
+  assert.deepEqual(plain(q.theme.choice().picture), picture);
+  assert.equal(q.props.get('--background'), picture.dark.paper);
+  q.dark = false;
+  assert.equal(q.props.get('--background'), picture.light.paper);
 });

@@ -17,8 +17,8 @@ import { Learn } from './ui/learn.js';
 import { store } from './store/db.js';
 import { DevicePanel, SCREENS } from './ui/device-panel.js';
 import { songSeconds } from './ui/song.js';
-import { schemePicker } from './ui/scheme.js';
-import { SCHEMES, keepChoice } from './design/core/schemes.js';
+import { schemePicker, pickPicture, ownColours } from './ui/scheme.js';
+import { CUSTOM, SCHEMES, choiceModes, keepChoice, readChoice } from './design/core/schemes.js';
 
 const AUDIO_NAME = /felucca|sloop|fm-?1|m-?vave/i;
 const isAndroid = () => window.mjolnirHost?.kind === 'android' || /Android/i.test(navigator.userAgent);
@@ -408,15 +408,7 @@ class App {
           onChange: (k) => { s.mp3kbps = Number(k); this.saveSettings(); },
         }), 'kbps')),
       group(t('Appearance'),
-        theme ? h('div.set-row.set-wide', { 'data-slot': 'field', 'data-orientation': 'vertical' },
-          h('div.set-name', {}, h('span', { 'data-slot': 'field-label' }, t('Theme'))),
-          schemePicker({
-            value: theme.choice(),
-            onChange: (c) => theme.keep(keepChoice(c)),
-            modeLabel: (m) => ({ system: t('Auto'), light: t('Light'), dark: t('Dark'), amoled: 'AMOLED' })[m],
-            schemeLabel: (n) => ({ softpaper: t('Soft paper'), softcarbon: t('Soft carbon'), monochrome: t('Monochrome') })[n] || SCHEMES[n].label,
-            modesLabel: t('Theme'), schemesLabel: t('Colour scheme'),
-          })) : null,
+        theme ? this._schemeRow(theme) : null,
         row(t('Language'), value(getLang() === 'es' ? 'Español' : 'English'), t('The device’s'))),
       group(t('Help'),
         row(t('Learning mode'), toggleSwitch({ on: s.learn, label: t('Learning mode'), onChange: (on) => { s.learn = on; this.learn.set(on); this.saveSettings(); } }),
@@ -424,6 +416,46 @@ class App {
         row(t('Guided tour'), h('button.btn', { type: 'button', onclick: closeThen(() => this.learn.tour()) }, t('Start')))),
       real ? group('FM-1', row(t('Firmware'), value(this.dev.info.version.replace(/^FELUCCA\s*/, '')))) : null);
     await dialog(t('Settings'), body, [{ label: t('Done'), value: true, primary: true }]);
+  }
+
+  /**
+   * Settings' theme: lofisounds' scheme picker (the lights, then the schemes printed in the one chosen), and while
+   * your own scheme is chosen its three colours. A picture is asked for from its card. Each change is kept and painted
+   * at once (src/theme.js).
+   */
+  _schemeRow(theme) {
+    let choice = readChoice(theme.choice());
+    const askPicture = async () => {
+      const picture = await pickPicture();
+      if (picture) keep({ ...choice, scheme: 'picture', picture });
+    };
+    const picker = schemePicker({
+      value: choice,
+      onChange: (c) => keep(c),
+      onPickPicture: askPicture,
+      modeLabel: (m) => ({ system: t('Auto'), light: t('Light'), dark: t('Dark'), amoled: 'AMOLED' })[m],
+      nameLabel: (n) => ({ softpaper: t('Soft paper'), softcarbon: t('Soft carbon'), monochrome: t('Monochrome'),
+        picture: t('From a picture'), custom: t('Your own') })[n] || SCHEMES[n].label,
+      modesLabel: t('Theme'), schemesLabel: t('Colour scheme'),
+    });
+    // your colours may change the light they print in (a dark paper is a dark)
+    const own = ownColours({
+      value: choice.custom ?? CUSTOM,
+      labels: { paper: t('Paper'), ink: t('Ink'), accent: t('Accent') },
+      onChange: (custom) => keep({ ...choice, scheme: 'custom', custom, mode: choiceModes('custom', { custom })[0] }),
+    });
+    const another = h('button.btn', { type: 'button', onclick: askPicture }, t('Another picture'));
+    const show = () => { own.hidden = choice.scheme !== 'custom'; another.hidden = choice.scheme !== 'picture'; };
+    function keep(c) {
+      choice = readChoice(c);
+      theme.keep(keepChoice(choice));
+      picker.update(choice);
+      own.update(choice.custom ?? CUSTOM);
+      show();
+    }
+    show();
+    return h('div.set-row.set-wide', { 'data-slot': 'field', 'data-orientation': 'vertical' },
+      h('div.set-name', {}, h('span', { 'data-slot': 'field-label' }, t('Theme'))), picker, own, another);
   }
 
   _err = (e) => { toast(e?.message || String(e), { kind: 'error' }); };

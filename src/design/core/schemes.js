@@ -113,7 +113,7 @@ const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
 export function paletteOf(rgba) {
   const px = []
   for (let i = 0; i + 3 < rgba.length; i += 4) if (rgba[i + 3] > 127) px.push([rgba[i], rgba[i + 1], rgba[i + 2]])
-  if (!px.length) return { light: SCHEMES.lofisons.light, dark: SCHEMES.lofisons.dark  }
+  if (!px.length) return { light: SCHEMES.lofisons.light, dark: SCHEMES.lofisons.dark }
   px.sort((a, b) => lum(a) - lum(b))
   const K = 7
   let cs = Array.from({ length: K }, (_, k) => [...px[Math.floor(((k + 0.5) / K) * px.length)]])
@@ -284,9 +284,12 @@ export const SCHEME_KEY = "lofisons-scheme"
 /**
  * The modes a picker offers for a scheme: the system's first when it has a
  * light and a dark, then those it has; amoled only where it has one of its
- * own (monochrome). Soft paper is light alone, soft carbon dark alone.
+ * own (monochrome). Soft paper is light alone, soft carbon dark alone; the
+ * picture's has both; your own is the one light its paper is.
  */
-export function choiceModes(name) {
+export function choiceModes(name, o = {}) {
+  if (name === "picture") return ["system", "light", "dark"]
+  if (name === "custom") return [isDarkPaper((o.custom ?? CUSTOM).paper) ? "dark" : "light"]
   const e = SCHEMES[name] ?? SCHEMES.lofisons
   const modes = []
   if (e.light && e.dark) modes.push("system")
@@ -296,17 +299,69 @@ export function choiceModes(name) {
   return modes
 }
 
+const HEX = /^#[0-9a-f]{6}$/i
+const isDarkPaper = (paper) => lum(channels(paper)) < 128
+
+/** Your own colours, when they are three #rrggbb. */
+function soundCustom(v) {
+  const c = v
+  return c && HEX.test(c.paper ?? "") && HEX.test(c.ink ?? "") && HEX.test(c.accent ?? "") ? { paper: c.paper, ink: c.ink, accent: c.accent } : undefined
+}
+
+/** A picture's palette, when both its lights have a paper, an ink, a register and five bands. */
+function soundPicture(v) {
+  const p = v
+  const ok = (x) =>
+    !!x && HEX.test(x.paper ?? "") && HEX.test(x.ink ?? "") && HEX.test(x.reg ?? "") && Array.isArray(x.bands) && x.bands.length === 5 && x.bands.every((b) => HEX.test(b))
+  return p && ok(p.light) && ok(p.dark) ? (p) : undefined
+}
+
 /**
- * A choice made sound, from whatever was kept: an unknown scheme is lofisons
- * (the picture's and your own are for a work, not the interface), a mode the
- * scheme lacks is its first.
+ * A choice made sound, from whatever was kept: an unknown scheme is lofisons,
+ * and so is the picture's without a picture or your own without its three
+ * colours; a mode the scheme lacks is its first.
  */
 export function readChoice(v) {
   const o = (v && typeof v === "object" ? v : {})
-  const scheme = typeof o.scheme === "string" && SCHEMES[o.scheme] ? o.scheme : "lofisons"
-  const modes = choiceModes(scheme)
+  const custom = soundCustom(o.custom)
+  const picture = soundPicture(o.picture)
+  const known = typeof o.scheme === "string" && (SCHEMES[o.scheme] || (o.scheme === "custom" && custom) || (o.scheme === "picture" && picture))
+  const scheme = known ? (o.scheme) : "lofisons"
+  const modes = choiceModes(scheme, { custom })
   const mode = modes.includes(o.mode) ? (o.mode) : modes[0]
-  return { scheme, mode }
+  return { scheme, mode, ...(custom && { custom }), ...(picture && { picture }) }
+}
+
+/** The lights a picker offers above its cards: the system's, light, dark, and amoled (monochrome's alone). */
+export const PICKER_MODES = ["system", "light", "dark", "amoled"]
+
+/** Schemes printed in one light alone, and the one printed in the other: soft paper and soft carbon. */
+export const SCHEME_PAIRS = { softpaper: "softcarbon", softcarbon: "softpaper" }
+
+/**
+ * The schemes a picker lists under a light, in SCHEME_ORDER: only those
+ * printed in it, so soft paper is never offered in the dark nor soft carbon
+ * in the light, and neither under the system's (one light cannot follow it).
+ * The picture's once there is one (`picture: true`); your own in the light
+ * its paper is.
+ */
+export function schemesIn(mode, o = {}) {
+  return SCHEME_ORDER.filter((n) => (n !== "picture" || !!o.picture) && choiceModes(n, o).includes(mode))
+}
+
+/**
+ * The choice with another light: the same scheme when it is printed in it,
+ * else its pair (soft paper ↔ soft carbon), else the first scheme of that
+ * light (lofisons; monochrome for amoled). The picture and your colours stay.
+ */
+export function withMode(choice, mode) {
+  const c = readChoice(choice)
+  const o = { custom: c.custom, picture: c.picture }
+  const pair = SCHEME_PAIRS[c.scheme]
+  const scheme = choiceModes(c.scheme, o).includes(mode) ? c.scheme
+    : pair && choiceModes(pair).includes(mode) ? pair
+    : schemesIn(mode, o).find((n) => n !== "custom" && n !== "picture") ?? "lofisons"
+  return readChoice({ ...c, scheme, mode })
 }
 
 /**
@@ -315,10 +370,10 @@ export function readChoice(v) {
  * exact); any other scheme its interface tokens.
  */
 export function paintOf(choice, systemDark) {
-  const { scheme, mode } = readChoice(choice)
+  const { scheme, mode, custom, picture } = readChoice(choice)
   const m = mode === "system" ? (systemDark ? "dark" : "light") : mode
   if (scheme === "lofisons") return { dark: m !== "light", tokens: null }
-  const r = resolveScheme(scheme, m)
+  const r = resolveScheme(scheme, m, { custom, picture })
   return { dark: r.dark, tokens: interfaceTokens(r) }
 }
 
@@ -347,18 +402,19 @@ export function keepChoice(choice) {
 export const FIRST_PAINT = `(function(){var r=document.documentElement,d=matchMedia("(prefers-color-scheme: dark)").matches,p=null;try{var k=JSON.parse(localStorage.getItem("${SCHEME_KEY}")||"null");p=k&&k[d?"dark":"light"]}catch(e){}p=p||{dark:d,tokens:null};var t=p.tokens||{};for(var n in t)r.style.setProperty(n==="color-scheme"?n:"--"+n,t[n]);if(!p.tokens)r.style.setProperty("color-scheme",p.dark?"dark":"light");r.classList.toggle("dark",p.dark);r.classList.toggle("light",!p.dark)})();`
 
 /** The choice kept in a store, made sound; the default when there is none. */
-export function loadChoice(store = globalThis.localStorage) {
+export function loadChoice(store) {
   try {
-    return readChoice(JSON.parse(store?.getItem(SCHEME_KEY) ?? "null"))
+    // reading localStorage itself may throw (a sandboxed frame): inside the try
+    return readChoice(JSON.parse((store ?? globalThis.localStorage)?.getItem(SCHEME_KEY) ?? "null"))
   } catch {
     return THEME_CHOICE
   }
 }
 
 /** Keep a choice in a store, with its paints for the first frame. */
-export function saveChoice(choice, store = globalThis.localStorage) {
+export function saveChoice(choice, store) {
   try {
-    store?.setItem(SCHEME_KEY, JSON.stringify(keepChoice(choice)))
+    ;(store ?? globalThis.localStorage)?.setItem(SCHEME_KEY, JSON.stringify(keepChoice(choice)))
   } catch {
     /* private mode: for this visit only */
   }

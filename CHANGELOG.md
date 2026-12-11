@@ -11,6 +11,9 @@
   black), Catppuccin, Dracula, Tokyo Night, Gruvbox, Nord and more. Only the colours change; the shape of the print
   stays. The scheme paints from the first frame and follows the system's light or dark; the browser's bar and
   Android's bars take its paper. A theme chosen before is kept as lofisons in that mode.
+- **A picture's colours, or your own:** the theme's last cards. FROM A PICTURE asks for an image and paints the
+  interface in its colours; YOUR OWN takes a paper, an ink and an accent. Under each light (auto, light, dark,
+  AMOLED) only the schemes printed in it are cards: soft paper under light, soft carbon under dark.
 
 ### Changed
 
