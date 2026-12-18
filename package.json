@@ -21,7 +21,7 @@
     "e2e:android": "node tests/e2e/android-bridge.mjs"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=18 <26 || >=26.15.1"
   },
   "devDependencies": {
     "@capacitor/android": "^7.6.11",
