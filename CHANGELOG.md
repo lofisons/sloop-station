@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
+
+The first public release, as SLOOP Station.
 
 ### Added
 
