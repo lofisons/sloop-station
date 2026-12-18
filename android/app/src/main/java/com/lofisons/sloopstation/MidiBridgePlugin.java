@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-package com.lofisons.mjolnir;
+package com.lofisons.sloopstation;
 
 import android.content.Context;
 import android.content.pm.PackageManager;

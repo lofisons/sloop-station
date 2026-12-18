@@ -1,7 +1,7 @@
 ; SPDX-License-Identifier: GPL-3.0-only
-; m-jolnir's Windows installer. Built on Linux by tools/build-win-installer.mjs with NSIS' own makensis, which
+; SLOOP Station's Windows installer. Built on Linux by tools/build-win-installer.mjs with NSIS' own makensis, which
 ; writes the uninstaller itself: electron-builder's NSIS target needs Wine to run the installer for that.
-; For the current user (no administrator): %LOCALAPPDATA%\Programs\m-jolnir, its Start menu entry, an optional
+; For the current user (no administrator): %LOCALAPPDATA%\Programs\SLOOP Station, its Start menu entry, an optional
 ; desktop shortcut and an entry in "Apps & features". In English, or in Spanish on a Spanish Windows.
 ;
 ; makensis -DVERSION=0.4.0 -DSRC=<dist/win-unpacked> -DOUT=<the setup .exe> -DROOT=<the repository> installer.nsi
@@ -11,9 +11,9 @@ ManifestDPIAware true
 SetCompressor /SOLID lzma
 RequestExecutionLevel user
 
-!define NAME "m-jolnir"
+!define NAME "SLOOP Station"
 !define PUBLISHER "lofisons"
-!define URL "https://github.com/lofisons/m-jolnir"
+!define URL "https://github.com/lofisons/sloop-station"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${NAME}"
 !define PROGID "mjolnir.project"   ; 0.3's .mr projects: their association is taken away
 !define UNINST_EXE "Uninstall ${NAME}.exe"
@@ -68,7 +68,7 @@ Function .onInit
     StrCpy $LANGUAGE ${LANG_ENGLISH}
 FunctionEnd
 
-; a running m-jolnir holds its files: ask to close it first (opening its .exe for writing fails while it runs)
+; a running SLOOP Station holds its files: ask to close it first (opening its .exe for writing fails while it runs)
 !macro CLOSE_APP
   !define _L ${__LINE__}
   IfFileExists "$INSTDIR\${NAME}.exe" 0 closed_${_L}
@@ -144,6 +144,6 @@ Section "Uninstall"
   Call un.RemoveProjectAssociation
   DeleteRegKey HKCU "${UNINST_KEY}"
   DeleteRegKey HKCU "Software\${NAME}"
-  ; the app's settings live in its data (%APPDATA%\m-jolnir), not here: they stay
+  ; the app's settings live in its data (%APPDATA%\SLOOP Station), not here: they stay
   RMDir /r "$INSTDIR"
 SectionEnd

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// m-jolnir's bands: the colours a thing of its own can have (a track, a section). The interface
+// SLOOP Station's bands: the colours a thing of its own can have (a track, a section). The interface
 // is two inks and a paper, and colour means "this thing": nine flat inks, measured in OKLCH (l, c, h), in this
 // order for the FM-1's tracks: T1 red, T2 green, T3 lilac,
-// DRUMS yellow (the hammer's), then the rest. A thing keeps its colour as a hue; a band is a hue with how light
+// DRUMS yellow, then the rest. A thing keeps its colour as a hue; a band is a hue with how light
 // and how strong it is printed. Set bandStyle(hue) on an element: what is inside reads --tone, --tone-ink and
 // --tone-fill (src/design/colors.css).
 
@@ -10,7 +10,7 @@ export const BANDS = [
   { name: 'red', hue: 34, l: 0.67, c: 0.21 },
   { name: 'green', hue: 158, l: 0.66, c: 0.15 },
   { name: 'lilac', hue: 322, l: 0.8, c: 0.1 },
-  { name: 'yellow', hue: 92, l: 0.87, c: 0.16 },      // the hammer's
+  { name: 'yellow', hue: 92, l: 0.87, c: 0.16 },
   { name: 'sky', hue: 248, l: 0.71, c: 0.14 },
   { name: 'orange', hue: 50, l: 0.72, c: 0.18 },
   { name: 'cobalt', hue: 262, l: 0.53, c: 0.2 },

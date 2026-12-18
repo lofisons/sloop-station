@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// electron-builder afterPack hook: on Windows builds, puts m-jolnir's icon and version details into the .exe
+// electron-builder afterPack hook: on Windows builds, puts SLOOP Station's icon and version details into the .exe
 // (what rcedit would do, without needing Wine, so the Windows package can be built on Linux).
 const fs = require('node:fs');
 const path = require('node:path');
@@ -24,8 +24,8 @@ exports.default = async function afterPack(context) {
   vi.setFileVersion(...version, 0, lang);
   vi.setProductVersion(...version, 0, lang);
   vi.setStringValues({ lang, codepage: 1200 }, {
-    FileDescription: 'm-jolnir', ProductName: 'm-jolnir', CompanyName: 'lofisons',
-    LegalCopyright: 'GPL-3.0-only', OriginalFilename: `${info.productFilename}.exe`, InternalName: 'm-jolnir',
+    FileDescription: 'SLOOP Station', ProductName: 'SLOOP Station', CompanyName: 'lofisons',
+    LegalCopyright: 'GPL-3.0-only', OriginalFilename: `${info.productFilename}.exe`, InternalName: 'SLOOP Station',
     FileVersion: info.version, ProductVersion: info.version,
   });
   vi.outputToResourceEntries(res.entries);

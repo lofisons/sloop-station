@@ -1,14 +1,13 @@
-# 🔨 m-jolnir
+# ⛵ SLOOP Station
 
-**The companion app for your M-VAVE FM-1.** Plug the FM-1 into a phone (Android) or a computer (Linux, Windows) and
-its small screen becomes a big one: every screen of its firmware, its oscilloscope, notes both ways, the song order,
-and the song's export to WAV or MP3.
+**An extension of [SLOOP](https://github.com/isod89/sloop-fm1), the M-VAVE FM-1 firmware, for a bigger screen.** Plug
+an FM-1 running SLOOP into a phone (Android) or a computer (Linux, Windows) and its small screen becomes a big one:
+every SLOOP screen, its oscilloscope, notes both ways, the song order, and the song's export to WAV or MP3.
 
-m-jolnir is free and open source (GPL-3.0).
+SLOOP Station is free and open source (GPL-3.0).
 
-> **Firmwares.** m-jolnir is a companion for the FM-1, not for one firmware. For now it works with
-> [SLOOP](https://github.com/isod89/sloop-fm1), the first firmware it supports; more firmwares will be supported in
-> the future. Everything below describes m-jolnir with SLOOP.
+> **Scope.** SLOOP Station is SLOOP's companion and only that: it speaks SLOOP's editor protocol, follows SLOOP's
+> screens and conventions, and grows with SLOOP. It does not aim to support other firmwares or other devices.
 
 ## Features
 
@@ -53,7 +52,7 @@ FM-1's sound through the computer (monitor) if you want to hear it there.
 
 | | |
 | --- | --- |
-| **FM-1** | Running a supported firmware. Today that is **SLOOP**: **2.7 or newer** for everything (transport, sections, song export). The song order needs SLOOP with the backup protocol (2.5 or newer, protocol 6). The USB audio (oscilloscope, export) arrives from 2.3. M-VAVE's factory firmware does not speak this protocol. |
+| **FM-1** | Running **SLOOP**: **2.7 or newer** for everything (transport, sections, song export). The song order needs SLOOP with the backup protocol (2.5 or newer, protocol 6). The USB audio (oscilloscope, export) arrives from 2.3. M-VAVE's factory firmware does not speak this protocol. |
 | **Linux** | x86-64. AppImage (any distribution) or `.deb` (Debian, Ubuntu, Mint…). |
 | **Windows** | Windows 10 or 11, 64-bit. |
 | **Android** | Android 6 or newer, with USB host (almost all) and a USB-C OTG cable to the FM-1. |
@@ -61,40 +60,42 @@ FM-1's sound through the computer (monitor) if you want to hear it there.
 
 ## Install
 
-Ready-to-install builds are in [Releases](https://github.com/lofisons/m-jolnir/releases).
+Ready-to-install builds go in [Releases](https://github.com/lofisons/sloop-station/releases); you can also build
+them yourself ([`docs/BUILDING.md`](docs/BUILDING.md)). Nothing to install at all: it runs in Chrome at
+<https://lofisons.com/sloop-station/app/>, with a demo for trying it without an FM-1.
 
 ### Linux
 
-- **AppImage:** download `m-jolnir-…-linux-x86_64.AppImage`, make it executable and open it. Works on any
+- **AppImage:** download `sloop-station-…-linux-x86_64.AppImage`, make it executable and open it. Works on any
   distribution, with nothing to install.
 
   ```bash
-  chmod +x m-jolnir-*-linux-x86_64.AppImage
+  chmod +x sloop-station-*-linux-x86_64.AppImage
   ```
 
 - **.deb:** installs with its icon in the menu.
 
   ```bash
-  sudo apt install ./m-jolnir-*-linux-amd64.deb
+  sudo apt install ./sloop-station-*-linux-amd64.deb
   ```
 
-The FM-1 shows up as the MIDI device "Felucca" and as a USB audio input. If m-jolnir does not find it, check that your
+The FM-1 shows up as the MIDI device "Felucca" and as a USB audio input. If SLOOP Station does not find it, check that your
 user is in the `audio` group.
 
 ### Windows
 
-- **Installer (recommended):** `m-jolnir-…-windows-x64-setup.exe`. Installs for your user only (no administrator
-  needed), in English, or in Spanish on a Spanish Windows; puts m-jolnir in the Start menu (and on the desktop if you
+- **Installer (recommended):** `sloop-station-…-windows-x64-setup.exe`. Installs for your user only (no administrator
+  needed), in English, or in Spanish on a Spanish Windows; puts SLOOP Station in the Start menu (and on the desktop if you
   want), and uninstalls from *Settings → Apps*.
-- **Portable:** `m-jolnir-…-windows-x64-portable.exe` opens without installing.
-- **.zip:** unzip it anywhere and open `m-jolnir.exe`.
+- **Portable:** `sloop-station-…-windows-x64-portable.exe` opens without installing.
+- **.zip:** unzip it anywhere and open `SLOOP Station.exe`.
 
 The builds are not signed, so Windows SmartScreen may warn the first time: *More info → Run anyway*. Close any other
 program using the FM-1 over MIDI (on Windows a MIDI port can be used by only one app at a time).
 
 ### Android
 
-Install `m-jolnir-…-android.apk`. You need to allow *install unknown apps* for your browser or file manager. Connect
+Install `sloop-station-…-android.apk`. You need to allow *install unknown apps* for your browser or file manager. Connect
 the FM-1 with an OTG cable; the FM-1's USB audio is taken as the input by itself (Android asks for the "microphone"
 permission the first time: that is the FM-1's USB audio). The app turns with the phone, upright or lying
 down (unless rotation is locked). Exports are saved where you choose.
@@ -102,20 +103,20 @@ down (unless rotation is locked). Exports are saved where you choose.
 ### From source, in the browser
 
 ```bash
-git clone https://github.com/lofisons/m-jolnir.git
+git clone https://github.com/lofisons/sloop-station.git
 ```
 
 ```bash
-cd m-jolnir && npm start
+cd sloop-station && npm start
 ```
 
-and open <http://127.0.0.1:5173/> in Chrome or Chromium. `./bin/m-jolnir` does the same in a Chromium window in app
-mode, and `tools/install-linux.sh` installs that as the `m-jolnir` command with a menu entry and its icon
+and open <http://127.0.0.1:5173/> in Chrome or Chromium. `./bin/sloop-station` does the same in a Chromium window in app
+mode, and `tools/install-linux.sh` installs that as the `sloop-station` command with a menu entry and its icon
 (`~/.local`).
 
 ### Getting started
 
-1. Connect the FM-1 over USB and press **Connect FM-1**. m-jolnir looks for the MIDI port "Felucca" (SLOOP keeps
+1. Connect the FM-1 over USB and press **Connect FM-1**. SLOOP Station looks for the MIDI port "Felucca" (SLOOP keeps
    that name) and the audio input of the same name. Or press **Try the demo**.
 2. Pick a screen from the row of keys. The FM-1 keeps showing its own; whatever you change on either side shows on
    the other.
@@ -127,7 +128,7 @@ mode, and `tools/install-linux.sh` installs that as the `m-jolnir` command with 
 
 ### Languages
 
-The interface speaks the device's language: English or Spanish (more later, see the [roadmap](ROADMAP.md)).
+The interface speaks the device's language: English or Spanish .
 `?lang=es` (or `?lang=en`) in the address forces one.
 
 ## How it works
@@ -182,7 +183,7 @@ How to build the Linux, Windows and Android apps: [`docs/BUILDING.md`](docs/BUIL
 there is no CI.
 
 To test with the real firmware and no FM-1: the [fm1-emu](https://github.com/joakimeriksson/fm1-emu) emulator with
-`fm1-live --fwsc sloop.fwsc --usb` creates a MIDI device "Felucca (emu)" on Linux that m-jolnir connects to as to a
+`fm1-live --fwsc sloop.fwsc --usb` creates a MIDI device "Felucca (emu)" on Linux that SLOOP Station connects to as to a
 real one (see [`docs/EMULATOR.md`](docs/EMULATOR.md)).
 
 The spec: [`docs/specs/apps-and-sloop-flow.md`](docs/specs/apps-and-sloop-flow.md). How to contribute:
@@ -211,7 +212,7 @@ android/      the Android app (Capacitor): MidiBridge (USB MIDI) and HostFiles (
 The look: two inks and a paper (ultramarine on paper in the light, cream on ultramarine in the dark, as the system
 says), square plates that share 2 px outlines, Geist Mono for the interface with Dela Gothic One for a view's loud
 word and Geist Pixel for the tempo, and colour only to say "this thing" (each track and each section has its flat
-band; DRUMS takes the hammer's yellow). Knobs change while turned and commit when let go; Escape sends a knob back
+band; DRUMS takes yellow). Knobs change while turned and commit when let go; Escape sends a knob back
 to where it was. The rules are in [`docs/DESIGN.md`](docs/DESIGN.md).
 
 ## License
@@ -223,9 +224,9 @@ use, study, change and share. LAME/lamejs: LGPL-3.0
 
 ## Credits
 
-- [SLOOP](https://github.com/isod89/sloop-fm1), the first FM-1 firmware m-jolnir supports, and its editor protocol.
+- [SLOOP](https://github.com/isod89/sloop-fm1), the firmware SLOOP Station extends, and its editor protocol.
 - [fm1-emu](https://github.com/joakimeriksson/fm1-emu), for testing against the real firmware.
 
-m-jolnir is not a product of M-VAVE or of SLOOP's authors.
+SLOOP Station is an independent project by lofisons: it is not a product of M-VAVE or of SLOOP's authors.
 
-See also: [CHANGELOG](CHANGELOG.md), [ROADMAP](ROADMAP.md), [SECURITY](SECURITY.md).
+See also: [CHANGELOG](CHANGELOG.md), [CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md).

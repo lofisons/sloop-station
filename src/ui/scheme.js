@@ -8,7 +8,7 @@
 //   Monochrome. Your own is a card once made, and "make your own" opens its own sub-menu (onEditCustom).
 // - customSchemeEditor: that sub-menu: three colours, what each one is, and whether the ink reads on the paper.
 // The cards are the schemes' colours, not the interface's: the one place they are raw. A picture's scheme is lowkey's
-// alone: m-jolnir offers none (a choice kept with one still loads and paints). Kept and painted by src/theme.js.
+// alone: SLOOP Station offers none (a choice kept with one still loads and paints). Kept and painted by src/theme.js.
 import { h } from './dom.js';
 import {
   CUSTOM, PICKER_MODES, cardOn, choiceLabel, customReads, pickerCards, pickerMode, readChoice, resolveScheme, withCustom, withMode,

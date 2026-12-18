@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace "com.lofisons.mjolnir"
+    namespace "com.lofisons.sloopstation"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.lofisons.mjolnir"
+        applicationId "com.lofisons.sloopstation"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 7
@@ -16,22 +16,22 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // Release signing from the environment (never committed): MJOLNIR_KEYSTORE (path), MJOLNIR_KEYSTORE_PASSWORD,
-    // MJOLNIR_KEY_ALIAS, MJOLNIR_KEY_PASSWORD. Without them the release APK is left unsigned.
+    // Release signing from the environment (never committed): SLOOP_STATION_KEYSTORE (path), SLOOP_STATION_KEYSTORE_PASSWORD,
+    // SLOOP_STATION_KEY_ALIAS, SLOOP_STATION_KEY_PASSWORD. Without them the release APK is left unsigned.
     signingConfigs {
         release {
-            def ks = System.getenv("MJOLNIR_KEYSTORE")
+            def ks = System.getenv("SLOOP_STATION_KEYSTORE")
             if (ks) {
                 storeFile file(ks)
-                storePassword System.getenv("MJOLNIR_KEYSTORE_PASSWORD")
-                keyAlias System.getenv("MJOLNIR_KEY_ALIAS") ?: "mjolnir"
-                keyPassword System.getenv("MJOLNIR_KEY_PASSWORD") ?: System.getenv("MJOLNIR_KEYSTORE_PASSWORD")
+                storePassword System.getenv("SLOOP_STATION_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("SLOOP_STATION_KEY_ALIAS") ?: "sloopstation"
+                keyPassword System.getenv("SLOOP_STATION_KEY_PASSWORD") ?: System.getenv("SLOOP_STATION_KEYSTORE_PASSWORD")
             }
         }
     }
     buildTypes {
         release {
-            if (System.getenv("MJOLNIR_KEYSTORE")) signingConfig signingConfigs.release
+            if (System.getenv("SLOOP_STATION_KEYSTORE")) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

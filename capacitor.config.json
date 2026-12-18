@@ -1,6 +1,6 @@
 {
-  "appId": "com.lofisons.mjolnir",
-  "appName": "m-jolnir",
+  "appId": "com.lofisons.sloopstation",
+  "appName": "SLOOP Station",
   "webDir": "build/www",
   "android": {
     "allowMixedContent": false,

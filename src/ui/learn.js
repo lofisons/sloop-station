@@ -117,7 +117,7 @@ export class Learn {
   /** A small, non-blocking offer of the tour (first visit). */
   offer(onAnswer) {
     const card = h('div.tour-offer', { role: 'status' },
-      h('b', {}, t('First time with m-jolnir?')),
+      h('b', {}, t('First time with SLOOP Station?')),
       h('p', {}, t('A one-minute tour. With the learning mode on, hover (or tap) any control and it tells you what it does.')),
       h('div.tour-btns', {},
         h('button.btn.small', { type: 'button', onclick: () => { card.remove(); onAnswer(false); } }, t('Not now')),

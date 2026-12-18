@@ -236,7 +236,7 @@ export class SongScreen {
     fmt.addEventListener('change', () => { this.app.settings.exportFormat = fmt.value; this.app.saveSettings(); });
     return h('div.song-export', { 'data-slot': 'card', 'data-help': 'ui:song-export' },
       h('span.legend', {}, t('Export')),
-      h('p.hint', {}, t('The FM-1 plays the song from the start in song mode and m-jolnir records its USB audio, then saves it as a file.')),
+      h('p.hint', {}, t('The FM-1 plays the song from the start in song mode and SLOOP Station records its USB audio, then saves it as a file.')),
       h('div.row', {}, fmt, h('button.btn.big.primary', { type: 'button', onclick: () => this.app.exportSong({ format: fmt.value, song: this.song }) }, icon('record'), t('Record the song'))));
   }
 }

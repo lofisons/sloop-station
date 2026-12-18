@@ -20,7 +20,7 @@ test('another colour is the next band, and a hue from before the bands goes to t
   assert.equal(nextHue(95), BANDS.find((b) => b.name === 'yellow').hue);
 });
 
-test('the hammer\'s yellow is drawn lighter than the violet; a hue that is no band moves nothing', () => {
+test('DRUMS yellow is drawn lighter than the violet; a hue that is no band moves nothing', () => {
   const yellow = bandShift(BANDS.find((b) => b.name === 'yellow').hue);
   const violet = bandShift(BANDS.find((b) => b.name === 'violet').hue);
   assert.ok(yellow.dl > 0 && violet.dl < 0);

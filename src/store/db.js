@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The app's settings, in IndexedDB (key → value). The FM-1 keeps everything else: m-jolnir has no projects of its
+// The app's settings, in IndexedDB (key → value). The FM-1 keeps everything else: SLOOP Station has no projects of its
 // own. (Versions before 0.4 also kept projects and loop audio here, in stores this version leaves alone.)
 
-const DB = 'm-jolnir';
+const DB = 'sloop-station';
 const VERSION = 1;
 
 let dbp = null;

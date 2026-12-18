@@ -2,7 +2,7 @@
 // What the desktop shell tells the page: that it runs in the desktop app, and on which system.
 const { contextBridge } = require('electron');
 
-contextBridge.exposeInMainWorld('mjolnirHost', {
+contextBridge.exposeInMainWorld('sloopHost', {
   kind: 'desktop',
   platform: process.platform,
 });

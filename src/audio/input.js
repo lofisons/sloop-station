@@ -29,7 +29,7 @@ export class AudioInput extends Emitter {
   async _recorder() {
     if (this.node) return this.node;
     await this.ctx.audioWorklet.addModule(WORKLET_URL);
-    this.node = new AudioWorkletNode(this.ctx, 'mjolnir-capture', {
+    this.node = new AudioWorkletNode(this.ctx, 'sloop-capture', {
       numberOfInputs: 1, numberOfOutputs: 0, channelCount: 2, channelCountMode: 'explicit',
     });
     this.node.port.onmessage = (e) => this._chunk(e.data);

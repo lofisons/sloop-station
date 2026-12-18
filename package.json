@@ -1,7 +1,7 @@
 {
-  "name": "m-jolnir",
+  "name": "sloop-station",
   "version": "0.5.0",
-  "description": "Companion for the M-VAVE FM-1 (SLOOP firmware supported, more to come): every screen bigger, its oscilloscope, notes both ways, the song order, and song export to WAV or MP3.",
+  "description": "An extension of SLOOP, the M-VAVE FM-1 firmware, for a bigger screen: every SLOOP screen, its oscilloscope, notes both ways, the song order, and song export to WAV or MP3.",
   "license": "GPL-3.0-only",
   "private": true,
   "type": "module",
@@ -35,13 +35,13 @@
     "resedit": "^2.0.3"
   },
   "main": "desktop/main.cjs",
-  "homepage": "https://github.com/lofisons/m-jolnir",
+  "homepage": "https://github.com/lofisons/sloop-station",
   "author": {
     "name": "lofisons"
   },
   "build": {
-    "appId": "com.lofisons.mjolnir",
-    "productName": "m-jolnir",
+    "appId": "com.lofisons.sloopstation",
+    "productName": "SLOOP Station",
     "copyright": "GPL-3.0-only",
     "directories": {
       "output": "dist",
@@ -65,9 +65,9 @@
       "category": "AudioVideo;Audio;Music",
       "icon": "assets/icon-512.png",
       "synopsis": "Companion for the M-VAVE FM-1 running SLOOP",
-      "executableName": "m-jolnir",
-      "artifactName": "m-jolnir-${version}-linux-${arch}.${ext}",
-      "maintainer": "lofisons <https://github.com/lofisons/m-jolnir>",
+      "executableName": "sloop-station",
+      "artifactName": "sloop-station-${version}-linux-${arch}.${ext}",
+      "maintainer": "lofisons <https://github.com/lofisons/sloop-station>",
       "vendor": "lofisons"
     },
     "deb": {
@@ -84,18 +84,18 @@
       ],
       "icon": "packaging/icon.ico",
       "signAndEditExecutable": false,
-      "artifactName": "m-jolnir-${version}-windows-${arch}.${ext}"
+      "artifactName": "sloop-station-${version}-windows-${arch}.${ext}"
     },
     "portable": {
-      "artifactName": "m-jolnir-${version}-windows-${arch}-portable.${ext}"
+      "artifactName": "sloop-station-${version}-windows-${arch}-portable.${ext}"
     },
     "afterPack": "packaging/after-pack.cjs",
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
-      "shortcutName": "m-jolnir",
-      "artifactName": "m-jolnir-${version}-windows-${arch}-setup.${ext}"
+      "shortcutName": "SLOOP Station",
+      "artifactName": "sloop-station-${version}-windows-${arch}-setup.${ext}"
     }
   }
 }

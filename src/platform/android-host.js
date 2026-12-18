@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The Android app's file side (its HostFiles plugin): saving a song's export where the user chooses (the system's
-// "save as" picker: Downloads, Drive, a USB stick…). The page sees it as window.mjolnirHost, as in the desktop app.
+// "save as" picker: Downloads, Drive, a USB stick…). The page sees it as window.sloopHost, as in the desktop app.
 
 const PLUGIN = 'HostFiles';
 export const CHUNK = 384 * 1024;          // bytes per call over the bridge (as base64: 512 KiB)
@@ -37,7 +37,7 @@ export function createAndroidHost(bridge) {
 
 export function installAndroidHost(cap = globalThis.Capacitor) {
   if (!cap?.isNativePlatform?.()) return false;
-  window.mjolnirHost = createAndroidHost(cap);
+  window.sloopHost = createAndroidHost(cap);
   followTheme(cap);
   return true;
 }
@@ -46,7 +46,7 @@ export function installAndroidHost(cap = globalThis.Capacitor) {
  * The system's bars follow the page's colours: its paper behind them (the scheme's, as src/theme.js paints it), light
  * or dark icons on it (SystemBars plugin).
  */
-export function followTheme(bridge, doc = document, theme = globalThis.window?.mjolnirTheme) {
+export function followTheme(bridge, doc = document, theme = globalThis.window?.sloopTheme) {
   const paint = (dark, paper) => Promise.resolve()
     .then(() => bridge.nativePromise('SystemBars', 'set', paper ? { dark, paper } : { dark })).catch(() => {});
   paint(doc.documentElement.classList.contains('dark'), theme?.paper?.());

@@ -34,7 +34,7 @@ function page(kept = {}, systemDark = false) {
   class CustomEvent { constructor(type, o) { this.type = type; this.detail = o.detail; } }
   vm.runInNewContext(SOURCE, { window, document, localStorage, matchMedia: () => media, CustomEvent });
   return {
-    theme: window.mjolnirTheme, props, classes, store, meta, events,
+    theme: window.sloopTheme, props, classes, store, meta, events,
     set dark(d) { media.matches = d; for (const f of listeners) f(); },
   };
 }
@@ -51,7 +51,7 @@ test('with nothing kept: lofisons, as the system says', () => {
 });
 
 test('the theme before schemes is read as lofisons in its mode', () => {
-  const p = page({ 'm-jolnir-theme': 'dark' }, false);
+  const p = page({ 'sloop-station-theme': 'dark' }, false);
   assert.deepEqual({ ...p.theme.choice() }, { scheme: 'lofisons', mode: 'dark' });
   assert.equal(p.theme.get(), 'dark');
   assert.ok(p.classes.has('dark'));
@@ -69,15 +69,15 @@ test('a scheme kept paints the first frame with its tokens, and follows the syst
 });
 
 test('keep: a new choice is painted and kept; lofisons takes every token off and writes the old key too', () => {
-  const p = page({ 'm-jolnir-theme': 'light' }, false);
+  const p = page({ 'sloop-station-theme': 'light' }, false);
   p.theme.keep(keepChoice({ scheme: 'monochrome', mode: 'amoled' }));
   assert.equal(p.props.get('--background'), '#000000');
   assert.ok(p.classes.has('dark'));
   assert.equal(JSON.parse(p.store.get('lofisons-scheme')).scheme, 'monochrome');
-  assert.equal(p.store.has('m-jolnir-theme'), false);
+  assert.equal(p.store.has('sloop-station-theme'), false);
   p.theme.keep(keepChoice({ scheme: 'lofisons', mode: 'light' }));
   assert.equal([...p.props.keys()].filter((n) => n.startsWith('--')).length, 0);
-  assert.equal(p.store.get('m-jolnir-theme'), 'light');
+  assert.equal(p.store.get('sloop-station-theme'), 'light');
   assert.ok(p.classes.has('light'));
   // something not sound is not kept
   p.theme.keep({ scheme: 'nord' });
@@ -85,14 +85,14 @@ test('keep: a new choice is painted and kept; lofisons takes every token off and
 });
 
 test('a kept scheme that is not sound falls back to the old key', () => {
-  const p = page({ 'lofisons-scheme': '{"scheme":', 'm-jolnir-theme': 'dark' }, false);
+  const p = page({ 'lofisons-scheme': '{"scheme":', 'sloop-station-theme': 'dark' }, false);
   assert.deepEqual({ ...p.theme.choice() }, { scheme: 'lofisons', mode: 'dark' });
 });
 
 // what the page's script gives, as plain objects of this realm
 const plain = (o) => JSON.parse(JSON.stringify(o));
 
-test('your own colours, and a picture’s palette kept before (m-jolnir offers none now), travel with the choice and paint the first frame', () => {
+test('your own colours, and a picture’s palette kept before (SLOOP Station offers none now), travel with the choice and paint the first frame', () => {
   const custom = { paper: '#101820', ink: '#f2aa4c', accent: '#e94b3c' };
   const p = page({}, false);
   p.theme.keep(keepChoice({ scheme: 'custom', mode: 'dark', custom }));

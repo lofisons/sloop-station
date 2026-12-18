@@ -134,7 +134,7 @@ export const HELP_ES = {
   'g:DRREV': ['Reverb de la batería', 'Cuánta batería va a la reverb.'],
   'g:DRDLY': ['Delay de la batería', 'Cuánta batería va al eco.'],
   'g:DRCH': ['Canal de la batería', 'El canal MIDI en el que escucha la batería. OFF: no hace caso a las notas MIDI.'],
-  'page:MIDI': ['MIDI', 'En qué canal escucha cada pista. m-jolnir usa estos canales para tocar notas desde la app.'],
+  'page:MIDI': ['MIDI', 'En qué canal escucha cada pista. SLOOP Station usa estos canales para tocar notas desde la app.'],
   'g:CH1': ['Canal de la pista 1', 'El canal MIDI en el que escucha T1. OFF: no hace caso a las notas MIDI (ni a las teclas de la app).'],
   'g:CH2': ['Canal de la pista 2', 'El canal MIDI en el que escucha T2. OFF: no hace caso a las notas MIDI (ni a las teclas de la app).'],
   'g:CH3': ['Canal de la pista 3', 'El canal MIDI en el que escucha T3. OFF: no hace caso a las notas MIDI (ni a las teclas de la app).'],
@@ -207,7 +207,7 @@ export const HELP_ES = {
   'ui:song-entry': ['Bloque de la canción', 'El bloque elegido: su sección, sus compases, dónde va, copiarlo o quitarlo.'],
   'ui:song-loop': ['Repetir la canción', 'Cuando el orden termina, vuelve a empezar desde el principio.'],
   'ui:song-mode': ['Modo loop o canción', 'En modo loop, PLAY en el FM-1 toca la sección en pantalla; en modo canción toca este orden.'],
-  'ui:song-export': ['Grabar la canción', 'El FM-1 toca la canción desde el principio y m-jolnir graba su audio USB en un archivo WAV o MP3.'],
+  'ui:song-export': ['Grabar la canción', 'El FM-1 toca la canción desde el principio y SLOOP Station graba su audio USB en un archivo WAV o MP3.'],
 };
 
 /** The guided tour: [selector, title, text], as TOUR_EN. */

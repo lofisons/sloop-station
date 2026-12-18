@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-only
-# Starts m-jolnir on Linux: a local server and a Chromium/Chrome window in app mode (Web MIDI + audio input).
+# Starts SLOOP Station on Linux: a local server and a Chromium/Chrome window in app mode (Web MIDI + audio input).
 set -euo pipefail
 HERE="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
-PORT="${MJOLNIR_PORT:-5173}"
+PORT="${SLOOP_STATION_PORT:-5173}"
 URL="http://127.0.0.1:${PORT}/"
 
 if ! command -v node >/dev/null 2>&1; then
-  echo "m-jolnir needs Node.js 18 or newer (sudo apt install nodejs)." >&2
+  echo "SLOOP Station needs Node.js 18 or newer (sudo apt install nodejs)." >&2
   exit 1
 fi
 
@@ -31,7 +31,7 @@ if [ -z "$BROWSER" ]; then
 fi
 
 # A profile of its own so the window keeps its MIDI/micrófono permissions and does not mix with your browser.
-PROFILE="${XDG_CONFIG_HOME:-$HOME/.config}/m-jolnir/browser"
+PROFILE="${XDG_CONFIG_HOME:-$HOME/.config}/sloop-station/browser"
 mkdir -p "$PROFILE"
 "$BROWSER" --app="$URL" --user-data-dir="$PROFILE" --no-first-run --no-default-browser-check \
   --autoplay-policy=no-user-gesture-required "$@"

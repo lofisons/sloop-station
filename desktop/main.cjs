@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// m-jolnir for the desktop (Linux, Windows): the same app as the web version, in its own window. The files are
+// SLOOP Station for the desktop (Linux, Windows): the same app as the web version, in its own window. The files are
 // served from inside the app over an app:// scheme (a secure context, as Web MIDI and the microphone need, with
 // no local server); the window may use MIDI with SysEx, audio input and the choice of an audio output, nothing else.
 const { app, BrowserWindow, protocol, net, session, shell, Menu, nativeTheme } = require('electron');
@@ -9,7 +9,7 @@ const { resolveAppPath, isAppUrl, ALLOWED_PERMISSIONS } = require('./paths.cjs')
 
 const ROOT = path.join(__dirname, '..');
 const SCHEME = 'app';
-const ORIGIN = `${SCHEME}://m-jolnir`;
+const ORIGIN = `${SCHEME}://sloop-station`;
 
 protocol.registerSchemesAsPrivileged([
   { scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
@@ -25,7 +25,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1400, height: 900, minWidth: 360, minHeight: 520,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#2119c4' : '#f7ead7', // the theme's ground (ultramarine, paper), before the page paints
-    title: 'm-jolnir', autoHideMenuBar: true,
+    title: 'SLOOP Station', autoHideMenuBar: true,
     icon: path.join(ROOT, 'assets', 'icon-512.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),

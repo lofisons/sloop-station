@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 
 const { resolveAppPath, isAppUrl, ALLOWED_PERMISSIONS } = createRequire(import.meta.url)('../desktop/paths.cjs');
-const ROOT = path.resolve('/opt/m-jolnir/resources/app');
+const ROOT = path.resolve('/opt/sloop-station/resources/app');
 
 test('app:// serves the web app files', () => {
   assert.equal(resolveAppPath(ROOT, '/index.html'), path.join(ROOT, 'index.html'));
@@ -25,8 +25,8 @@ test('the page may use MIDI, audio input and the choice of an output, nothing el
 });
 
 test('only the app itself counts as the app', () => {
-  assert.equal(isAppUrl('app://m-jolnir/index.html'), true);
-  for (const u of ['app://m-jolnir.evil/index.html', 'app://other/', 'https://m-jolnir/', 'file:///index.html', '', 'nonsense']) {
+  assert.equal(isAppUrl('app://sloop-station/index.html'), true);
+  for (const u of ['app://sloop-station.evil/index.html', 'app://other/', 'https://sloop-station/', 'file:///index.html', '', 'nonsense']) {
     assert.equal(isAppUrl(u), false, u);
   }
 });

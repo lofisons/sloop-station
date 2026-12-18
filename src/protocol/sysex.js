@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// SLOOP editor protocol: framing, encodings and the parsers m-jolnir needs.
+// SLOOP editor protocol: framing, encodings and the parsers SLOOP Station needs.
 // Reference: sloop-fm1 web/EDITOR_PROTOCOL.md (SysEx "F0 7D 46 4C <cmd> ... F7").
 
 export const HEADER = [0xf0, 0x7d, 0x46, 0x4c];

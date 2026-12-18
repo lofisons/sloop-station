@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Where m-jolnir runs. Inside a Claude artifact the page is a sandboxed frame: no Web MIDI, no microphone (so no
+// Where SLOOP Station runs. Inside a Claude artifact the page is a sandboxed frame: no Web MIDI, no microphone (so no
 // FM-1, only the demo device), no service worker, and files leave through the artifact's `downloads` capability,
 // which takes a fixed list of extensions (MP3 yes; WAV no).
 import { t } from '../i18n.js';

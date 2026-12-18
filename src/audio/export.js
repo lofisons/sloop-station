@@ -37,7 +37,7 @@ export function mp3Blob({ channels, sampleRate }, { kbps = 192, onProgress } = {
  *  files, else a download (the desktop app asks where). Returns 'saved' | 'shared' | 'downloaded' | 'cancelled'. */
 export async function saveBlob(blob, filename) {
   if (inArtifact()) return artifactSave(blob, filename);
-  if (window.mjolnirHost?.saveFile) return window.mjolnirHost.saveFile(blob, filename);   // the Android app
+  if (window.sloopHost?.saveFile) return window.sloopHost.saveFile(blob, filename);   // the Android app
   const file = typeof File === 'function' ? new File([blob], filename, { type: blob.type }) : null;
   if (file && navigator.canShare?.({ files: [file] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
     try {

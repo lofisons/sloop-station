@@ -138,7 +138,7 @@ export const HELP_EN = {
   'g:DRREV': ['Drum reverb', 'How much of the drums goes to the reverb.'],
   'g:DRDLY': ['Drum delay', 'How much of the drums goes to the echo.'],
   'g:DRCH': ['Drum channel', 'The MIDI channel the drums listen on. OFF: they ignore MIDI notes.'],
-  'page:MIDI': ['MIDI', 'Which channel each track listens on. m-jolnir uses these channels to play notes from the app.'],
+  'page:MIDI': ['MIDI', 'Which channel each track listens on. SLOOP Station uses these channels to play notes from the app.'],
   'g:CH1': ['Track 1 channel', 'The MIDI channel T1 listens on. OFF: it ignores MIDI notes (and the app’s keys).'],
   'g:CH2': ['Track 2 channel', 'The MIDI channel T2 listens on. OFF: it ignores MIDI notes (and the app’s keys).'],
   'g:CH3': ['Track 3 channel', 'The MIDI channel T3 listens on. OFF: it ignores MIDI notes (and the app’s keys).'],
@@ -211,7 +211,7 @@ export const HELP_EN = {
   'ui:song-entry': ['Song entry', 'The chosen block: its section, its bars, where it goes, copy or remove it.'],
   'ui:song-loop': ['Loop the song', 'When the order ends it starts again from the top.'],
   'ui:song-mode': ['Loop or song mode', 'In loop mode PLAY on the FM-1 plays the section on screen; in song mode it plays this order.'],
-  'ui:song-export': ['Record the song', 'The FM-1 plays the song from the start and m-jolnir records its USB audio into a WAV or MP3 file.'],
+  'ui:song-export': ['Record the song', 'The FM-1 plays the song from the start and SLOOP Station records its USB audio into a WAV or MP3 file.'],
 };
 
 /** The help for a knob: its key in the tables, or the engine's generic text. */

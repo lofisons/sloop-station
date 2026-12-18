@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-only
-// Serves m-jolnir on http://localhost:PORT (Web MIDI and audio capture need a secure context: localhost is one).
+// Serves SLOOP Station on http://localhost:PORT (Web MIDI and audio capture need a secure context: localhost is one).
 // No dependencies. Usage: node tools/serve.mjs [--port 5173] [--host 127.0.0.1]
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
@@ -45,5 +45,5 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`m-jolnir: http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}/`);
+  console.log(`SLOOP Station: http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}/`);
 });

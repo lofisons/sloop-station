@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* m-jolnir's own sheet, after the design's (src/design: theme, scale, colors, ui, parts). The look:
+/* SLOOP Station's own sheet, after the design's (src/design: theme, scale, colors, ui, parts). The look:
    ultramarine ink on paper (cream on ultramarine in the dark), two weights of
    line (2 px for a thing's edge, 1 px inside it), square corners, plates that share their outlines, colour only
    where a thing has its own (a track's or a section's band, read as --tone). Tokens only: never a raw colour
@@ -30,7 +30,7 @@ svg text { font-family: var(--mono); }
   font: 600 var(--t-legend) / 1.2 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink);
 }
 
-/* ---- keys (ui.css draws them; m-jolnir's states and groups) ---- */
+/* ---- keys (ui.css draws them; SLOOP Station's states and groups) ---- */
 /* a key that stays on is the ink negative, as ui.css draws a pressed key */
 [data-slot="button"].on { background: var(--ink); color: var(--ground); border-color: var(--ink); }
 [data-slot="button"] > span { white-space: nowrap; }
@@ -375,7 +375,7 @@ input[type=range].trk-fader { appearance: none; position: absolute; inset: 0; wi
 .progress { height: 11px; border: 1.5px solid var(--edge); overflow: hidden; }
 .progress-fill { height: 100%; width: 100%; background: var(--ink); transform-origin: left; transform: scaleX(0); transition: transform .1s linear; }
 
-/* ---- dialogs and messages (ui.css draws the plate; m-jolnir's insides) ---- */
+/* ---- dialogs and messages (ui.css draws the plate; SLOOP Station's insides) ---- */
 dialog.modal { padding: 0; max-height: calc(100dvh - 32px); grid-template-rows: auto minmax(0, 1fr) auto; }
 dialog.modal:focus { outline: none; }
 dialog.modal.wide { width: min(640px, calc(100vw - 32px)); }

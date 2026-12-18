@@ -23,7 +23,7 @@ function resolveAppPath(root, urlPath) {
 const ALLOWED_PERMISSIONS = new Set(['midi', 'midiSysex', 'media', 'speaker-selection']);
 
 /** Whether a URL is the app's own page. (Node's URL gives custom schemes the origin "null": compare scheme and host.) */
-const APP_HOST = 'm-jolnir';
+const APP_HOST = 'sloop-station';
 function isAppUrl(url) {
   try { const u = new URL(url); return u.protocol === 'app:' && u.host === APP_HOST; } catch { return false; }
 }

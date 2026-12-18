@@ -1,16 +1,15 @@
-# Spec: m-jolnir follows SLOOP, and apps for Linux, Windows and Android
+# Spec: SLOOP Station follows SLOOP, and apps for Linux, Windows and Android
 
 ## Goal
 
-m-jolnir is the FM-1's bigger screen: a companion for the M-VAVE FM-1, free and open source. It is the FM-1's
-companion, not one firmware's: SLOOP is the first firmware it supports, and more will follow. With SLOOP it follows
-SLOOP's conventions and screens and makes them easier to use:
+SLOOP Station is an extension of SLOOP, the M-VAVE FM-1 firmware, for a bigger screen; free and open source. It
+follows SLOOP's conventions and screens and makes them easier to use:
 - bigger screens and free navigation;
 - touch editing on Android, mouse and keyboard on the desktop;
 - notes both ways, the song order, and the song's export to WAV or MP3.
 
-The FM-1 is still used as always, and it is the source of truth: what is done on the device shows in m-jolnir, and
-the other way round. m-jolnir keeps no projects of its own.
+The FM-1 is still used as always, and it is the source of truth: what is done on the device shows in SLOOP Station, and
+the other way round. SLOOP Station keeps no projects of its own.
 
 ## Requirements
 
@@ -84,9 +83,9 @@ the other way round. m-jolnir keeps no projects of its own.
     - no service worker (the browser version has one, for offline use).
 14. No GitHub Actions. The apps are built on your own machine with `npm run dist:*` (see `docs/BUILDING.md`).
 
-## Out of scope (for now)
+## Out of scope
 
-- Mirror mode (the app following the device's screen). See `ROADMAP.md`.
-- Firmwares other than SLOOP (planned; see `ROADMAP.md`).
+- Mirror mode (the app following the device's screen).
+- Firmwares other than SLOOP, and devices other than the FM-1.
 - macOS and iOS.
 - Code signing on Windows (no certificate) and publishing on the Play Store.

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-only
-// Builds m-jolnir's Windows installer (dist/m-jolnir-<version>-windows-x64-setup.exe) on Linux, with no Wine:
+// Builds SLOOP Station's Windows installer (dist/sloop-station-<version>-windows-x64-setup.exe) on Linux, with no Wine:
 // packages the app for Windows (dist/win-unpacked, icon and version put in by packaging/after-pack.cjs), then
 // compiles packaging/installer.nsi with NSIS' makensis for Linux, which electron-builder keeps in its cache.
 import { execFileSync } from 'node:child_process';
@@ -36,7 +36,7 @@ if (!nsis) {
 }
 if (!nsis) { console.error('makensis not found: run `npx electron-builder --win nsis` once'); process.exit(1); }
 
-const out = join(ROOT, 'dist', `m-jolnir-${version}-windows-x64-setup.exe`);
+const out = join(ROOT, 'dist', `sloop-station-${version}-windows-x64-setup.exe`);
 run(join(nsis, 'linux', 'makensis'), ['-V2', `-DVERSION=${version}`, `-DSRC=${join(ROOT, 'dist', 'win-unpacked')}`,
   `-DOUT=${out}`, `-DROOT=${ROOT}`, join(ROOT, 'packaging', 'installer.nsi')], { NSISDIR: nsis });
 console.log(`built ${out}`);

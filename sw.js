@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Offline: the app's files, cached on install; network first so an update shows up at the next start.
-const CACHE = 'm-jolnir-v10';
+const CACHE = 'sloop-station-v1';
 // every file of src/ and vendor/ (tests/sw.test.mjs checks none is missing)
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png',

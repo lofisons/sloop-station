@@ -38,4 +38,4 @@ class CaptureProcessor extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor('mjolnir-capture', CaptureProcessor);
+registerProcessor('sloop-capture', CaptureProcessor);

@@ -22,8 +22,9 @@
 - Softer text is darker, to read at 4.5:1 or more in both themes; under a finger, the keys of one choice are a full
   40 px and a checkbox's row is a finger tall.
 
-- **m-jolnir is open source and free**, under the GPL-3.0. It is the FM-1's companion: SLOOP is the first firmware it
-  supports, and more will follow.
+- **m-jolnir is now SLOOP Station**, an extension of SLOOP and only that: open source and free, under the GPL-3.0.
+  No plans for other firmwares or devices. A new name, a new icon (a sloop, in ultramarine) and new ids: the
+  Android app is `com.lofisons.sloopstation`, the desktop app `sloop-station`; settings start afresh.
 - **A new look**: ultramarine ink on paper in the light, cream on ultramarine in the dark; plates that share 2 px
   outlines; a view's loud word in Dela Gothic One, the tempo in Geist Pixel; each track, section and block of the
   song in its flat band; pressed, chosen and playing as the ink negative; the vermilion focus ring. Every view is
@@ -53,14 +54,14 @@
 
 ## 0.4.0
 
-m-jolnir is now the FM-1's bigger screen rather than a DAW next to it: the FM-1 is the source of truth.
+SLOOP Station is now the FM-1's bigger screen rather than a DAW next to it: the FM-1 is the source of truth.
 
 ### Removed
 
 - Loop capture (*Capture*, *Last*, free take), the loop library, the session grid, the arrangement timeline and its
   extra layers, and the app's own `.mr` project files (the Windows installer takes away the old `.mr`
   association).
-- Mirror mode (the app following the device's screen). It is on the [roadmap](ROADMAP.md).
+- Mirror mode (the app following the device's screen). 
 
 ### Added
 

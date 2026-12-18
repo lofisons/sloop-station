@@ -1,7 +1,7 @@
 {
-  "name": "m-jolnir — the FM-1's companion",
-  "short_name": "m-jolnir",
-  "description": "Companion for the M-VAVE FM-1 (SLOOP firmware supported, more to come): every screen bigger, its oscilloscope, notes both ways, the song order, and song export to WAV or MP3.",
+  "name": "SLOOP Station — SLOOP on a bigger screen",
+  "short_name": "SLOOP Station",
+  "description": "An extension of SLOOP, the M-VAVE FM-1 firmware, for a bigger screen: every SLOOP screen, its oscilloscope, notes both ways, the song order, and song export to WAV or MP3.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,6 +1,6 @@
 # The look
 
-m-jolnir's interface follows a few strict rules. Read them before drawing or changing anything visible.
+SLOOP Station's interface follows a few strict rules. Read them before drawing or changing anything visible.
 
 - **Where it lives.** `src/design/` holds the theme (`theme.css`), the scale (`scale.css`), the bands
   (`colors.css`), the interface's parts (`ui.css`: keys, fields, lists, checkboxes, tabs, dialogs, toasts) and the

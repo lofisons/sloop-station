@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please report it privately, through GitHub's private vulnerability reporting on
-[lofisons/m-jolnir](https://github.com/lofisons/m-jolnir/security/advisories/new) (the repository's *Security* tab →
+[lofisons/sloop-station](https://github.com/lofisons/sloop-station/security/advisories/new) (the repository's *Security* tab →
 *Report a vulnerability*). Do not open a public issue for it.
 
 Say what is affected (desktop, Android, browser; version), how to reproduce it, and what it lets an attacker do.

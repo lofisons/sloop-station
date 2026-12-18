@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""m-jolnir's icons, all from one painting (packaging/icon/source.png, the hammer on white).
+"""SLOOP Station's icons, all from one painting (packaging/icon/source.png, a sloop, a one-masted sailboat, on white).
 
-The hammer is lifted off its white (a flood from the edges, so the white inside the painting stays), then set
+The boat is lifted off its white (a flood from the edges, so the white inside the painting stays), then set
 with air around it:
   - desktop (Linux, Windows, the web app): a squircle (a superellipse, n = 5) of white, the body 824 of 1024 as on
-    macOS' grid, the hammer inside it at most 80 % of the body across (a tenth of air on each side);
+    macOS' grid, the boat inside it at most 80 % of the body across (a tenth of air on each side);
   - Android: a circle. The adaptive icon's foreground keeps every painted pixel inside a circle of 30 dp of the 108 dp
     canvas (the safe zone is 33 dp: 3 dp of air before any mask cuts), on a white background; the legacy icons are
-    white circles; the monochrome one is the hammer's silhouette, for themed icons; the splash is the round icon on
+    white circles; the monochrome one is the boat's silhouette, for themed icons; the splash is the round icon on
     white.
 
 Usage: python3 tools/icons.py        (needs Pillow; writes assets/, packaging/icon.ico and android/.../res)
@@ -94,7 +94,7 @@ def place(canvas: Image.Image, art: Image.Image, scale: float) -> Image.Image:
 
 
 def desktop(art: Image.Image, size: int = 1024) -> Image.Image:
-    """The squircle: white body with a hairline and a soft shadow (it sits on any desktop), the hammer in it."""
+    """The squircle: white body with a hairline and a soft shadow (it sits on any desktop), the boat in it."""
     body = size * 824 / 1024
     shape = squircle_mask(size, body)
     out = Image.new('RGBA', (size, size), (0, 0, 0, 0))
@@ -119,7 +119,7 @@ def android_foreground(art: Image.Image, px: int) -> Image.Image:
 
 
 def android_round(art: Image.Image, px: int) -> Image.Image:
-    """A legacy launcher icon: a white circle (the 48 dp grid's 44 dp), the hammer with the same air."""
+    """A legacy launcher icon: a white circle (the 48 dp grid's 44 dp), the boat with the same air."""
     d = px * 44 / 48
     face = Image.new('RGBA', (px, px), WHITE)
     place(face, art, (d / 2 * 0.80) / reach(art))
@@ -130,7 +130,7 @@ def android_round(art: Image.Image, px: int) -> Image.Image:
 def main():
     src = Image.open(ROOT / 'packaging' / 'icon' / 'source.png')
     art = lift(src)
-    art.save(ROOT / 'packaging' / 'icon' / 'hammer.png', optimize=True)
+    art.save(ROOT / 'packaging' / 'icon' / 'art.png', optimize=True)
 
     # desktop and the web app
     big = desktop(art, 1024)
@@ -143,9 +143,9 @@ def main():
     big.resize((256, 256), Image.LANCZOS).save(buf, 'PNG', optimize=True)
     (ROOT / 'assets' / 'icon.svg').write_text(
         '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" width="256" height="256">'
-        '<title>m-jolnir</title><image width="256" height="256" href="data:image/png;base64,'
+        '<title>SLOOP Station</title><image width="256" height="256" href="data:image/png;base64,'
         + base64.b64encode(buf.getvalue()).decode() + '"/></svg>\n')
-    # the web app's maskable icon: full bleed white, the hammer inside the 40 % radius every mask keeps
+    # the web app's maskable icon: full bleed white, the boat inside the 40 % radius every mask keeps
     mask = Image.new('RGBA', (512, 512), WHITE)
     place(mask, art, (512 * 0.36) / reach(art)).save(ROOT / 'assets' / 'icon-maskable-512.png', optimize=True)
 

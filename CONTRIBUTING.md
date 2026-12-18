@@ -1,21 +1,22 @@
-# Contributing to m-jolnir
+# Contributing to SLOOP Station
 
-Thanks for helping. m-jolnir is free and open source; issues and pull requests are welcome at
-[lofisons/m-jolnir](https://github.com/lofisons/m-jolnir).
+Thanks for helping. SLOOP Station is free and open source; issues and pull requests are welcome at
+[lofisons/sloop-station](https://github.com/lofisons/sloop-station).
 
-m-jolnir is the FM-1's companion, not one firmware's. SLOOP is the first firmware it supports; support for another
-FM-1 firmware is a welcome contribution (open an issue first, to agree on how the app tells firmwares apart).
+SLOOP Station is an extension of SLOOP and only that: it follows SLOOP's protocol, screens and conventions. Fixes,
+polish, translations and support for what new SLOOP versions bring are welcome; support for other firmwares or
+devices is out of scope. For anything large, open an issue first.
 
 ## Setup
 
 You need Node.js 22 (18 or newer runs the app) and, for the end-to-end tests, Playwright's Chromium.
 
 ```bash
-git clone https://github.com/lofisons/m-jolnir.git
+git clone https://github.com/lofisons/sloop-station.git
 ```
 
 ```bash
-cd m-jolnir && npm ci && npm start
+cd sloop-station && npm ci && npm start
 ```
 
 Open <http://127.0.0.1:5173/> in Chrome or Chromium and connect an FM-1 running SLOOP, or press **Try the demo**
@@ -62,5 +63,5 @@ Building the desktop and Android apps: [`docs/BUILDING.md`](docs/BUILDING.md).
 
 ## License
 
-m-jolnir is GPL-3.0-only. By contributing you agree that your contribution is licensed under the same terms. Each
+SLOOP Station is GPL-3.0-only. By contributing you agree that your contribution is licensed under the same terms. Each
 source file starts with `// SPDX-License-Identifier: GPL-3.0-only`.

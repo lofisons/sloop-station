@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// A simulated FM-1 running SLOOP 2.7: the protocol subset m-jolnir uses, with a small sequencer. It is the
+// A simulated FM-1 running SLOOP 2.7: the protocol subset SLOOP Station uses, with a small sequencer. It is the
 // demo mode (no hardware) and the device the tests talk to. Sound is not made here: onStep() hands each step
 // to whoever plays it (src/audio/mock-synth.js in the browser).
 import {

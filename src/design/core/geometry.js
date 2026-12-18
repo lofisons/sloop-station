@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// m-jolnir's drawing, as numbers: where a knob's ticks, ring, travel and needle go, how a keyboard lays out its keys.
+// SLOOP Station's drawing, as numbers: where a knob's ticks, ring, travel and needle go, how a keyboard lays out its keys.
 
 export const SWEEP = 270;
 export const START = -135;

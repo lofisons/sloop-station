@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// m-jolnir: the FM-1's companion. Wires the FM-1 (or the demo device), its USB audio and the interface: a header
+// SLOOP Station: the FM-1's companion. Wires the FM-1 (or the demo device), its USB audio and the interface: a header
 // with the transport, and every SLOOP screen (src/ui/device-panel.js).
 import './platform/install.js';
 import { h, toggleSwitch, segmented, clear, toast, dialog, icon, setKey } from './ui/dom.js';
@@ -21,7 +21,7 @@ import { schemeSummary, schemePicker, customSchemeEditor } from './ui/scheme.js'
 import { keepChoice, readChoice } from './design/core/schemes.js';
 
 const AUDIO_NAME = /felucca|sloop|fm-?1|m-?vave/i;
-const isAndroid = () => window.mjolnirHost?.kind === 'android' || /Android/i.test(navigator.userAgent);
+const isAndroid = () => window.sloopHost?.kind === 'android' || /Android/i.test(navigator.userAgent);
 
 class App {
   constructor() {
@@ -47,7 +47,7 @@ class App {
     if (inArtifact()) {
       // a Claude artifact cannot reach USB MIDI or audio: straight to the demo device
       this.startDemo();
-      toast(t('Inside Claude only the demo works. To connect your FM-1, open m-jolnir in Chrome, or install the app.'), { kind: 'warn', ms: 9000 });
+      toast(t('Inside Claude only the demo works. To connect your FM-1, open SLOOP Station in Chrome, or install the app.'), { kind: 'warn', ms: 9000 });
       this._offerTour();
       return;
     }
@@ -82,13 +82,13 @@ class App {
     this.meterEl = h('div.in-meter', { 'data-help': 'ui:meter', title: t('The FM-1’s USB audio level') }, h('div'));
     const header = h('header.top', {},
       // the app's name in lowercase in its corner, no logo (the icon is for the system)
-      h('span.brand', {}, 'm-jolnir'),
+      h('span.brand', {}, 'sloop station'),
       this.statusEl,
       h('div.transport', { role: 'group', 'aria-label': t('Transport') }, this.playBtn, this.recBtn, this.posEl),
       this.meterEl,
       h('div.spacer'),
       // the name again in katakana: an ornament, never read
-      h('span.kana', { 'data-slot': 'kana', lang: 'ja', 'aria-hidden': 'true' }, 'ミョルニル'),
+      h('span.kana', { 'data-slot': 'kana', lang: 'ja', 'aria-hidden': 'true' }, 'スループステーション'),
       h('button.btn.icon.quiet.settings-btn', { type: 'button', title: t('Settings'), 'aria-label': t('Settings'), 'data-help': 'ui:settings', onclick: () => this.settingsDialog() }, icon('settings')));
     clear(document.getElementById('header'), header);
   }
@@ -132,11 +132,11 @@ class App {
   // ---- connecting --------------------------------------------------------------------------------------
   async connect() {
     if (inArtifact()) {
-      await dialog(t('Connect the FM-1'), h('p', {}, t('A Claude artifact runs in a sealed frame with no MIDI or USB audio, so only the demo works here. For your FM-1, open m-jolnir in Chrome or install the app.')));
+      await dialog(t('Connect the FM-1'), h('p', {}, t('A Claude artifact runs in a sealed frame with no MIDI or USB audio, so only the demo works here. For your FM-1, open SLOOP Station in Chrome or install the app.')));
       return;
     }
     if (!midiSupported()) {
-      await dialog(t('No Web MIDI'), h('p', {}, t('Open m-jolnir in Chrome or Chromium, or install the app for Linux, Windows or Android: they have Web MIDI with SysEx. Meanwhile you can try the demo.')));
+      await dialog(t('No Web MIDI'), h('p', {}, t('Open SLOOP Station in Chrome or Chromium, or install the app for Linux, Windows or Android: they have Web MIDI with SysEx. Meanwhile you can try the demo.')));
       return;
     }
     let acc;
@@ -340,7 +340,7 @@ class App {
 
   async _save(take, format) {
     const stamp = new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-');
-    const file = `m-jolnir-song-${stamp}.${format}`;
+    const file = `sloop-station-song-${stamp}.${format}`;
     const tt = toast(t('Encoding…'), { kind: 'busy', ms: 10 * 60_000 });
     try {
       const blob = format === 'mp3'
@@ -392,7 +392,7 @@ class App {
       },
     }, h('option', { value: '' }, t('The system’s')),
       outputs.filter((d) => d.deviceId !== 'default').map((d) => h('option', { value: d.deviceId, selected: d.deviceId === s.outputId }, d.label || t('Output')))) : null;
-    const theme = window.mjolnirTheme;
+    const theme = window.sloopTheme;
     const closeThen = (fn) => () => { document.querySelector('dialog.modal[open]')?.dispatchEvent(new Event('cancel')); fn(); };
 
     const body = h('div.settings', {},
@@ -449,12 +449,12 @@ class App {
 }
 
 const app = new App();
-window.mjolnir = app;
+window.sloop = app;
 app.init().catch((e) => { console.error(e); toast(t('Could not start: {m}', { m: e.message }), { kind: 'error', ms: 10000 }); });
 // remember the screen the user was on
 addEventListener('pagehide', () => { if (app.panel) { app.settings.screen = app.panel.screen; app.saveSettings(); } });
 
 // offline use: the web app keeps its files in a service worker (the desktop and Android apps carry them already)
-if (!inArtifact() && !window.mjolnirHost && 'serviceWorker' in navigator && location.protocol !== 'file:' && !location.search.includes('nosw')) {
+if (!inArtifact() && !window.sloopHost && 'serviceWorker' in navigator && location.protocol !== 'file:' && !location.search.includes('nosw')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }

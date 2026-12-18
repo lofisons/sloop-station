@@ -1,12 +1,12 @@
 [Desktop Entry]
 Type=Application
-Name=m-jolnir
+Name=SLOOP Station
 GenericName=FM-1 companion
 GenericName[es]=Compañero del FM-1
 Comment=Every screen of the M-VAVE FM-1 running SLOOP, bigger; its song order and export to WAV or MP3
 Comment[es]=Todas las pantallas del M-VAVE FM-1 con SLOOP, en grande; el orden de su canción y exportación a WAV o MP3
-Exec=m-jolnir
-Icon=m-jolnir
+Exec=sloop-station
+Icon=sloop-station
 Terminal=false
 Categories=AudioVideo;Audio;Midi;Sequencer;
 Keywords=FM-1;SLOOP;MIDI;groovebox;synth;song;

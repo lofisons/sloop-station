@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The desktop app, end to end: starts Electron (run it under a display, e.g. xvfb-run), checks the page loads
-// from app://, MIDI with SysEx is granted and the camera is not, and the demo device plays into HOME's scope. Usage: xvfb-run -a node tests/e2e/desktop.mjs [--exe dist/linux-unpacked/m-jolnir]
+// from app://, MIDI with SysEx is granted and the camera is not, and the demo device plays into HOME's scope. Usage: xvfb-run -a node tests/e2e/desktop.mjs [--exe dist/linux-unpacked/sloop-station]
 // (with --exe it runs a packaged build instead of the sources)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -22,9 +22,9 @@ async function main() {
   const page = await app.firstWindow();
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.waitForFunction(() => window.mjolnir?.panel, null, { timeout: 20000 });
-  assert.match(page.url(), /^app:\/\/m-jolnir\//);
-  assert.equal(await page.evaluate(() => window.mjolnirHost?.kind), 'desktop');
+  await page.waitForFunction(() => window.sloop?.panel, null, { timeout: 20000 });
+  assert.match(page.url(), /^app:\/\/sloop-station\//);
+  assert.equal(await page.evaluate(() => window.sloopHost?.kind), 'desktop');
 
   // permissions: MIDI with SysEx yes, the camera no; no service worker
   // (a machine without a MIDI system, like a CI container, fails with InvalidStateError: not a refusal)
@@ -37,15 +37,15 @@ async function main() {
   assert.equal(await page.evaluate(() => navigator.serviceWorker?.controller ?? null), null);
 
   // the app works: the demo device plays and HOME's scope reads its sound
-  await page.evaluate(() => window.mjolnir.startDemo());
+  await page.evaluate(() => window.sloop.startDemo());
   await page.waitForSelector('.home-scope', { timeout: 10000 });
   await page.locator('header .play').click();
-  await page.waitForFunction(() => window.mjolnir.audio.read()?.peak > 0.01, null, { timeout: 10000 });
+  await page.waitForFunction(() => window.sloop.audio.read()?.peak > 0.01, null, { timeout: 10000 });
 
   // outside links do not navigate the window
   await page.evaluate(() => { location.href = 'https://example.com/'; });
   await page.waitForTimeout(500);
-  assert.match(page.url(), /^app:\/\/m-jolnir\//);
+  assert.match(page.url(), /^app:\/\/sloop-station\//);
 
   await app.close();
   const real = errors.filter((e) => !/favicon|dbus|Autofill/i.test(e));

@@ -70,8 +70,8 @@ async function main() {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.addInitScript(fakeCapacitor);
   await page.goto(`http://127.0.0.1:${PORT}/?nosw&notour&lang=en`);
-  await page.waitForFunction(() => window.mjolnir?.panel);
-  assert.equal(await page.evaluate(() => window.mjolnirHost?.kind), 'android');
+  await page.waitForFunction(() => window.sloop?.panel);
+  assert.equal(await page.evaluate(() => window.sloopHost?.kind), 'android');
   assert.equal(await page.evaluate(() => typeof navigator.requestMIDIAccess), 'function');
 
   // connect to the "FM-1" through the adapter
@@ -80,11 +80,11 @@ async function main() {
   await page.waitForSelector('dialog.modal[open] select[aria-label="Audio input"]', { timeout: 15000 });
   const fake = await page.locator('dialog.modal[open] select[aria-label="Audio input"] option').nth(1).getAttribute('value');
   await page.locator('dialog.modal[open] select[aria-label="Audio input"]').selectOption(fake);
-  await page.waitForFunction(() => window.mjolnir.audio.attached, null, { timeout: 5000 });   // at once, as an app's settings
+  await page.waitForFunction(() => window.sloop.audio.attached, null, { timeout: 5000 });   // at once, as an app's settings
   await page.getByRole('button', { name: 'Done' }).click();
   assert.match(await page.locator('.status').innerText(), /SLOOP/);
   // (the simulated FM-1 calls itself "DEMO" in its version string; what counts is that this is not demo mode)
-  assert.ok(await page.evaluate(() => !!window.mjolnir.dev && !window.mjolnir.mock), 'connected over MIDI, not in demo mode');
+  assert.ok(await page.evaluate(() => !!window.sloop.dev && !window.sloop.mock), 'connected over MIDI, not in demo mode');
 
   // device → app (framed from random chunks) and app → device
   await page.locator('.screens [role=tab]', { hasText: /^TRACKS$/ }).click();
@@ -96,7 +96,7 @@ async function main() {
 
   // a song's export is saved through the host, whole: a short, fast song
   await page.evaluate(async () => {
-    const dev = window.mjolnir.dev;
+    const dev = window.sloop.dev;
     await dev.setGlobal(0, 240);
     await dev.writeSong({ loop: false, entries: [{ section: 0, bars: 1 }] });
   });
@@ -105,7 +105,7 @@ async function main() {
   await page.getByRole('button', { name: 'Record the song' }).click();
   await page.waitForFunction(() => window.__saved.length === 1, null, { timeout: 30000 });
   const saved = await page.evaluate(() => window.__saved[0]);
-  assert.match(saved.name, /^m-jolnir-song-.*\.wav$/);
+  assert.match(saved.name, /^sloop-station-song-.*\.wav$/);
   const bytes = Buffer.concat(saved.parts.map((b) => Buffer.from(b, 'base64')));
   assert.equal(bytes.subarray(0, 4).toString('latin1'), 'RIFF');
   assert.ok(bytes.length > 10000, `the export is ${bytes.length} bytes`);

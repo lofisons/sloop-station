@@ -7,7 +7,7 @@ import { ES } from './i18n/es.js';
 const TABLES = { es: ES };
 export const LANGS = ['en', 'es'];
 
-/** The first of the device's languages m-jolnir speaks, else English. `?lang=es` in the address forces one. */
+/** The first of the device's languages SLOOP Station speaks, else English. `?lang=es` in the address forces one. */
 export function pickLang(prefs = typeof navigator !== 'undefined' ? navigator.languages || [navigator.language] : []) {
   const forced = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lang') : null;
   for (const l of [forced, ...prefs]) {

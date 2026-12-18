@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-only
-// Checks m-jolnir's protocol code against the real SLOOP firmware running in the fm1-emu emulator (headless):
+// Checks SLOOP Station's protocol code against the real SLOOP firmware running in the fm1-emu emulator (headless):
 // sends a script of requests over the emulated USB, parses the replies with src/protocol/*.js and compares the
-// device's own DESC with the tables m-jolnir ships. No FM-1 needed.
+// device's own DESC with the tables SLOOP Station ships. No FM-1 needed.
 //
 //   node tools/emu-check.mjs --emu path/to/fm1-live --fwsc path/to/sloop.fwsc
 //
@@ -19,7 +19,7 @@ import {
 import { TRACK_PARAMS, GLOBAL_PARAMS, P, G, TABLE_P_COUNT } from '../src/protocol/params.js';
 
 const args = process.argv.slice(2);
-const opt = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : process.env[`MJOLNIR_${n.toUpperCase()}`]; };
+const opt = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : process.env[`SLOOP_STATION_${n.toUpperCase()}`]; };
 const EMU = opt('emu');
 const FWSC = opt('fwsc');
 if (!EMU || !FWSC || !existsSync(EMU) || !existsSync(FWSC)) {
@@ -103,7 +103,7 @@ req(CMD.PING, [], 'PING', (a) => ok('PING', a[0] === 0));
 const END = t + 300;
 
 // ---- run ----
-const dir = mkdtempSync(join(tmpdir(), 'mjolnir-emu-'));
+const dir = mkdtempSync(join(tmpdir(), 'sloop-station-emu-'));
 const script = join(dir, 'send.txt');
 writeFileSync(script, sends.join(';'));
 const wav = join(dir, 'usb.raw');

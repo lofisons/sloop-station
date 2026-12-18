@@ -5,12 +5,12 @@
 // in Settings and kept in localStorage under lofisounds' key with its paint in either light (src/design/core/
 // schemes.js keepChoice), so this script paints it without the schemes' table: as lofisounds' FIRST_PAINT does, then
 // again whenever the system changes its light or dark. lofisons is the theme sheet itself (the class alone); another
-// scheme sets its tokens on the root. The theme before schemes ("m-jolnir-theme": system, light or dark) is read as
-// lofisons in that mode, and is still written while the scheme is lofisons. window.mjolnirTheme gets the choice and
+// scheme sets its tokens on the root. The theme before schemes ("sloop-station-theme": system, light or dark) is read as
+// lofisons in that mode, and is still written while the scheme is lofisons. window.sloopTheme gets the choice and
 // keeps a new one; each paint says 'themechange' with its paper (the browser's bar, Android's bars).
 (function () {
   const KEY = 'lofisons-scheme';
-  const OLD = 'm-jolnir-theme';
+  const OLD = 'sloop-station-theme';
   const CHOICES = ['system', 'light', 'dark'];
   // lofisons' paper, as the browser's and the system's bars paint it (a scheme's is its background token)
   const PAPER = { light: '#f7ead7', dark: '#2119c4' };
@@ -58,7 +58,7 @@
     document.dispatchEvent(new CustomEvent('themechange', { detail: { dark, choice: kept.mode, scheme: kept.scheme, paper } }));
   };
 
-  window.mjolnirTheme = {
+  window.sloopTheme = {
     KEY,
     /** The mode: system, light, dark or amoled. */
     get: () => kept.mode,
@@ -76,7 +76,7 @@
       kept = next;
       try {
         localStorage.setItem(KEY, JSON.stringify(kept));
-        // the theme before schemes, for an older m-jolnir: lofisons' mode, or none
+        // the theme before schemes, for an older SLOOP Station: lofisons' mode, or none
         if (kept.scheme === 'lofisons' && CHOICES.includes(kept.mode)) localStorage.setItem(OLD, kept.mode);
         else localStorage.removeItem(OLD);
       } catch { /* private mode: for this visit only */ }

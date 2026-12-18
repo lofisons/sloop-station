@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-package com.lofisons.mjolnir;
+package com.lofisons.sloopstation;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -41,7 +41,7 @@ public class HostFilesPlugin extends Plugin {
     // ---- saving -----------------------------------------------------------------------------------------
     @PluginMethod
     public void saveBegin(PluginCall call) {
-        String name = call.getString("name", "m-jolnir");
+        String name = call.getString("name", "sloop-station");
         String mime = call.getString("mime", "application/octet-stream");
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);

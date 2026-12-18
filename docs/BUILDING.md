@@ -1,6 +1,6 @@
 # Building the apps
 
-m-jolnir is a single web app (ES modules, no bundler) inside two wrappers:
+SLOOP Station is a single web app (ES modules, no bundler) inside two wrappers:
 
 - **Desktop** (`desktop/`, Electron). It serves the files over `app://` (a secure context, no local server) and grants
   only MIDI with SysEx, audio input and the choice of an audio output.
@@ -38,12 +38,12 @@ npm run dist:win
 
 The packages land in `dist/`:
 
-- `m-jolnir-<version>-linux-x86_64.AppImage`
-- `m-jolnir-<version>-linux-amd64.deb`
-- `m-jolnir-<version>-windows-x64-portable.exe`
-- `m-jolnir-<version>-windows-x64.zip`
+- `sloop-station-<version>-linux-x86_64.AppImage`
+- `sloop-station-<version>-linux-amd64.deb`
+- `sloop-station-<version>-windows-x64-portable.exe`
+- `sloop-station-<version>-windows-x64.zip`
 
-`npm run dist:win-installer` also makes the installer, `m-jolnir-<version>-windows-x64-setup.exe` (English, or
+`npm run dist:win-installer` also makes the installer, `sloop-station-<version>-windows-x64-setup.exe` (English, or
 Spanish on a Spanish Windows): it packages the app (`dist/win-unpacked`) and compiles it with NSIS
 (`packaging/installer.nsi`), which writes the uninstaller itself. electron-builder's NSIS installer needs Wine for
 that; this one does not. It uses the `makensis` electron-builder keeps in its cache (downloaded the first time).
@@ -63,7 +63,7 @@ xvfb-run -a npm run e2e:desktop
 ```
 
 ```bash
-xvfb-run -a node tests/e2e/desktop.mjs --exe dist/linux-unpacked/m-jolnir
+xvfb-run -a node tests/e2e/desktop.mjs --exe dist/linux-unpacked/sloop-station
 ```
 
 ## Android
@@ -78,11 +78,11 @@ For a signed release, keep the key outside the repository. The same key serves e
 install over an app signed with a different one.
 
 ```bash
-keytool -genkeypair -v -keystore ~/m-jolnir-release.jks -alias mjolnir -keyalg RSA -keysize 4096 -validity 10000
+keytool -genkeypair -v -keystore ~/sloop-station-release.jks -alias sloopstation -keyalg RSA -keysize 4096 -validity 10000
 ```
 
 ```bash
-MJOLNIR_KEYSTORE=~/m-jolnir-release.jks MJOLNIR_KEYSTORE_PASSWORD='…' npm run dist:android
+SLOOP_STATION_KEYSTORE=~/sloop-station-release.jks SLOOP_STATION_KEYSTORE_PASSWORD='…' npm run dist:android
 ```
 
 leaves `android/app/build/outputs/apk/release/app-release.apk`. Without those variables the release APK is unsigned.
@@ -101,7 +101,8 @@ The version is changed in three places:
 
 ## Icons
 
-They all come from one square, `packaging/icon/source.png` (the hammer on white):
+They all come from one square, `packaging/icon/source.png`: a sloop, a one-masted sailboat, in ultramarine on
+white, drawn by `python3 tools/sloop-icon.py`. Then:
 
 ```bash
 python3 tools/icons.py
@@ -109,5 +110,5 @@ python3 tools/icons.py
 
 It needs Pillow (`pip install pillow`). It writes the desktop squircle (`packaging/icon/icon-1024.png`,
 `packaging/icon.ico`, `assets/icon-*.png`, `assets/icon.svg`), the web app's maskable icon and Android's (a circle:
-adaptive with the hammer inside the safe zone and room to spare, round, monochrome for themed icons, and the splash
+adaptive with the boat inside the safe zone and room to spare, round, monochrome for themed icons, and the splash
 screen). How it leaves the room around it is explained at the top of the script.
