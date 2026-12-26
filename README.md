@@ -63,8 +63,8 @@ FM-1's sound through the computer (monitor) if you want to hear it there.
 ## Install
 
 There is nothing to install: it runs in Chrome at <https://lofisons.com/sloop-station/app/>, with a demo for trying it
-without an FM-1. The Linux builds are in [Releases](https://github.com/lofisons/sloop-station/releases). For now, the
-Windows and Android apps are built from source ([`docs/BUILDING.md`](docs/BUILDING.md),
+without an FM-1. Packages, once published, are in
+[Releases](https://github.com/lofisons/sloop-station/releases). The apps can always be built from source ([`docs/BUILDING.md`](docs/BUILDING.md),
 [`native/README.md`](native/README.md)); below is how to install what you build.
 
 ### Linux
