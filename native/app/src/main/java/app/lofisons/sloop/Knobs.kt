@@ -30,7 +30,7 @@ fun HomeView(s: Station, d: Device) {
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 12.dp)) {
         val low = maxHeight < 330.dp
         val across = maxWidth
-        val big = if (low) 48.dp else 64.dp
+        val big = if (low) 48.dp else if (maxHeight > 520.dp && !d.drums(t)) 88.dp else 58.dp
         Column(Modifier.fillMaxSize(), Arrangement.spacedBy(if (low) 6.dp else 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Shadowed(d.engine(t), Voices.display(if (low) 18f else 26f), Modifier.weight(1f)) { if (d.now?.playing == true) d.live?.tracks?.getOrNull(t)?.level ?: 0f else 0.2f }
@@ -38,7 +38,7 @@ fun HomeView(s: Station, d: Device) {
             }
             // its four knobs: two and two when there is room for them
             val four = i.home(d.tracks[t].engine, d.drums(t))
-            for (row in if (low || across > 560.dp) listOf(four) else four.chunked(2)) Row(Modifier.fillMaxWidth().weight(1f), Arrangement.SpaceEvenly, Alignment.CenterVertically) { for (at in row) Dial(s, d, at, big) }
+            for (row in if (low || across > 560.dp || d.drums(t)) listOf(four) else four.chunked(2)) Row(Modifier.fillMaxWidth().weight(1f), Arrangement.SpaceEvenly, Alignment.CenterVertically) { for (at in row) Dial(s, d, at, big, said = !low) }
             d.quiet(t).firstOrNull()?.let { Words(t(it), Voices.mono(11.5f), silk.tone, lines = 2) }
             if (d.drums(t)) Kit(s, d, Modifier.fillMaxWidth().weight(if (low) 1.1f else 1.9f), low) else Keys(s, d, if (low) 86.dp else 132.dp)
         }
@@ -195,7 +195,10 @@ private fun Fader(d: Device, t: Int, hue: Color, modifier: Modifier, set: (Int) 
 @Composable
 fun Pages(s: Station, d: Device, family: String) {
     val i = d.info ?: return
-    val pages = remember(i, family, d.drums(d.sel)) { i.pages(d.drums(d.sel)).filter { it.family == family } }
+    val all = remember(i, family, d.drums(d.sel)) { i.pages(d.drums(d.sel)).filter { it.family == family } }
+    // the root, the scale and the chord are chosen by scrolling
+    val scrolled = all.firstOrNull { it.title == "SEL" }
+    val pages = all - setOfNotNull(scrolled)
     if (pages.isEmpty()) return Box(Modifier.fillMaxSize().padding(24.dp), Alignment.Center) { Words(t("the drums have no pages here: they have no engine of their own"), Voices.read(14f), LocalSilk.current.soft, lines = 4) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // as tall as there is room for, and scrolled only when there is not
@@ -204,9 +207,27 @@ fun Pages(s: Station, d: Device, family: String) {
         val tall = maxOf(112.dp, minOf(168.dp, (maxHeight - 20.dp - 8.dp * (rows.size - 1)) / rows.size))
         val knob = if (tall > 140.dp) 60.dp else 46.dp
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp), Arrangement.spacedBy(8.dp)) {
+            scrolled?.let { Scrolled(s, d, it) }
             for (row in rows) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (x in row) PageOf(s, d, x, knob, Modifier.weight(1f).height(tall))
                 if (two && row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** Four choices, each a wheel. */
+@Composable
+private fun Scrolled(s: Station, d: Device, x: Page) {
+    val silk = LocalSilk.current
+    Column(Modifier.fillMaxWidth().background(silk.plate).drawBehind { outlined(silk.hair) }.padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
+        for (two in x.knobs.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (at in two) {
+                val of = d.desc(at)
+                Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
+                    Legend(of.label)
+                    Wheel(of.label, remember(of) { (of.min..of.max).map(of::say) }, d.value(at) - of.min, Modifier.fillMaxWidth(), shown = 3, tall = 34.dp) { if (it + of.min != d.value(at)) { Look.asked = at; s.turn(at, d.sel, it + of.min) } }
+                }
             }
         }
     }
@@ -217,7 +238,7 @@ private fun PageOf(s: Station, d: Device, x: Page, knob: Dp, modifier: Modifier)
     val silk = LocalSilk.current
     Column(modifier.background(silk.plate).drawBehind { outlined(silk.hair) }.padding(horizontal = 12.dp, vertical = 8.dp)) {
         Words(x.title, Voices.display(13f), silk.ink)
-        Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) { for (k in 0..3) Box(Modifier.weight(1f), Alignment.Center) { x.knobs.getOrNull(k)?.let { Dial(s, d, it, knob) } } }
+        Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) { for (k in 0..3) Box(Modifier.weight(1f), Alignment.Center) { x.knobs.getOrNull(k)?.let { Dial(s, d, it, knob, said = true) } } }
     }
 }
 

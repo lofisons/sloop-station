@@ -14,6 +14,11 @@
 - The pads are square, in one row on a wide window and two on a narrow one.
 - A new icon, of the lofisons set.
 
+### Added
+
+- **A native app for Android** (`native/`): the same station written in Kotlin and Compose, with no web view and no internet
+  permission. It records the song to WAV or M4A.
+
 ## 1.0.0
 
 The first public release, as SLOOP Station.

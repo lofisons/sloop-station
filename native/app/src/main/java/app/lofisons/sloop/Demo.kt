@@ -241,7 +241,7 @@ class Demo(private val scope: CoroutineScope, groove: Boolean = true, val rate: 
             echo[0][k] = send + e * 0.35f
             var tail = 0f
             combs.forEachIndexed { c, b -> val j = (at % b.size).toInt(); val y = b[j]; b[j] = room + y * 0.8f; tail += if (c % 2 == 0) y else -y }
-            out[i * 2] = kotlin.math.tanh(l + e + tail * 0.4f); out[i * 2 + 1] = kotlin.math.tanh(r + e - tail * 0.4f)
+            out[i * 2] = kotlin.math.tanh((l + e + tail * 0.4f) * 1.8f); out[i * 2 + 1] = kotlin.math.tanh((r + e - tail * 0.4f) * 1.8f)
             at++
         }
         voices.removeAll { it.over }

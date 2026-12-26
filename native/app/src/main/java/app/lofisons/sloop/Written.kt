@@ -177,7 +177,7 @@ fun SongView(s: Station, d: Device) {
             Words(t(s.songState), Voices.mono(11.5f), if (s.songState == "saved") silk.soft else silk.tone, lines = 2)
         }
         // the order: blocks, four across, each with how long it plays
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 4.dp), Arrangement.spacedBy(8.dp)) {
             for (four in (o.entries.indices + if (o.entries.size < Order.MOST) listOf(-1) else emptyList()).chunked(4)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (i in four) {
                     if (i < 0) { Small("", Modifier.weight(1f), icon = "plus", name = t("add"), tall = 72.dp) { put(o.entries + e, o.entries.size) }; continue }

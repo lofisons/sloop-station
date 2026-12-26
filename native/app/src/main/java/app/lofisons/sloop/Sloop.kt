@@ -9,6 +9,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
@@ -90,7 +91,14 @@ private fun Welcome(s: Station, settings: () -> Unit) {
 
 @Composable
 private fun Bar(s: Station, modifier: Modifier = Modifier, settings: () -> Unit) = Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) { for (x in SCREENS) Tab(x, s.screen == x) { s.screen = x } }
+    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+        for (x in SCREENS) {
+            // the one that is open is always in sight
+            val sight = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+            LaunchedEffect(s.screen) { if (s.screen == x) sight.bringIntoView() }
+            Tab(x, s.screen == x, Modifier.bringIntoViewRequester(sight)) { s.screen = x }
+        }
+    }
     SignKey("gear", t("settings"), act = settings)
 }
 
@@ -105,7 +113,7 @@ private fun Screen(s: Station, d: Device, modifier: Modifier, tempo: () -> Unit)
         Scope(hearing, d.engine(d.sel), Modifier.fillMaxSize())
         Row(Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 6.dp, end = 104.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Box(Modifier.size(8.dp).background(hue))
-            Words(TRACKS[d.sel], Voices.mono(11f), silk.soft)
+            if (!d.drums(d.sel)) Words(TRACKS[d.sel], Voices.mono(11f), silk.soft)
             Shadowed(d.engine(d.sel), Voices.display(16f)) { 0f }
         }
         Row(Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
@@ -223,7 +231,7 @@ private fun Tempo(s: Station, d: Device, close: () -> Unit) = Sheet(close, t("te
 
 /** A knob of the FM-1. */
 @Composable
-fun Dial(s: Station, d: Device, at: At, size: Dp = 52.dp, modifier: Modifier = Modifier, track: Int = d.sel) {
+fun Dial(s: Station, d: Device, at: At, size: Dp = 52.dp, modifier: Modifier = Modifier, track: Int = d.sel, said: Boolean = false) {
     val of = d.desc(at, track)
     val v = d.value(at, track)
     val span = (of.max - of.min).coerceAtLeast(1).toFloat()
@@ -232,11 +240,12 @@ fun Dial(s: Station, d: Device, at: At, size: Dp = 52.dp, modifier: Modifier = M
     val mark = was != null && was.second == at && (at.global || was.first == track)
     val silk = LocalSilk.current
     var turned by remember(at, track) { mutableStateOf<Float?>(null) }
-    Box(modifier.drawBehind { if (mark) drawRect(silk.tone, Offset(this.size.width / 2 - 9.dp.toPx(), this.size.height + 3.dp.toPx()), Size(18.dp.toPx(), 2.dp.toPx())) }, Alignment.Center) {
+    Column(modifier.drawBehind { if (mark) drawRect(silk.tone, Offset(this.size.width / 2 - 9.dp.toPx(), this.size.height + 3.dp.toPx()), Size(18.dp.toPx(), 2.dp.toPx())) }, horizontalAlignment = Alignment.CenterHorizontally) {
         Knob(of.label, turned ?: ((v - of.min) / span), size = size, rest = (of.def - of.min) / span, anchor = if (of.min < 0) -of.min / span else 0f, figure = of.say(v), begin = { Look.asked = at }, end = { turned = null }) {
             turned = it
             val n = of.min + Math.round(it * span)
             if (n != d.value(at, track)) s.turn(at, track, n)
         }
+        if (said) Words(of.say(v).lowercase(), Voices.mono(10.5f), silk.soft)
     }
 }
