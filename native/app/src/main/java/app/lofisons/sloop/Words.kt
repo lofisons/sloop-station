@@ -22,6 +22,8 @@ internal val SPANISH: Map<String, String> = mapOf(
     "some sections of the song hold no loop" to "algunas secciones de la canción no tienen loop",
     "nothing was heard: is the FM-1’s audio the input?" to "no se oyó nada: ¿la entrada es el audio del FM-1?",
     "saved" to "guardado",
+    "saved in Downloads" to "guardado en Descargas",
+    "bar" to "compás",
     "the file could not be saved" to "no se pudo guardar el archivo",
     "stopped" to "detenido",
     "playing" to "sonando",

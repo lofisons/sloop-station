@@ -179,7 +179,7 @@ class Station(app: Application) : AndroidViewModel(app) {
                 }
             }.isSuccess
         }
-        say(if (ok) "saved" else "the file could not be saved")
+        say(if (ok) kept(to) else "the file could not be saved")
         if (ok) export = null
     }
 

@@ -173,7 +173,7 @@ fun SongView(s: Station, d: Device) {
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp), Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val secs = (o.bars * 240.0 / d.global("BPM", 120)).toInt()
-            Words("${o.bars} ${t("bars")} · ${secs / 60}:${"%02d".format(secs % 60)}", Voices.mono(12.5f, 600), modifier = Modifier.weight(1f))
+            Words("${o.bars} ${t(if (o.bars == 1) "bar" else "bars")} · ${secs / 60}:${"%02d".format(secs % 60)}", Voices.mono(12.5f, 600), modifier = Modifier.weight(1f))
             Words(t(s.songState), Voices.mono(11.5f), if (s.songState == "saved") silk.soft else silk.tone, lines = 2)
         }
         // the order: blocks, four across, each with how long it plays
@@ -224,8 +224,8 @@ fun SongView(s: Station, d: Device) {
 /** The song as it is recorded, and where its file goes. */
 @Composable
 fun Exporting(s: Station, e: Station.Export) {
-    val wav = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")) { u -> u?.let { s.save(it, false) } }
-    val m4a = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/mp4")) { u -> u?.let { s.save(it, true) } }
+    val wav = saver("audio/wav", { s.say("the file could not be saved") }) { s.save(it, false) }
+    val m4a = saver("audio/mp4", { s.say("the file could not be saved") }) { s.save(it, true) }
     val silk = LocalSilk.current
     Sheet(s::cancel, t("record the song")) {
         val k = e.take
@@ -234,7 +234,7 @@ fun Exporting(s: Station, e: Station.Export) {
         Box(Modifier.fillMaxWidth().padding(vertical = 16.dp).height(6.dp).drawBehind { drawRect(silk.well); drawRect(silk.tone, size = Size(size.width * if (e.take != null) 1f else e.share, size.height)); outlined(silk.hair, wide = 1f) })
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
             if (k == null) Small(t("cancel"), Modifier.weight(1f), tall = 50.dp, act = s::cancel)
-            else { Small(t("save as wav"), Modifier.weight(1f), tall = 50.dp) { wav.launch("$name.wav") }; Small(t("save as m4a"), Modifier.weight(1f), tall = 50.dp) { m4a.launch("$name.m4a") } }
+            else { Small(t("save as wav"), Modifier.weight(1f), tall = 50.dp) { wav("$name.wav") }; Small(t("save as m4a"), Modifier.weight(1f), tall = 50.dp) { m4a("$name.m4a") } }
         }
     }
 }
