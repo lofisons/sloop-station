@@ -203,8 +203,9 @@ fun Pages(s: Station, d: Device, family: String) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // as tall as there is room for, and scrolled only when there is not
         val two = maxWidth > 560.dp
-        val rows = pages.chunked(if (two) 2 else 1)
-        val tall = maxOf(112.dp, minOf(168.dp, (maxHeight - 20.dp - 8.dp * (rows.size - 1)) / rows.size))
+        // two pages of one knob share a row
+        val rows = if (two) pages.chunked(2) else pages.filter { it.knobs.size > 1 }.map(::listOf) + pages.filter { it.knobs.size == 1 }.chunked(2)
+        val tall = maxOf(126.dp, minOf(168.dp, (maxHeight - 20.dp - 8.dp * (rows.size - 1)) / rows.size))
         val knob = if (tall > 140.dp) 60.dp else 46.dp
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp), Arrangement.spacedBy(8.dp)) {
             scrolled?.let { Scrolled(s, d, it) }
@@ -238,7 +239,7 @@ private fun PageOf(s: Station, d: Device, x: Page, knob: Dp, modifier: Modifier)
     val silk = LocalSilk.current
     Column(modifier.background(silk.plate).drawBehind { outlined(silk.hair) }.padding(horizontal = 12.dp, vertical = 8.dp)) {
         Words(x.title, Voices.display(13f), silk.ink)
-        Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) { for (k in 0..3) Box(Modifier.weight(1f), Alignment.Center) { x.knobs.getOrNull(k)?.let { Dial(s, d, it, knob, said = true) } } }
+        Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) { for (k in 0 until if (x.knobs.size == 1) 1 else 4) Box(Modifier.weight(1f), Alignment.Center) { x.knobs.getOrNull(k)?.let { Dial(s, d, it, knob, said = true) } } }
     }
 }
 
