@@ -8,7 +8,7 @@ SLOOP Station is a single web app (ES modules, no bundler) inside two wrappers:
   - `MidiBridge` does USB MIDI with `android.media.midi`, and `src/platform/android-midi.js` gives the page the shape
     of Web MIDI;
   - `HostFiles` saves a song's export through the system's "save as" picker;
-  - `SystemBars` paints the status and navigation bars in the theme's paper, with icons in its ink.
+  - `SystemBars` paints the status and navigation bars in the palette's ground, with icons in its ink.
 
 Everything is built on your own machine, with the commands below. No GitHub Actions or any other CI.
 
@@ -101,14 +101,12 @@ The version is changed in three places:
 
 ## Icons
 
-They all come from one square, `packaging/icon/source.png`: a sloop, a one-masted sailboat, in ultramarine on
-white, drawn by `python3 tools/sloop-icon.py`. Then:
+They come from the lofisons set (lofisons/lofisounds, `silk/assets/icons`), kept in `packaging/icon/`. Then:
 
 ```bash
 python3 tools/icons.py
 ```
 
-It needs Pillow (`pip install pillow`). It writes the desktop squircle (`packaging/icon/icon-1024.png`,
-`packaging/icon.ico`, `assets/icon-*.png`, `assets/icon.svg`), the web app's maskable icon and Android's (a circle:
-adaptive with the boat inside the safe zone and room to spare, round, monochrome for themed icons, and the splash
-screen). How it leaves the room around it is explained at the top of the script.
+It needs Pillow (`pip install pillow`). It writes the page's and the desktop's (`assets/icon-*.png`,
+`packaging/icon.ico`), the maskable one and Android's (adaptive, round, themed, and the splash). `assets/icon.svg` is the
+set's own drawing.

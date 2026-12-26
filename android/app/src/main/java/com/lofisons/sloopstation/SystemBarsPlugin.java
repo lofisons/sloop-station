@@ -22,8 +22,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  */
 @CapacitorPlugin(name = "SystemBars")
 public class SystemBarsPlugin extends Plugin {
-    private static final int PAPER_LIGHT = Color.parseColor("#f7ead7");
-    private static final int PAPER_DARK = Color.parseColor("#2119c4");
+    private static final int PAPER_LIGHT = Color.parseColor("#ffffff");
+    private static final int PAPER_DARK = Color.parseColor("#0e0e0e");
     private static final String PREFS = "system-bars";
 
     @Override

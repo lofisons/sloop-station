@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The keyboard (cream keys, ink sharps, a held key in peach) or, on the drum track, the pads: what you play here sounds on the FM-1 (MIDI notes
+// The keyboard or, on the drum track, the pads: what you play here sounds on the FM-1 (MIDI notes
 // on the track's channel), and what is played on the FM-1 lights here (its keys, MIDI OUT = KEYS; its sequencer, OUT
 // = SEQ). A line under it says why a note would not sound, when the FM-1's settings stop it.
 import { h, clear, icon } from './dom.js';
@@ -82,7 +82,7 @@ export class Keyboard {
       const black = BLACK.includes(n % 12);
       const k = h('button', {
         type: 'button', 'data-slot': black ? 'keys-black' : 'keys-white', 'aria-label': noteSpoken(note), dataset: { note },
-      }, !black && note % 12 === 0 ? h('span', { 'data-slot': 'keys-name' }, noteName(note)) : null);
+      }, !black && note % 12 === 0 ? h('span', { 'data-slot': 'keys-name' }, noteName(note)) : null, h('i.press', { 'aria-hidden': 'true' }));
       if (black) {
         const left = (Math.floor(n / 12) * 7 + WHITE_INDEX[n % 12] + 1) * w;
         k.style.left = `calc(${left}% - ${w * 0.32}%)`;
@@ -97,16 +97,14 @@ export class Keyboard {
 
   _pads() {
     const box = h('div.pads', { 'data-slot': 'pads', role: 'group', 'aria-label': t('Pads') });
-    // pad 1 at the bottom left, as the pads are laid out: rows from the top are the last lanes
-    const rows = [];
-    for (let r = 3; r >= 0; r--) rows.push(DRUM_LANES.slice(r * 4, r * 4 + 4).map((ln, c) => ({ ln, i: r * 4 + c })));
-    for (const { ln, i } of rows.flat()) {
+    // one row of sixteen where it fits, else two of eight with pad 1 at the bottom left, as on the FM-1 (styles.css)
+    DRUM_LANES.forEach((ln, i) => {
       const p = h('button', { type: 'button', 'data-slot': 'pad', 'aria-label': ln.name, dataset: { note: ln.gm } },
-        h('span', { 'data-slot': 'pad-number' }, String(i + 1)), h('span', { 'data-slot': 'pad-name' }, ln.name));
+        h('i.lamp', { 'aria-hidden': 'true' }), h('span', { 'data-slot': 'pad-number' }, String(i + 1)), h('span', { 'data-slot': 'pad-name' }, ln.name));
       this._bind(p, ln.gm);
       this.keys.set(ln.gm, p);
       box.append(p);
-    }
+    });
     return box;
   }
 

@@ -3,46 +3,49 @@
 // default. set(value, {fromDevice}) moves it without calling onInput, and flashes it when the FM-1 moved it.
 import { h, svg } from './dom.js';
 import { formatValue } from '../protocol/params.js';
-import { knob as knobGeometry, knobSize } from '../design/core/geometry.js';
-import { bandStyle } from '../model/bands.js';
+import { Body, FEEL, Register } from '../design/silk/body.js';
+import { arc, deg, dial } from '../design/silk/caps.js';
+import { sleep, wake } from '../design/silk/clock.js';
 
-// The knob, in the markup parts.css draws: from its edge inward the
-// travel (3 px, in the thing's colour: --tone; ink without one), eleven ticks, then the cap, a flat disc outlined
-// in ink with its lower right shaded and one hard shadow, the needle from its middle; its word under it in
-// capitals and its value at rest under the word. In the hand the cap is ink and its shadow peach. Sizes in px,
-// made fit for a finger on a touch screen (44 at least).
-const SIZES = { md: 60, sm: 48, xs: 36 };
+// The knob, as Silk prints it: its marks, its travel in the accent, a cap with teeth that stands on its foot and goes
+// down under a hand, the needle at the value and the same needle in the accent, which comes after it and hides under
+// it at rest. Its word is over it, its value under it. Sizes in px, made fit for a finger on a touch screen.
+const SIZES = { md: 60, sm: 52, xs: 44 };
 const coarse = () => globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
+const clamp = (x) => Math.min(1, Math.max(0, x));
 
 export class Knob {
-  constructor({ desc, value, hue = null, onInput, size = 'md' }) {
+  constructor({ desc, value, onInput, size = 'md' }) {
     this.desc = desc;
     this.value = value ?? desc.def ?? 0;
     this.onInput = onInput;
-    this.px = knobSize(SIZES[size] || SIZES.md, coarse());
-    const px = this.px;
-    const g = knobGeometry(px, 0);
-    const line = (cls) => svg('line', { class: cls });
-    this.ticks = g.ticks.map((t) => {
-      const l = line(t.long ? 'tick long' : 'tick');
-      l.setAttribute('x1', t.from[0]); l.setAttribute('y1', t.from[1]); l.setAttribute('x2', t.to[0]); l.setAttribute('y2', t.to[1]);
-      return l;
-    });
-    this.ring = svg('circle', { class: 'ring', cx: g.ring.c, cy: g.ring.c, r: g.ring.r });
-    this.shade = svg('path', { class: 'shade', d: g.shade });
-    this.fill = svg('path', { class: 'travel' });
-    this.needle = line('needle');
-    this.svg = svg('svg', { width: px, height: px, viewBox: `0 0 ${px} ${px}`, class: 'knob-svg', 'aria-hidden': 'true' },
-      ...this.ticks, this.ring, this.shade, this.fill, this.needle);
-    this.valueEl = h('span.knob-value.lofi-knob-at-rest');
-    this.labelEl = h('span.knob-label.lofi-knob-name');
-    this.el = h(`div.knob.lofi-knob.knob-${size}`, {
-      tabindex: 0, role: 'slider',
-      style: { ...(hue === null ? {} : bandStyle(hue)), '--lofi-knob': `${px}px`, '--lofi-knob-tick': g.tick, '--lofi-knob-needle': g.needleW, '--lofi-knob-shadow': `${g.shadow}px` },
-    }, h('div', { 'data-slot': 'knob-control' }, this.svg), this.labelEl, this.valueEl);
+    const d = this.d = dial(Math.max(coarse() ? 48 : 0, SIZES[size] || SIZES.md));
+    const line = (cls) => ([x1, y1, x2, y2]) => svg('line', { ...(cls ? { class: cls } : {}), x1, y1, x2, y2 });
+    this.travel = svg('path', { class: 'travel' });
+    this.foot = svg('path', { class: 'foot' });
+    this.teeth = svg('g', { class: 'teeth' }, d.teeth.map(line()));
+    this.second = line('second')(d.needle);
+    this.needle = line('needle')(d.needle);
+    this.top = svg('g', {}, svg('circle', { class: 'cap', cx: d.c, cy: d.c, r: d.r }), this.teeth, svg('g', { class: 'shade' }, d.hatch.map(line())), this.second, this.needle);
+    this.svg = svg('svg', { width: d.S, height: d.S, viewBox: `0 0 ${d.S} ${d.S}`, class: 'knob-svg', 'aria-hidden': 'true' },
+      d.ticks.map((t) => line(t.long ? 'tick long' : 'tick')(t.line)), svg('path', { class: 'groove', d: d.groove }), this.travel, this.foot, this.top);
+    this.valueEl = h('span.knob-value');
+    this.labelEl = h('span.knob-label');
+    this.el = h(`div.knob.knob-${size}`, { tabindex: 0, role: 'slider', style: { '--needle': d.width } },
+      this.labelEl, h('div', { 'data-slot': 'knob-control' }, this.svg), this.valueEl);
+    // drawing only: where the needle and its second ink are on their way to the value, and how high the cap stands
+    this.at = new Register(0, FEEL.travel);
+    this.ink = new Register(0);
+    this.body = new Body(d.rest, 1);
+    this._drawBody();
     this._bind();
     this.setDesc(desc);
+    this.at.settle(); this.ink.settle();
+    sleep(this.at); sleep(this.ink);
+    this._drawAt(); this._drawInk();
   }
+
+  destroy() { for (const m of [this.at, this.ink, this.body]) sleep(m); }
 
   setDesc(desc) {
     this.desc = desc;
@@ -73,27 +76,39 @@ export class Knob {
     return max > min ? (v - min) / (max - min) : 0;
   }
 
-  _draw() {
-    const { min, max } = this.desc;
-    const f = Math.max(0, Math.min(1, this._frac()));
-    const anchor = min < 0 && max > 0 ? this._frac(0) : 0;          // a bipolar value (pan, detune) from its middle
-    const g = knobGeometry(this.px, f, anchor);
-    this.fill.setAttribute('d', g.travel);
-    const [a, b] = [g.needle.from, g.needle.to];
-    this.needle.setAttribute('x1', a[0]); this.needle.setAttribute('y1', a[1]);
-    this.needle.setAttribute('x2', b[0]); this.needle.setAttribute('y2', b[1]);
+  /** The value on its needle: at once under a hand (`hand`), by its spring otherwise. The second ink comes after. */
+  _draw(hand = false) {
+    const f = clamp(this._frac());
+    if (hand) { this.at.snap(f); this._drawAt(); } else { this.at.follow(f); wake(this.at, () => this._drawAt()); }
+    this.ink.follow(f);
+    wake(this.ink, () => this._drawInk());
     const text = formatValue(this.desc, this.value);
     this.valueEl.textContent = text;
     this.el.setAttribute('aria-valuenow', this.value);
     this.el.setAttribute('aria-valuetext', text);
   }
 
-  _commit(v) {
+  _turn(el, f) { el.setAttribute('transform', `rotate(${deg(f).toFixed(2)} ${this.d.c} ${this.d.c})`); }
+  _drawAt() { this._turn(this.needle, this.at.at); this._turn(this.teeth, this.at.at); }
+  _drawInk() {
+    const { min, max } = this.desc, { c } = this.d;
+    const from = min < 0 && max > 0 ? this._frac(0) : 0;          // a bipolar value (pan, detune) from its middle
+    this.travel.setAttribute('d', arc(c, c * 0.82, deg(from), deg(clamp(this.ink.at))));
+    this._turn(this.second, this.ink.at);
+  }
+  _drawBody() {
+    const z = this.body.z;
+    this.top.setAttribute('transform', `translate(0 ${(this.d.rest - z).toFixed(3)})`);
+    this.foot.setAttribute('d', this.d.foot(z));
+  }
+  _press(on) { if (on) this.body.press(); else this.body.release(); wake(this.body, () => this._drawBody()); }
+
+  _commit(v, hand = false) {
     const { min, max } = this.desc;
     const nv = Math.max(min, Math.min(max, Math.round(v)));
     if (nv === this.value) return;
     this.value = nv;
-    this._draw();
+    this._draw(hand);
     this.onInput?.(nv);
   }
 
@@ -105,6 +120,7 @@ export class Knob {
       el.setPointerCapture(e.pointerId);
       start = { x: e.clientX, y: e.clientY, v: this.value };
       el.classList.add('active');
+      this._press(true);
       el.dataset.dragging = '';
       e.preventDefault();
     });
@@ -113,9 +129,9 @@ export class Knob {
       const range = this.desc.max - this.desc.min;
       const px = e.shiftKey ? 600 : 180;                      // pixels for the whole range
       const d = (e.clientX - start.x) - (e.clientY - start.y);
-      this._commit(start.v + (d / px) * range);
+      this._commit(start.v + (d / px) * range, true);
     });
-    const end = () => { start = null; el.classList.remove('active'); delete el.dataset.dragging; };
+    const end = () => { if (start) this._press(false); start = null; el.classList.remove('active'); delete el.dataset.dragging; };
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
     el.addEventListener('dblclick', () => this._commit(this.desc.def ?? 0));

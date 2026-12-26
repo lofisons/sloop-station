@@ -110,20 +110,17 @@ async function main() {
   assert.equal(bytes.subarray(0, 4).toString('latin1'), 'RIFF');
   assert.ok(bytes.length > 10000, `the export is ${bytes.length} bytes`);
 
-  // the system bars follow the theme: the system's at start (light here), then the one chosen in Settings
+  // the system bars take the palette's ground: Plata's at start, then the one chosen in Settings
   await page.waitForFunction(() => window.__bars.length >= 1);
-  assert.equal(await page.evaluate(() => window.__bars[0]), false);
+  assert.deepEqual(await page.evaluate(() => [window.__bars[0], window.__papers[0]]), [true, '#0e0e0e']);
   await page.locator('.settings-btn').click();
-  await page.locator('dialog.modal[open] [data-slot="scheme-summary"]').click();
-  await page.locator('dialog.modal[open] [aria-label="light"] button', { hasText: /^dark$/ }).click();
-  await page.waitForFunction(() => window.__bars.at(-1) === true && document.documentElement.classList.contains('dark'));
-  assert.equal(await page.evaluate(() => window.__papers.at(-1)), '#2119c4');
-  // a scheme: the bars take its paper
-  await page.locator('dialog.modal[open] [data-slot="scheme"][data-scheme="gruvbox"]').click();
-  await page.waitForFunction(() => window.__papers.at(-1) === '#282828' && window.__bars.at(-1) === true);
-  await page.locator('dialog.modal[open] [data-slot="scheme"][data-scheme="lofisons"]').click();
+  await page.locator('dialog.modal[open] .pal-line').click();
+  await page.locator('dialog.modal[open] .pal[data-id="gruvbox-light"]').click();
+  await page.waitForFunction(() => window.__bars.at(-1) === false);
+  assert.equal(await page.evaluate(() => window.__papers.at(-1)), await page.evaluate(() => document.documentElement.style.getPropertyValue('--ground')));
+  await page.locator('dialog.modal[open] .pal[data-id="plata"]').click();
   await page.getByRole('button', { name: 'Done' }).click();
-  await page.waitForFunction(() => window.__papers.at(-1) === '#2119c4');
+  await page.waitForFunction(() => window.__papers.at(-1) === '#0e0e0e' && window.__bars.at(-1) === true);
 
   await browser.close();
   const real = errors.filter((e) => !/favicon/.test(e));

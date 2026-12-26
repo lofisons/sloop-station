@@ -14,7 +14,6 @@ import { Keyboard } from './keyboard.js';
 import { Scope } from './scope.js';
 import { SongScreen, sectionStyle } from './song.js';
 import { knobHelpKey } from './help-texts.js';
-import { bandHue } from '../model/bands.js';
 import { trackStyle, trackName } from './tracks.js';
 
 export { trackStyle };
@@ -81,14 +80,14 @@ export class DevicePanel {
       clear(this.root, h('div.empty-device', {},
         h('div.fm1-sketch', { 'aria-hidden': 'true' }, h('div.fm1-screen', {}, 'SLOOP'), h('div.fm1-knobs', {}, h('i'), h('i'), h('i'), h('i'))),
         // the view's one loud word, printed a little off register
-        h('h2', { 'data-slot': 'display', 'data-misprint': '' }, t('Connect your FM-1')),
+        h('h2', { 'data-slot': 'display', class: 'inked' }, t('Connect your FM-1')),
         h('p', {}, t('Plug the M-VAVE FM-1 running SLOOP in over USB and press Connect. Its screens, knobs, tracks and notes show up here and move both ways.')),
         h('div.row', {},
           h('button.btn.big.primary', { type: 'button', onclick: () => this.app.connect() }, t('Connect FM-1')),
           h('button.btn.big', { type: 'button', onclick: () => this.app.startDemo() }, t('Try the demo')))));
       return;
     }
-    // tabs (ui.css): capitals, the open one over a line of ink
+    // tabs (silk.css): capitals, the open one over a line of ink
     this.navEl = h('div.screens', { role: 'tablist', 'data-slot': 'tabs-list', 'aria-label': t('FM-1 screens'), 'data-help': 'ui:screens' },
       SCREENS.map((s) => h(`button.screen-key${this.screen === s ? '.on' : ''}`, {
         type: 'button', role: 'tab', 'data-slot': 'tabs-tab', 'aria-selected': String(this.screen === s), 'data-help': SCREEN_HELP[s] || `fam:${s}`,
@@ -127,8 +126,8 @@ export class DevicePanel {
     const dev = this.dev;
     const desc = dev.descOf(scope, id, track);
     const knob = new Knob({
-      // a knob of a track's sound prints its travel in the track's colour; plain (TRACKS, NOTES) in ink
-      desc, value: dev.valueOf(scope, id, track), hue: scope || opts.plain ? null : bandHue(track),
+      // what a hand sets is in the accent, whichever track it is of
+      desc, value: dev.valueOf(scope, id, track),
       size: opts.size || 'md',
       onInput: (v) => {
         const p = scope === SCOPE.GLOBAL ? dev.setGlobal(id, v) : dev.setParam(track, id, v);
@@ -159,7 +158,7 @@ export class DevicePanel {
     const dev = this.dev;
     return h('div.track-picker', { role: 'group', 'aria-label': t('Track'), 'data-help': 'ui:track-pick' }, dev.tracks.map((tr, i) => h(`button.track-btn${dev.sel === i ? '.on' : ''}`, {
       type: 'button', style: trackStyle(i), 'aria-pressed': String(dev.sel === i), onclick: () => this._select(i),
-    }, h('b', {}, trackName(i)), h('span', {}, dev.engineName(i)))));
+    }, h('i.lamp', { 'aria-hidden': 'true' }), h('b', {}, trackName(i)), h('span', {}, dev.engineName(i)))));
   }
 
   async _select(i) {
@@ -252,7 +251,7 @@ export class DevicePanel {
     const fader = h('input.trk-fader', { type: 'range', min: 0, max: 127, step: 1, 'aria-label': t('Level {t}', { t: trackName(i) }),
       oninput: (e) => dev.setMix(i, { level: Number(e.target.value) }).catch(() => {}),
       ondblclick: () => dev.setMix(i, { level: dev.isDrum(i) ? 100 : 104 }).catch(() => {}) });
-    const level = h('div.trk-level', { 'data-help': 'ui:strip' }, meter, h('div.trk-amount'), fader);
+    const level = h('div.trk-level', { 'data-help': 'ui:strip' }, h('div.trk-amount'), meter, h('div.trk-hand'), fader);
     const mute = h('button.mini.mute', { type: 'button', 'data-help': 'ui:mute', title: 'Mute', 'aria-label': t('Mute {t}', { t: trackName(i) }), onclick: () => this._mute(i) }, 'M');
     const solo = h('button.mini.solo', { type: 'button', 'data-help': 'ui:solo', title: 'Solo', 'aria-label': t('Solo {t}', { t: trackName(i) }), disabled: !dev.hasLive, onclick: () => dev.layerTap(LAYER.GLO, 4 + i).catch(this._err) }, 'S');
     const el = h('div.trk', { role: 'listitem', style: trackStyle(i) }, tile, head, steps, level, page, h('div.trk-btns', {}, mute, solo));
@@ -342,7 +341,7 @@ export class DevicePanel {
       const b = h('button.section', {
         type: 'button', style: sectionStyle(k), disabled: !live,
         title: store ? t('Store the loop playing now in section {s}', { s: name }) : t('Section {s}: plays on the next bar (stopped: loads it). Hold to store.', { s: name }),
-      }, h('span.section-name', { 'data-slot': 'display', 'data-size': 'title' }, name), h('span.section-state'));
+      }, h('i.lamp', { 'aria-hidden': 'true' }), h('span.section-name', { 'data-slot': 'display' }, name), h('span.section-state'));
       pressable(b, { onClick: () => this._section(k, store), onLong: () => this._section(k, true) });
       return b;
     });
@@ -456,7 +455,7 @@ export class DevicePanel {
       const tr = st.tracks[s.i];
       if (!tr) continue;
       const lvl = tr.meter ? Math.max(0, Math.min(1, (tr.meter - 48) / 80)) : 0;
-      s.meter.style.transform = `scaleX(${lvl})`;
+      s.meter.style.setProperty('--level', lvl.toFixed(3));
       this._paintSteps(s);
     }
     this._onMix();

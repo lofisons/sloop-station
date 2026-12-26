@@ -17,8 +17,9 @@ import { Learn } from './ui/learn.js';
 import { store } from './store/db.js';
 import { DevicePanel, SCREENS } from './ui/device-panel.js';
 import { songSeconds } from './ui/song.js';
-import { schemeSummary, schemePicker, customSchemeEditor } from './ui/scheme.js';
-import { keepChoice, readChoice } from './design/core/schemes.js';
+import { coloursPicker, coloursSummary, ownEditor } from './ui/colours.js';
+import { setPaper } from './ui/paper.js';
+import { fromScheme, paintOf, readColours } from './model/colours.js';
 
 const AUDIO_NAME = /felucca|sloop|fm-?1|m-?vave/i;
 const isAndroid = () => window.sloopHost?.kind === 'android' || /Android/i.test(navigator.userAgent);
@@ -30,15 +31,23 @@ class App {
     this.dev = null;
     this.mock = null;
     this.synth = null;
-    this.settings = { inputId: null, outputId: '', monitor: false, learn: true, tourSeen: false, exportFormat: 'wav', mp3kbps: 192, screen: 'HOME' };
+    this.settings = { inputId: null, outputId: '', monitor: false, learn: true, tourSeen: false, paper: false, exportFormat: 'wav', mp3kbps: 192, screen: 'HOME' };
     this.exporting = null;
   }
 
   async init() {
+    // the scheme picked before Silk, once, as the palette that has its colours
+    if (!window.sloopTheme?.kept()) {
+      let old = null;
+      try { old = JSON.parse(localStorage.getItem('lofisons-scheme') || 'null'); } catch { /* not what was kept */ }
+      const c = fromScheme(old, matchMedia('(prefers-color-scheme: dark)').matches);
+      if (c) window.sloopTheme?.keep(paintOf(c));
+    }
     this.settings = { ...this.settings, ...(await store.get('settings', {}).catch(() => ({}))) };
     this.learn = new Learn();
     this.learn.set(this.settings.learn);
     this._buildShell();
+    setPaper(this.settings.paper);
     this.panel = new DevicePanel(document.getElementById('device'), this);
     if (SCREENS.includes(this.settings.screen)) this.panel.screen = this.settings.screen;
     document.addEventListener('pointerdown', () => { if (this.ctx.state !== 'running') this.ctx.resume(); }, { capture: true });
@@ -88,7 +97,7 @@ class App {
       this.meterEl,
       h('div.spacer'),
       // the name again in katakana: an ornament, never read
-      h('span.kana', { 'data-slot': 'kana', lang: 'ja', 'aria-hidden': 'true' }, 'スループステーション'),
+      h('span.kana', { 'data-slot': 'kana', lang: 'ja', 'aria-hidden': 'true' }, 'スループ'),
       h('button.btn.icon.quiet.settings-btn', { type: 'button', title: t('Settings'), 'aria-label': t('Settings'), 'data-help': 'ui:settings', onclick: () => this.settingsDialog() }, icon('settings')));
     clear(document.getElementById('header'), header);
   }
@@ -408,7 +417,8 @@ class App {
           onChange: (k) => { s.mp3kbps = Number(k); this.saveSettings(); },
         }), 'kbps')),
       group(t('Appearance'),
-        theme ? this._schemeRow(theme, () => nav) : null,
+        theme ? this._coloursRow(theme, () => nav) : null,
+        row(t('Paper'), toggleSwitch({ on: s.paper, label: t('Paper'), onChange: (on) => { s.paper = on; setPaper(on); this.saveSettings(); } }), t('A faint grain, as on a print')),
         row(t('Language'), value(getLang() === 'es' ? 'Español' : 'English'), t('The device’s'))),
       group(t('Help'),
         row(t('Learning mode'), toggleSwitch({ on: s.learn, label: t('Learning mode'), onChange: (on) => { s.learn = on; this.learn.set(on); this.saveSettings(); } }),
@@ -420,29 +430,27 @@ class App {
   }
 
   /**
-   * Settings' theme: one line, lofisounds' scheme summary, which opens a sub-menu with the picker; "make your own"
-   * opens a sub-menu of its own with the editor. Nothing of them is translated (lofisounds' words, a scheme's name is a
-   * name). Each change is kept and painted at once (src/theme.js).
+   * Settings' colours: one line that opens a sub-menu with the palettes and the accent; one's own palette has a
+   * sub-menu of its own. Each change is kept and painted at once (src/theme.js).
    */
-  _schemeRow(theme, nav) {
-    let choice = readChoice(theme.choice());
+  _coloursRow(theme, nav) {
+    let choice = readColours(theme.kept());
     let picker = null;
     const keep = (c) => {
-      choice = readChoice(c);
-      theme.keep(keepChoice(choice));
-      summary.update(choice);
-      picker?.update(choice);
+      choice = c;
+      theme.keep(paintOf(c));
+      summary.update(c);
+      picker?.update(c);
     };
-    const openPicker = () => {
-      picker = schemePicker({
-        value: choice, onChange: keep,
-        onEditCustom: () => nav().push('Your own', customSchemeEditor({ value: choice, onChange: keep })),
-      });
-      nav().push('Colour scheme', picker);
-    };
-    const summary = schemeSummary({ value: choice, onOpen: openPicker });
+    const summary = coloursSummary({
+      value: choice,
+      onOpen: () => {
+        picker = coloursPicker({ value: choice, onChange: keep, onOwn: () => nav().push(t('Your own'), ownEditor({ value: choice, onChange: keep })) });
+        nav().push(t('Colours'), picker);
+      },
+    });
     return h('div.set-row', { 'data-slot': 'field', 'data-orientation': 'horizontal' },
-      h('div.set-name', {}, h('span', { 'data-slot': 'field-label' }, t('Theme'))), summary);
+      h('div.set-name', {}, h('span', { 'data-slot': 'field-label' }, t('Colours'))), summary);
   }
 
   _err = (e) => { toast(e?.message || String(e), { kind: 'error' }); };

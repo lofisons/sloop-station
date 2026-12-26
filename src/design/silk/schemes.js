@@ -1,5 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
-// Ported from lofisounds' core/schemes.ts (2.0.5): plain JavaScript, its types gone; nothing else changed.
+// Written by tools/silk.mjs from lofisons/lofisounds (MIT, see LICENSE.txt here). Do not edit.
 // The colour schemes (2.0.3): a work an app makes (a video, a cover, a
 // canvas) in the colours of a famous editor theme, of its own picture, or
 // of three colours of your own, each in a light and a dark, and monochrome
@@ -16,12 +15,29 @@
 // light or dark. schemeTokens() gives the short set, for a canvas that reads
 // them. Tried first in lowkey's video; first in an interface in Chordination.
 
-export const SCHEME_MODES = ["light", "dark", "amoled"]
+/** A scheme in one mode: paper, ink, bands (orange, lilac, green, sky, red) and register. */
 
-const sch = (paper, ink, bands, reg, grain) => ({ paper, ink, bands, reg, ...(grain ? { grain } : {}) })
+
+
+
+
+
+
+
+
+
+export const SCHEME_MODES               = ["light", "dark", "amoled"]
+
+/** A scheme resolved for one mode: what an app paints with. */
+
+
+/** A scheme in its modes: most have a light and a dark; one made for a single light (soft paper, soft carbon) has only that one. */
+
+
+const sch = (paper        , ink        , bands                 , reg        , grain         )         => ({ paper, ink, bands, reg, ...(grain ? { grain } : {}) })
 
 // The paper's grain (scale.css's --paper): one noise tile, its colour and strength in the matrix.
-const grainOf = (matrix) =>
+const grainOf = (matrix        ) =>
   `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='320'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='${matrix}'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")`
 /** lofisounds' warm grain, as on the theme's light paper. */
 export const GRAIN_PAPER = grainOf("0 0 0 0 .25  0 0 0 0 .18  0 0 0 0 .35  0 0 0 .55 -.17")
@@ -36,10 +52,10 @@ const SOFT_PAPER = sch("#f8ebd5", "#2e2e2e", ["#c1774c", "#9e75a5", "#4b8a67", "
 const SOFT_CARBON = sch("#25221f", "#d7d0c4", ["#dea279", "#cda9d2", "#7fbb98", "#8bb6df", "#dc8d7b"], "#423c35", GRAIN_CARBON)
 
 // lofisons' bands as hex (BANDS in templates/shared/bands.ts, measured in OKLCH).
-const LOFISONS_BANDS = ["#fa7c20", "#dca8e4", "#15ad6e", "#51a7f4", "#fb542e"]
+const LOFISONS_BANDS                  = ["#fa7c20", "#dca8e4", "#15ad6e", "#51a7f4", "#fb542e"]
 
 /** The schemes with colours of their own. */
-export const SCHEMES = {
+export const SCHEMES                        = {
   // the theme itself: tokens.json's background, foreground and peach
   lofisons: { label: "lofisons", light: sch("#f8ebd5", "#2119c4", LOFISONS_BANDS, "#f0a48a"), dark: sch("#2119c4", "#fbf1e2", LOFISONS_BANDS, "#f0a48a") },
   softpaper: { label: "Soft paper", light: SOFT_PAPER },
@@ -68,7 +84,7 @@ export const SCHEMES = {
 }
 
 /** The modes a scheme comes in, for a picker: soft paper only light, soft carbon only dark (and amoled, which gives its dark), the rest all three. */
-export const schemeModes = (name) => {
+export const schemeModes = (name        )               => {
   const e = SCHEMES[name]
   if (!e) return SCHEME_MODES
   return SCHEME_MODES.filter((m) => (m === "light" ? e.light : e.dark))
@@ -79,15 +95,15 @@ export const SCHEME_ORDER = [...Object.keys(SCHEMES), "picture", "custom"]
 
 // ---- colour arithmetic, on #rrggbb
 
-const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
-const toHex = (c) => "#" + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("")
+const channels = (hex        ) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+const toHex = (c          ) => "#" + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("")
 /** a, moved k of the way towards b. */
-export const mixHex = (a, b, k) => {
+export const mixHex = (a        , b        , k        ) => {
   const x = channels(a)
   const y = channels(b)
   return toHex(x.map((v, i) => v + (y[i] - v) * k))
 }
-const luminance = (hex) => {
+const luminance = (hex        ) => {
   const [r, g, b] = channels(hex).map((v) => {
     const c = v / 255
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
@@ -95,14 +111,17 @@ const luminance = (hex) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 /** WCAG's contrast between two colours, 1 to 21. */
-export const contrast = (a, b) => {
+export const contrast = (a        , b        ) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
   return (hi + 0.05) / (lo + 0.05)
 }
 
 // ---- the picture's
 
-const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+/** A picture's scheme: light (its lightest colour the paper, its darkest the ink) and dark (the other way round). */
+
+
+const lum = (c          ) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
 
 /**
  * A picture's scheme from its pixels (RGBA, as getImageData gives them; read
@@ -110,10 +129,10 @@ const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
  * lightnesses; the lightest and the darkest are the paper and the ink, the
  * others, most saturated first, the bands, the reddest of them the red.
  */
-export function paletteOf(rgba) {
-  const px = []
+export function paletteOf(rgba                   )                {
+  const px             = []
   for (let i = 0; i + 3 < rgba.length; i += 4) if (rgba[i + 3] > 127) px.push([rgba[i], rgba[i + 1], rgba[i + 2]])
-  if (!px.length) return { light: SCHEMES.lofisons.light, dark: SCHEMES.lofisons.dark }
+  if (!px.length) return { light: SCHEMES.lofisons.light , dark: SCHEMES.lofisons.dark  }
   px.sort((a, b) => lum(a) - lum(b))
   const K = 7
   let cs = Array.from({ length: K }, (_, k) => [...px[Math.floor(((k + 0.5) / K) * px.length)]])
@@ -159,9 +178,11 @@ export function paletteOf(rgba) {
 
 // ---- your own
 
-export const CUSTOM = { paper: "#f8ebd5", ink: "#2119c4", accent: "#fb542e" }
+/** Your own scheme's three colours. */
 
-const custom = ({ paper, ink, accent }) => ({
+export const CUSTOM               = { paper: "#f8ebd5", ink: "#2119c4", accent: "#fb542e" }
+
+const custom = ({ paper, ink, accent }              )         => ({
   paper,
   ink,
   reg: mixHex(accent, paper, 0.35),
@@ -173,15 +194,15 @@ const custom = ({ paper, ink, accent }) => ({
  * lofisons), your own its three colours (the same in either mode); amoled is
  * monochrome's alone, the others give their dark; an unknown name is lofisons.
  */
-export function resolveScheme(name, mode, o = {}) {
+export function resolveScheme(name        , mode            , o                                                                     = {})                 {
   const dark = mode !== "light"
   let scheme
   if (name === "custom") scheme = custom({ ...CUSTOM, ...o.custom })
-  else if (name === "picture") scheme = (o.picture ?? SCHEMES.lofisons)[dark ? "dark" : "light"] 
+  else if (name === "picture") scheme = (o.picture ?? SCHEMES.lofisons)[dark ? "dark" : "light"]
   else {
     const e = SCHEMES[name] ?? SCHEMES.lofisons
     // a scheme made for one light alone gives that one in any mode
-    scheme = (mode === "amoled" && e.amoled) || (dark ? e.dark ?? e.light : e.light ?? e.dark) 
+    scheme = (mode === "amoled" && e.amoled) || (dark ? e.dark ?? e.light : e.light ?? e.dark)
   }
   return { ...scheme, name: `${name}:${mode}`, dark }
 }
@@ -191,7 +212,7 @@ export function resolveScheme(name, mode, o = {}) {
  * them or a sheet that scopes them to the work: the ground and its ink, the
  * ink as three numbers, the register as peach, and each band.
  */
-export function schemeTokens(r) {
+export function schemeTokens(r                )                         {
   const [orange, lilac, green, sky, red] = r.bands
   return {
     "color-scheme": r.dark ? "dark" : "light",
@@ -218,11 +239,11 @@ export function schemeTokens(r) {
  * stop in the scheme's red, and the piano's keys. The shape of the print
  * (edges, square, the four faces) is the theme's whatever the scheme.
  */
-export function interfaceTokens(r) {
+export function interfaceTokens(r                )                         {
   const { paper, ink } = r
   const red = r.bands[4]
   const wash = mixHex(paper, ink, 0.07)
-  const tokens = {
+  const tokens                         = {
     ...schemeTokens(r),
     card: paper,
     "card-foreground": ink,
@@ -252,12 +273,15 @@ export function interfaceTokens(r) {
   return tokens
 }
 
+/** What applyScheme sets on an element's style, to be undone by clearScheme. */
+
+
 /**
  * Paint an element in a scheme: its interface tokens as custom properties,
  * color-scheme, and on :root the theme's .dark or .light class so every part
  * that selects on it follows. Call clearScheme to return to the theme.
  */
-export function applyScheme(el, r) {
+export function applyScheme(el        , r                )       {
   for (const [name, value] of Object.entries(interfaceTokens(r))) {
     if (name === "color-scheme") el.style.setProperty("color-scheme", value)
     else el.style.setProperty(`--${name}`, value)
@@ -267,7 +291,7 @@ export function applyScheme(el, r) {
 }
 
 /** Take a scheme off an element: the theme's own tokens hold again. */
-export function clearScheme(el) {
+export function clearScheme(el        )       {
   el.style.removeProperty("color-scheme")
   for (const name of Object.keys(interfaceTokens(resolveScheme("lofisons", "dark")))) el.style.removeProperty(`--${name}`)
   el.style.removeProperty("--paper-edge")
@@ -275,8 +299,19 @@ export function clearScheme(el) {
 
 // ---- the user's choice (2.0.5): what an app's settings keep and paint
 
+/** A mode as a user picks it: the system's light or dark, or one held. */
+
+
+/**
+ * The interface's scheme as a user chooses it in an app's settings. The
+ * picture's and your own paint the interface as any other does; their
+ * colours travel with the choice (and stay in it while another scheme is
+ * chosen, so going back finds them).
+ */
+
+
 /** The default: lofisons' theme, following the system's light or dark. */
-export const THEME_CHOICE = { scheme: "lofisons", mode: "system" }
+export const THEME_CHOICE               = { scheme: "lofisons", mode: "system" }
 
 /** Where an app keeps the choice, with its paint for the first frame (localStorage). */
 export const SCHEME_KEY = "lofisons-scheme"
@@ -287,11 +322,11 @@ export const SCHEME_KEY = "lofisons-scheme"
  * own (monochrome). Soft paper is light alone, soft carbon dark alone; the
  * picture's has both; your own is the one light its paper is.
  */
-export function choiceModes(name, o = {}) {
+export function choiceModes(name        , o                            = {})               {
   if (name === "picture") return ["system", "light", "dark"]
   if (name === "custom") return [isDarkPaper((o.custom ?? CUSTOM).paper) ? "dark" : "light"]
   const e = SCHEMES[name] ?? SCHEMES.lofisons
-  const modes = []
+  const modes               = []
   if (e.light && e.dark) modes.push("system")
   if (e.light) modes.push("light")
   if (e.dark) modes.push("dark")
@@ -300,20 +335,20 @@ export function choiceModes(name, o = {}) {
 }
 
 const HEX = /^#[0-9a-f]{6}$/i
-const isDarkPaper = (paper) => lum(channels(paper)) < 128
+const isDarkPaper = (paper        ) => lum(channels(paper)) < 128
 
 /** Your own colours, when they are three #rrggbb. */
-function soundCustom(v) {
+function soundCustom(v         )                           {
   const c = v
-  return c && HEX.test(c.paper ?? "") && HEX.test(c.ink ?? "") && HEX.test(c.accent ?? "") ? { paper: c.paper, ink: c.ink, accent: c.accent } : undefined
+  return c && HEX.test(c.paper ?? "") && HEX.test(c.ink ?? "") && HEX.test(c.accent ?? "") ? { paper: c.paper , ink: c.ink , accent: c.accent  } : undefined
 }
 
 /** A picture's palette, when both its lights have a paper, an ink, a register and five bands. */
-function soundPicture(v) {
+function soundPicture(v         )                            {
   const p = v
-  const ok = (x) =>
+  const ok = (x                             ) =>
     !!x && HEX.test(x.paper ?? "") && HEX.test(x.ink ?? "") && HEX.test(x.reg ?? "") && Array.isArray(x.bands) && x.bands.length === 5 && x.bands.every((b) => HEX.test(b))
-  return p && ok(p.light) && ok(p.dark) ? (p) : undefined
+  return p && ok(p.light) && ok(p.dark) ? (p                 ) : undefined
 }
 
 /**
@@ -321,22 +356,22 @@ function soundPicture(v) {
  * and so is the picture's without a picture or your own without its three
  * colours; a mode the scheme lacks is its first.
  */
-export function readChoice(v) {
+export function readChoice(v         )               {
   const o = (v && typeof v === "object" ? v : {})
   const custom = soundCustom(o.custom)
   const picture = soundPicture(o.picture)
   const known = typeof o.scheme === "string" && (SCHEMES[o.scheme] || (o.scheme === "custom" && custom) || (o.scheme === "picture" && picture))
-  const scheme = known ? (o.scheme) : "lofisons"
+  const scheme = known ? (o.scheme          ) : "lofisons"
   const modes = choiceModes(scheme, { custom })
-  const mode = modes.includes(o.mode) ? (o.mode) : modes[0]
+  const mode = modes.includes(o.mode              ) ? (o.mode              ) : modes[0]
   return { scheme, mode, ...(custom && { custom }), ...(picture && { picture }) }
 }
 
 /** The lights a picker offers above its cards: the system's, light, dark. AMOLED is a dark (2.0.8): a card among the dark schemes. */
-export const PICKER_MODES = ["system", "light", "dark"]
+export const PICKER_MODES               = ["system", "light", "dark"]
 
 /** Schemes printed in one light alone, and the one printed in the other: soft paper and soft carbon. */
-export const SCHEME_PAIRS = { softpaper: "softcarbon", softcarbon: "softpaper" }
+export const SCHEME_PAIRS                         = { softpaper: "softcarbon", softcarbon: "softpaper" }
 
 /**
  * The schemes a picker lists under a light, in SCHEME_ORDER: only those
@@ -345,7 +380,7 @@ export const SCHEME_PAIRS = { softpaper: "softcarbon", softcarbon: "softpaper" }
  * The picture's once there is one (`picture: true`); your own in the light
  * its paper is.
  */
-export function schemesIn(mode, o = {}) {
+export function schemesIn(mode            , o                                               = {})           {
   return SCHEME_ORDER.filter((n) => (n !== "picture" || !!o.picture) && choiceModes(n, o).includes(mode))
 }
 
@@ -354,7 +389,7 @@ export function schemesIn(mode, o = {}) {
  * else its pair (soft paper ↔ soft carbon), else the first scheme of that
  * light (lofisons; monochrome for amoled). The picture and your colours stay.
  */
-export function withMode(choice, mode) {
+export function withMode(choice              , mode            )               {
   const c = readChoice(choice)
   const o = { custom: c.custom, picture: c.picture }
   const pair = SCHEME_PAIRS[c.scheme]
@@ -367,13 +402,16 @@ export function withMode(choice, mode) {
 // ---- the picker (2.0.8): what every app's picker shows, the same words in every app and language
 
 /** The light a choice is shown under in a picker: AMOLED is one of the darks. */
-export const pickerMode = (choice) => {
+export const pickerMode = (choice              )             => {
   const m = readChoice(choice).mode
   return m === "amoled" ? "dark" : m
 }
 
+/** A card of the picker: the choice it makes, and its name (never translated: a scheme's name is a name). */
+
+
 /** Your own scheme's name, the picture's, and AMOLED's, as every picker prints them. */
-export const CARD_LABELS = { custom: "Your own", picture: "From a picture", amoled: "AMOLED" }
+export const CARD_LABELS                         = { custom: "Your own", picture: "From a picture", amoled: "AMOLED" }
 
 /**
  * The cards a picker shows under a light, in order: the named schemes
@@ -383,10 +421,10 @@ export const CARD_LABELS = { custom: "Your own", picture: "From a picture", amol
  * is painted in the light its paper is); the picture's only in an app that
  * offers pictures (`pictures`), once there is one.
  */
-export function pickerCards(choice, mode, o = {}) {
+export function pickerCards(choice              , mode            , o                         = {})               {
   const c = readChoice(choice)
   const keep = { ...(c.custom && { custom: c.custom }), ...(c.picture && { picture: c.picture }) }
-  const cards = []
+  const cards               = []
   for (const n of Object.keys(SCHEMES)) {
     if (!choiceModes(n).includes(mode)) continue
     cards.push({ id: n, label: SCHEMES[n].label, choice: readChoice({ ...keep, scheme: n, mode }) })
@@ -398,7 +436,7 @@ export function pickerCards(choice, mode, o = {}) {
 }
 
 /** Whether a card is the one chosen. */
-export function cardOn(card, choice) {
+export function cardOn(card            , choice              )          {
   const c = readChoice(choice)
   if (card.id === "amoled") return c.scheme === card.choice.scheme && c.mode === "amoled"
   if (c.mode === "amoled" && SCHEMES[c.scheme]?.amoled) return false
@@ -406,39 +444,42 @@ export function cardOn(card, choice) {
 }
 
 /** A choice's name as a picker's summary prints it: the scheme's name, AMOLED's, your own's or the picture's. */
-export function choiceLabel(choice) {
+export function choiceLabel(choice              )         {
   const c = readChoice(choice)
   if (c.mode === "amoled" && SCHEMES[c.scheme]?.amoled) return `${SCHEMES[c.scheme].label} ${CARD_LABELS.amoled}`
   return SCHEMES[c.scheme]?.label ?? CARD_LABELS[c.scheme] ?? c.scheme
 }
 
 /** Your own scheme with one colour changed, chosen, in the light its paper is. */
-export function withCustom(choice, change) {
+export function withCustom(choice              , change                       )               {
   const c = readChoice(choice)
   return readChoice({ ...c, scheme: "custom", custom: { ...CUSTOM, ...c.custom, ...change } })
 }
 
 /** How well your own ink reads on its paper, for the editor: the ratio, and whether it reads (4.5 : 1). */
-export function customReads(custom) {
+export function customReads(custom              )                                    {
   const ratio = contrast(custom.paper, custom.ink)
   return { ratio, reads: ratio >= 4.5 }
 }
+
+/** How the interface is painted: light or dark, and the tokens to set (null: the theme's own sheet holds). */
+
 
 /**
  * The paint of a choice under the system's light or dark. lofisons is the
  * theme sheet itself (only its class, so its grain, shade and vignette are
  * exact); any other scheme its interface tokens.
  */
-export function paintOf(choice, systemDark) {
+export function paintOf(choice              , systemDark         )        {
   const { scheme, mode, custom, picture } = readChoice(choice)
-  const m = mode === "system" ? (systemDark ? "dark" : "light") : mode
+  const m             = mode === "system" ? (systemDark ? "dark" : "light") : mode
   if (scheme === "lofisons") return { dark: m !== "light", tokens: null }
   const r = resolveScheme(scheme, m, { custom, picture })
   return { dark: r.dark, tokens: interfaceTokens(r) }
 }
 
 /** Paint an element (:root for the whole app): the theme's class, and the scheme's tokens or none. */
-export function paint(el, p) {
+export function paint(el        , p       )       {
   clearScheme(el)
   if (p.tokens)
     for (const [name, value] of Object.entries(p.tokens)) el.style.setProperty(name === "color-scheme" ? name : `--${name}`, value)
@@ -447,8 +488,11 @@ export function paint(el, p) {
   el.classList?.toggle("light", !p.dark)
 }
 
+/** What is kept under SCHEME_KEY: the choice and its paint in either light, so the first frame is painted before any module loads. */
+
+
 /** The choice with its two paints, to keep (JSON) under SCHEME_KEY. */
-export function keepChoice(choice) {
+export function keepChoice(choice              )             {
   const c = readChoice(choice)
   return { ...c, light: paintOf(c, false), dark: paintOf(c, true) }
 }
@@ -461,8 +505,11 @@ export function keepChoice(choice) {
  */
 export const FIRST_PAINT = `(function(){var r=document.documentElement,d=matchMedia("(prefers-color-scheme: dark)").matches,p=null;try{var k=JSON.parse(localStorage.getItem("${SCHEME_KEY}")||"null");p=k&&k[d?"dark":"light"]}catch(e){}p=p||{dark:d,tokens:null};var t=p.tokens||{};for(var n in t)r.style.setProperty(n==="color-scheme"?n:"--"+n,t[n]);if(!p.tokens)r.style.setProperty("color-scheme",p.dark?"dark":"light");r.classList.toggle("dark",p.dark);r.classList.toggle("light",!p.dark)})();`
 
+/** A store's half (localStorage, or a stand-in in a test). */
+
+
 /** The choice kept in a store, made sound; the default when there is none. */
-export function loadChoice(store) {
+export function loadChoice(store        )               {
   try {
     // reading localStorage itself may throw (a sandboxed frame): inside the try
     return readChoice(JSON.parse((store ?? globalThis.localStorage)?.getItem(SCHEME_KEY) ?? "null"))
@@ -472,7 +519,7 @@ export function loadChoice(store) {
 }
 
 /** Keep a choice in a store, with its paints for the first frame. */
-export function saveChoice(choice, store) {
+export function saveChoice(choice              , store        )       {
   try {
     ;(store ?? globalThis.localStorage)?.setItem(SCHEME_KEY, JSON.stringify(keepChoice(choice)))
   } catch {
@@ -486,9 +533,9 @@ export function saveChoice(choice, store) {
  * stops following the system. `systemDark` stands in for matchMedia in a test.
  */
 export function followScheme(
-  el,
-  choice = loadChoice(),
-  o = {},
+  el        ,
+  choice               = loadChoice(),
+  o                                                                                                                                                              = {},
 ) {
   const media = o.media ?? globalThis.matchMedia?.("(prefers-color-scheme: dark)")
   let current = readChoice(choice)
@@ -497,7 +544,7 @@ export function followScheme(
   repaint()
   return {
     get: () => current,
-    set(next) {
+    set(next              ) {
       current = readChoice(next)
       if (o.keep !== false) saveChoice(current)
       repaint()

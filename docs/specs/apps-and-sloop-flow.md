@@ -59,9 +59,8 @@ the other way round. SLOOP Station keeps no projects of its own.
 8. **Storage.** Only the app's own settings, locally (IndexedDB). Versions before 0.4 also kept projects and loop
    audio there, in stores 0.4 leaves alone.
 9. The look follows its rules (see `docs/DESIGN.md`):
-   - light or dark as the system says, or as chosen in Settings (two inks and a paper; on Android the system's
-     bars take the paper, their icons the ink), colours only from tokens or bands, square plates
-     with 2 px outlines, Geist Mono with the display and pixel faces;
+   - the look is Silk (docs/DESIGN.md): 36 palettes and an accent chosen in Settings; on Android the system's bars take
+     the palette's ground, their icons its ink; colours only from tokens or channels.
    - nothing a finger must hit under 40 px; no text under 10 px;
    - on Android the app turns with the phone, upright or lying down (`fullUser`, which keeps a rotation lock).
 

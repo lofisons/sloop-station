@@ -8,11 +8,10 @@ import { h, clear, toast, dialog, icon } from './dom.js';
 import { t } from '../i18n.js';
 import { SECTION_NAMES, G } from '../protocol/params.js';
 import { LAYER, SONG } from '../protocol/sysex.js';
-import { bandStyle, hueNamed } from '../model/bands.js';
+import { toneStyle } from '../model/bands.js';
 
-/** A section's colour, A to D: red, lilac, sky, orange. */
-const SECTION_BANDS = ['red', 'lilac', 'sky', 'orange'];
-export const sectionStyle = (k) => bandStyle(hueNamed(SECTION_BANDS[k % SECTION_BANDS.length]));
+/** A section's colour, A to D: the four channels the tracks do not have. */
+export const sectionStyle = (k) => toneStyle(4 + (k % 4));
 
 const fmtDur = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 

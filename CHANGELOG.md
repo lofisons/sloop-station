@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **A new look, Silk:** a neutral ground, keys that stand on their foot and go down under a finger, finer lines and icons,
+  one accent. Knobs have marks, teeth and a needle that comes to its value by a spring.
+- **Colours:** 36 palettes and an accent over any of them, or your own from three colours. The scheme you had picked moves
+  to the palette with its colours. The choice is shared with lofisons.com when the app is opened there.
+- **Paper:** Settings can put a faint grain over everything, as on a print.
+- **On a phone every view fits:** the keyboard stays at the foot, TRACKS and NOTES use the whole screen, and the sound's
+  pages go by sideways. In NOTES the roll takes the room the window leaves.
+- The pads are square, in one row on a wide window and two on a narrow one.
+- A new icon, of the lofisons set.
+
 ## 1.0.0
 
 The first public release, as SLOOP Station.

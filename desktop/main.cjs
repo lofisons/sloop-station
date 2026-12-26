@@ -2,7 +2,7 @@
 // SLOOP Station for the desktop (Linux, Windows): the same app as the web version, in its own window. The files are
 // served from inside the app over an app:// scheme (a secure context, as Web MIDI and the microphone need, with
 // no local server); the window may use MIDI with SysEx, audio input and the choice of an audio output, nothing else.
-const { app, BrowserWindow, protocol, net, session, shell, Menu, nativeTheme } = require('electron');
+const { app, BrowserWindow, protocol, net, session, shell, Menu } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { resolveAppPath, isAppUrl, ALLOWED_PERMISSIONS } = require('./paths.cjs');
@@ -24,7 +24,7 @@ let win = null;
 function createWindow() {
   win = new BrowserWindow({
     width: 1400, height: 900, minWidth: 360, minHeight: 520,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#2119c4' : '#f7ead7', // the theme's ground (ultramarine, paper), before the page paints
+    backgroundColor: '#0e0e0e', // Plata's ground, before the page paints
     title: 'SLOOP Station', autoHideMenuBar: true,
     icon: path.join(ROOT, 'assets', 'icon-512.png'),
     webPreferences: {

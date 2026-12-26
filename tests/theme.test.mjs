@@ -1,123 +1,91 @@
-// The theme's first paint (src/theme.js, a classic script): the scheme kept with its paints, the theme before schemes
-// read as lofisons, the system followed, the browser's bar given the paper.
+// The colours: the first paint (src/theme.js, a classic script) and what is kept (src/model/colours.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { cardOn, keepChoice, paletteOf, pickerCards, pickerMode } from '../src/design/core/schemes.js';
+import { OWN, PALETTES, PLAIN, fromScheme, paintOf, paletteOf, readColours } from '../src/model/colours.js';
+import { CHANNELS, toneStyle } from '../src/model/bands.js';
 
 const SOURCE = readFileSync(new URL('../src/theme.js', import.meta.url), 'utf8');
 
-/** A page with the script run in it: its root, its store, the system's light or dark (set dark to change it). */
-function page(kept = {}, systemDark = false) {
-  const props = new Map();
-  const classes = new Set();
-  const store = new Map(Object.entries(kept));
-  const listeners = [];
-  const meta = { content: '' };
-  const events = [];
-  const media = { matches: systemDark, addEventListener: (_, f) => listeners.push(f) };
+/** A page with the script run in it: its root's properties, its store, the browser's bar, the paints it said. */
+function page(kept = {}) {
+  const props = new Map(), store = new Map(Object.entries(kept)), meta = { content: '' }, events = [];
   const document = {
-    documentElement: {
-      style: { setProperty: (n, v) => props.set(n, v), removeProperty: (n) => props.delete(n) },
-      classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) },
-    },
+    documentElement: { style: { setProperty: (n, v) => props.set(n, v) } },
     querySelectorAll: () => [meta],
-    dispatchEvent: (e) => events.push(e.detail),
+    dispatchEvent: (e) => events.push({ ...e.detail }),
   };
   const window = {};
-  const localStorage = {
-    getItem: (k) => (store.has(k) ? store.get(k) : null),
-    setItem: (k, v) => store.set(k, String(v)),
-    removeItem: (k) => store.delete(k),
-  };
+  const localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
   class CustomEvent { constructor(type, o) { this.type = type; this.detail = o.detail; } }
-  vm.runInNewContext(SOURCE, { window, document, localStorage, matchMedia: () => media, CustomEvent });
-  return {
-    theme: window.sloopTheme, props, classes, store, meta, events,
-    set dark(d) { media.matches = d; for (const f of listeners) f(); },
-  };
+  vm.runInNewContext(SOURCE, { window, document, localStorage, CustomEvent, addEventListener: () => {} });
+  return { theme: window.sloopTheme, props, store, meta, events };
 }
 
-test('with nothing kept: lofisons, as the system says', () => {
-  const p = page({}, true);
-  assert.deepEqual({ ...p.theme.choice() }, { scheme: 'lofisons', mode: 'system' });
-  assert.ok(p.classes.has('dark'));
-  assert.equal(p.props.get('--background'), undefined);
-  assert.equal(p.meta.content, '#2119c4');
-  p.dark = false;
-  assert.ok(p.classes.has('light') && !p.classes.has('dark'));
-  assert.equal(p.meta.content, '#f7ead7');
+test('with nothing kept the sheet paints Plata, and the browser’s bar takes its ground', () => {
+  const p = page();
+  assert.equal(p.theme.kept(), null);
+  assert.deepEqual([p.theme.isDark(), p.theme.paper(), p.meta.content], [true, '#0e0e0e', '#0e0e0e']);
+  assert.deepEqual([...p.props.keys()], ['color-scheme']);
+  assert.equal(PALETTES[0].tokens.ground, '#0e0e0e');
 });
 
-test('the theme before schemes is read as lofisons in its mode', () => {
-  const p = page({ 'sloop-station-theme': 'dark' }, false);
-  assert.deepEqual({ ...p.theme.choice() }, { scheme: 'lofisons', mode: 'dark' });
-  assert.equal(p.theme.get(), 'dark');
-  assert.ok(p.classes.has('dark'));
+test('the sheet holds Plata as its palette says it', () => {
+  const sheet = readFileSync(new URL('../src/design/silk.css', import.meta.url), 'utf8');
+  const plata = paintOf(PLAIN);
+  for (const [k, v] of Object.entries(plata.tokens)) assert.ok(sheet.includes(`--${k}: ${v};`), k);
+  plata.channels.forEach((c, i) => assert.ok(sheet.includes(`--ch${i}: ${c};`), `ch${i}`));
 });
 
-test('a scheme kept paints the first frame with its tokens, and follows the system', () => {
-  const p = page({ 'lofisons-scheme': JSON.stringify(keepChoice({ scheme: 'gruvbox', mode: 'system' })) }, false);
-  assert.equal(p.props.get('--background'), '#fbf1c7');
-  assert.equal(p.props.get('color-scheme'), 'light');
-  assert.equal(p.meta.content, '#fbf1c7');
-  p.dark = true;
-  assert.equal(p.props.get('--background'), '#282828');
-  assert.ok(p.classes.has('dark'));
-  assert.deepEqual({ ...p.events.at(-1) }, { dark: true, choice: 'system', scheme: 'gruvbox', paper: '#282828' });
+test('what is kept paints the first frame, in every palette', () => {
+  assert.equal(PALETTES.length, 36);
+  for (const pal of PALETTES) {
+    const paint = paintOf({ palette: pal.id, accent: 'menta', tint: null });
+    const p = page({ 'lofisons-silk': JSON.stringify(paint) });
+    assert.equal(p.props.get('--ground'), pal.tokens.ground);
+    assert.equal(p.props.get('--tone'), pal.accents.find((a) => a.id === 'menta').tone);
+    assert.equal(p.props.get('--ch7'), pal.channels[7]);
+    assert.equal(p.props.get('color-scheme'), pal.dark ? 'dark' : 'light');
+    assert.deepEqual(p.events.at(-1), { dark: pal.dark, paper: pal.tokens.ground });
+  }
 });
 
-test('keep: a new choice is painted and kept; lofisons takes every token off and writes the old key too', () => {
-  const p = page({ 'sloop-station-theme': 'light' }, false);
-  p.theme.keep(keepChoice({ scheme: 'monochrome', mode: 'amoled' }));
-  assert.equal(p.props.get('--background'), '#000000');
-  assert.ok(p.classes.has('dark'));
-  assert.equal(JSON.parse(p.store.get('lofisons-scheme')).scheme, 'monochrome');
-  assert.equal(p.store.has('sloop-station-theme'), false);
-  p.theme.keep(keepChoice({ scheme: 'lofisons', mode: 'light' }));
-  assert.equal([...p.props.keys()].filter((n) => n.startsWith('--')).length, 0);
-  assert.equal(p.store.get('sloop-station-theme'), 'light');
-  assert.ok(p.classes.has('light'));
-  // something not sound is not kept
-  p.theme.keep({ scheme: 'nord' });
-  assert.equal(p.theme.choice().scheme, 'lofisons');
+test('a choice is kept under the key every lofisons page reads, and read back the same', () => {
+  const p = page();
+  p.theme.keep(paintOf({ palette: 'gruvbox-dark', accent: 'cielo', tint: null }));
+  assert.equal(p.meta.content, '#282828');
+  assert.deepEqual(readColours(JSON.parse(p.store.get('lofisons-silk'))), { palette: 'gruvbox-dark', accent: 'cielo', tint: null });
 });
 
-test('a kept scheme that is not sound falls back to the old key', () => {
-  const p = page({ 'lofisons-scheme': '{"scheme":', 'sloop-station-theme': 'dark' }, false);
-  assert.deepEqual({ ...p.theme.choice() }, { scheme: 'lofisons', mode: 'dark' });
+test('something else under the key is Plata, and never a paint', () => {
+  for (const bad of ['{', '[]', '{"palette":"x"}', '{"palette":"x","tokens":{"ground":"red"}}']) assert.equal(page({ 'lofisons-silk': bad }).theme.kept(), null);
+  const odd = { ...paintOf(PLAIN), channels: ['url(x)'] };
+  odd.tokens = { ...odd.tokens, ink: 'expression(1)' };
+  const p = page({ 'lofisons-silk': JSON.stringify(odd) });
+  assert.ok(!p.props.has('--ink') && !p.props.has('--ch0'));
+  assert.deepEqual(readColours({ palette: 'none', accent: 'none' }), { palette: 'plata', accent: 'naranja', tint: null });
 });
 
-// what the page's script gives, as plain objects of this realm
-const plain = (o) => JSON.parse(JSON.stringify(o));
-
-test('your own colours, and a picture’s palette kept before (SLOOP Station offers none now), travel with the choice and paint the first frame', () => {
-  const custom = { paper: '#101820', ink: '#f2aa4c', accent: '#e94b3c' };
-  const p = page({}, false);
-  p.theme.keep(keepChoice({ scheme: 'custom', mode: 'dark', custom }));
-  assert.deepEqual(plain(p.theme.choice()), { scheme: 'custom', mode: 'dark', custom });
-  assert.equal(p.props.get('--background'), '#101820');
-  assert.ok(p.classes.has('dark'));
-  // another scheme chosen keeps your colours in the choice, to go back to
-  p.theme.keep(keepChoice({ ...p.theme.choice(), scheme: 'nord' }));
-  assert.deepEqual(plain(p.theme.choice().custom), custom);
-
-  const picture = paletteOf(new Uint8ClampedArray([250, 240, 220, 255, 20, 30, 60, 255, 200, 60, 40, 255, 40, 160, 90, 255]));
-  const q = page({ 'lofisons-scheme': JSON.stringify(keepChoice({ scheme: 'picture', mode: 'system', picture })) }, true);
-  assert.equal(q.theme.choice().scheme, 'picture');
-  assert.deepEqual(plain(q.theme.choice().picture), picture);
-  assert.equal(q.props.get('--background'), picture.dark.paper);
-  q.dark = false;
-  assert.equal(q.props.get('--background'), picture.light.paper);
+test('one’s own palette: three colours, kept with the choice while another is worn', () => {
+  const tint = { paper: '#101820', ink: '#f2aa4c', tone: '#fb542e' };
+  const own = paintOf({ palette: OWN, accent: 'propio', tint });
+  assert.deepEqual([own.palette, own.tokens.ground, own.tokens.ink, own.tokens.tone, own.dark], [OWN, tint.paper, tint.ink, tint.tone, true]);
+  const nord = readColours(paintOf({ palette: 'nord-dark', accent: 'naranja', tint }));
+  assert.deepEqual(nord.tint, tint);
+  assert.equal(paletteOf({ palette: OWN, tint }).id, OWN);
 });
 
-test('a choice kept with mode amoled still loads: black, and the AMOLED card under dark', () => {
-  const p = page({ 'lofisons-scheme': JSON.stringify(keepChoice({ scheme: 'monochrome', mode: 'amoled' })) }, false);
-  assert.deepEqual(plain(p.theme.choice()), { scheme: 'monochrome', mode: 'amoled' });
-  assert.equal(p.props.get('--background'), '#000000');
-  const choice = plain(p.theme.choice());
-  assert.equal(pickerMode(choice), 'dark');
-  const amoled = pickerCards(choice, 'dark').find((c) => c.id === 'amoled');
-  assert.ok(cardOn(amoled, choice));
+test('the scheme picked before Silk becomes the palette with its colours; the old look becomes Plata', () => {
+  assert.equal(fromScheme({ scheme: 'gruvbox', mode: 'system' }, false).palette, 'gruvbox-light');
+  assert.equal(fromScheme({ scheme: 'monochrome', mode: 'amoled' }, false).palette, 'monochrome-amoled');
+  assert.equal(fromScheme({ scheme: 'softcarbon', mode: 'dark' }, true).palette, 'softcarbon');
+  assert.deepEqual(fromScheme({ scheme: 'custom', mode: 'dark', custom: { paper: '#101820', ink: '#f2aa4c', accent: '#fb542e' } }, true).tint, { paper: '#101820', ink: '#f2aa4c', tone: '#fb542e' });
+  for (const none of [null, {}, { scheme: 'lofisons', mode: 'dark' }, { scheme: 'gone', mode: 'dark' }]) assert.equal(fromScheme(none, true), null);
+});
+
+test('the n-th thing takes the n-th channel, round and round', () => {
+  assert.deepEqual(toneStyle(0), { '--tone': 'var(--ch0)' });
+  assert.deepEqual(toneStyle(CHANNELS + 1), toneStyle(1));
+  assert.deepEqual(toneStyle(-1), toneStyle(CHANNELS - 1));
 });

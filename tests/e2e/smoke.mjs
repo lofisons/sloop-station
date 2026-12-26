@@ -146,72 +146,53 @@ async function main() {
   assert.equal(await marked.count(), 1);
   assert.equal(await marked.getAttribute('data-help'), 'p:ATK');
 
-  // settings take effect at once. The colour scheme: one line in Settings (lofisounds 2.0.8), the picker in a
-  // sub-menu, your own in a sub-menu of its own; lofisons as the system says by default; never translated
-  assert.equal(await page.evaluate(() => window.sloopTheme.get()), 'system');
+  // settings take effect at once. The colours: one line in Settings, the palettes and the accent in a sub-menu, one's
+  // own in a sub-menu of its own; Plata with the orange accent by default
+  const css = (name) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
+  const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('lofisons-silk')));
+  assert.deepEqual([await css('--ground'), await css('--tone')], ['#0e0e0e', '#ff6d1f']);
   await page.locator('.settings-btn').click();
   const dlg = page.locator('dialog.modal[open]');
-  const summary = dlg.locator('[data-slot="scheme-summary"]');
-  assert.equal(await dlg.locator('[data-slot="scheme-picker"]').count(), 0);
-  assert.match(await summary.innerText(), /lofisons/i);
-  await summary.click();
-  assert.match(await dlg.locator('[data-slot="dialog-title"]').innerText(), /colour scheme/i);
-  const lightKey = (name) => dlg.locator('[aria-label="light"] button', { hasText: new RegExp(`^${name}$`, 'i') });
-  const card = (name) => dlg.locator(`[data-slot="scheme"][data-scheme="${name}"]`);
-  assert.deepEqual(await dlg.locator('[aria-label="light"] button').evaluateAll((b) => b.map((x) => x.textContent)), ['system', 'light', 'dark']);
-  assert.equal(await card('lofisons').getAttribute('aria-checked'), 'true');
-  await lightKey('dark').click();
-  assert.ok(await page.evaluate(() => document.documentElement.classList.contains('dark')));
-  assert.equal(await page.evaluate(() => localStorage.getItem('sloop-station-theme')), 'dark');
-  // under dark: AMOLED is a card after Monochrome, soft carbon is there, soft paper is not; nothing asks for a picture
-  const ids = await dlg.locator('[data-slot="scheme-cards"] [data-scheme]').evaluateAll((b) => b.map((x) => x.dataset.scheme));
-  assert.equal(ids[ids.indexOf('monochrome') + 1], 'amoled');
-  assert.ok(ids.includes('softcarbon') && !ids.includes('softpaper') && !ids.includes('picture'));
-  assert.equal(await dlg.locator('input[type="file"], [data-scheme-action="picture"]').count(), 0);
-  await card('amoled').click();
-  assert.deepEqual(await page.evaluate(() => [document.documentElement.style.getPropertyValue('--background'), window.sloopTheme.choice()]), ['#000000', { scheme: 'monochrome', mode: 'amoled' }]);
-  assert.equal(await card('amoled').getAttribute('aria-checked'), 'true');
-  assert.equal(await card('monochrome').getAttribute('aria-checked'), 'false');
-  await card('gruvbox').click();
-  assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--background')), '#282828');
+  const line = dlg.locator('.pal-line');
+  assert.match(await line.innerText(), /Plata/);
+  await line.click();
+  assert.match(await dlg.locator('[data-slot="dialog-title"]').innerText(), /colours/i);
+  const card = (id) => dlg.locator(`.pal[data-id="${id}"]`);
+  assert.equal(await dlg.locator('.pal').count(), 36);
+  assert.equal(await card('plata').getAttribute('aria-checked'), 'true');
+  await dlg.locator('.accent[data-id="menta"]').click();
+  assert.equal(await css('--tone'), '#97dbab');
+  await card('gruvbox-dark').click();
+  assert.equal(await css('--ground'), '#282828');
   assert.equal(await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content), '#282828');
-  assert.deepEqual(await page.evaluate(() => { const k = JSON.parse(localStorage.getItem('lofisons-scheme')); return [k.scheme, k.mode]; }), ['gruvbox', 'dark']);
-  // soft paper only under light; a light the scheme lacks moves it to its pair
-  await lightKey('light').click();
-  assert.equal(await card('softcarbon').count(), 0);
-  await card('softpaper').click();
-  await lightKey('dark').click();
-  assert.equal(await card('softcarbon').getAttribute('aria-checked'), 'true');
-  assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--background')), '#25221f');
-  // back: the line says what was chosen
-  await dlg.locator('.dialog-back').click();
-  assert.match(await summary.innerText(), /soft carbon/i);
-  // your own, in a sub-menu of its own: what to do, the three colours and what each is for, whether the ink reads
-  await summary.click();
-  assert.equal(await card('custom').count(), 0);
-  await dlg.locator('[data-scheme-action="custom"]').click();
+  assert.deepEqual(await kept().then((k) => [k.palette, k.accent, k.dark]), ['gruvbox-dark', 'menta', true]);
+  // the arrow keys walk the cards
+  await page.keyboard.press('ArrowRight');
+  assert.notEqual((await kept()).palette, 'gruvbox-dark');
+  // your own: three colours, what each is for, whether the ink reads
+  await dlg.locator('.pal-picker .btn').click();
   assert.match(await dlg.locator('[data-slot="dialog-title"]').innerText(), /your own/i);
-  assert.match(await dlg.locator('[data-slot="scheme-how"]').innerText(), /^Pick three colours\./);
-  const colour = (role, v) => dlg.locator(`[data-role="${role}"] input[type="color"]`).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('change')); }, v);
+  const colour = (part, v) => dlg.locator(`[data-part="${part}"] input`).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('change')); }, v);
   await colour('paper', '#101820');
   await colour('ink', '#f2aa4c');
-  assert.deepEqual(await page.evaluate(() => [document.documentElement.style.getPropertyValue('--background'), document.documentElement.style.getPropertyValue('--foreground'), document.documentElement.classList.contains('dark')]), ['#101820', '#f2aa4c', true]);
-  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('lofisons-scheme')).custom), { paper: '#101820', ink: '#f2aa4c', accent: '#fb542e' });
-  assert.match(await dlg.locator('[data-slot="scheme-reads"]').innerText(), /reads well/);
+  assert.deepEqual([await css('--ground'), await css('--ink')], ['#101820', '#f2aa4c']);
+  assert.match(await dlg.locator('.own-reads').innerText(), /reads well/);
   await colour('ink', '#141c24');
-  assert.match(await dlg.locator('[data-slot="scheme-reads"]').innerText(), /too faint to read/);
+  assert.match(await dlg.locator('.own-reads').innerText(), /too faint to read/);
   await colour('ink', '#f2aa4c');
-  // Escape goes back one level: the picker, with your own a card now
+  // Escape goes back one level: the picker, with your own a card now; it stays while another is worn
   await page.keyboard.press('Escape');
-  assert.equal(await card('custom').getAttribute('aria-checked'), 'true');
-  // your colours stay with the choice while another is chosen
-  await card('lofisons').click();
-  assert.equal(await page.evaluate(() => window.sloopTheme.choice().custom.paper), '#101820');
-  await lightKey('system').click();
-  assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--background')), '');
-  assert.equal(await page.evaluate(() => localStorage.getItem('sloop-station-theme')), 'system');
+  assert.equal(await card('propia').getAttribute('aria-checked'), 'true');
+  await card('plata').click();
+  await dlg.locator('.accent[data-id="naranja"]').click();
+  assert.equal((await kept()).tint.paper, '#101820');
   await page.keyboard.press('Escape');
-  assert.equal(await dlg.locator('[data-slot="scheme-picker"]').count(), 0);
+  assert.match(await line.innerText(), /Plata/);
+  // the paper: over everything, and nothing under it is out of reach
+  await page.getByRole('switch', { name: 'Paper' }).click();
+  await page.waitForFunction(() => /^url/.test(document.querySelector('.paper-sheet')?.style.backgroundImage));
+  await page.getByRole('switch', { name: 'Paper' }).click();
+  assert.equal(await page.locator('.paper-sheet').count(), 0);
   // a switch and the MP3 quality are kept as they are turned
   await page.getByRole('switch', { name: 'Monitor' }).click();
   assert.equal(await page.evaluate(() => window.sloop.settings.monitor), true);
@@ -278,21 +259,16 @@ async function main() {
   assert.match(await es.locator('.help-tip').innerText(), /Ataque/);
   await es.screenshot({ path: `${OUT}/es.png` });
 
-  // the scheme paints the first frame, before any module loads; the theme before schemes is read as lofisons
+  // what is kept paints the first frame, before any module loads; the scheme picked before Silk moves to its palette
   const first = await browser.newPage({ viewport: { width: 800, height: 600 }, colorScheme: 'light' });
   first.on('pageerror', (e) => errors.push(e.message));
   await first.goto(URL_('lang=en'));
-  await first.evaluate(() => { localStorage.clear(); localStorage.setItem('sloop-station-theme', 'dark'); });
+  await first.evaluate(() => { localStorage.clear(); localStorage.setItem('lofisons-scheme', JSON.stringify({ scheme: 'nord', mode: 'dark' })); });
+  await first.reload();
+  await first.waitForFunction(() => document.documentElement.style.getPropertyValue('--ground') === '#2e3440');
   await first.route('**/src/app.js', (r) => r.abort());
   await first.reload();
-  assert.deepEqual(await first.evaluate(() => [window.sloopTheme.choice(), document.documentElement.className]), [{ scheme: 'lofisons', mode: 'dark' }, 'dark']);
-  await first.evaluate(() => localStorage.setItem('lofisons-scheme', JSON.stringify({ scheme: 'nord', mode: 'system',
-    light: { dark: false, tokens: { background: '#eceff4', foreground: '#2e3440' } }, dark: { dark: true, tokens: { background: '#2e3440', foreground: '#eceff4' } } })));
-  await first.reload();
-  assert.deepEqual(await first.evaluate(() => [document.documentElement.style.getPropertyValue('--background'), document.documentElement.className]), ['#eceff4', 'light']);
-  await first.emulateMedia({ colorScheme: 'dark' });
-  await first.waitForFunction(() => document.documentElement.style.getPropertyValue('--background') === '#2e3440');
-  assert.equal(await first.evaluate(() => document.querySelector('meta[name="theme-color"]').content), '#2e3440');
+  assert.deepEqual(await first.evaluate(() => [document.documentElement.style.getPropertyValue('--ground'), document.querySelector('meta[name="theme-color"]').content]), ['#2e3440', '#2e3440']);
   await first.close();
 
   await browser.close();

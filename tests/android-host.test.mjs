@@ -42,7 +42,6 @@ test('the system bars follow the theme: now, and at every change', async () => {
   const calls = [];
   const bridge = { nativePromise: async (plugin, method, opts) => { calls.push([plugin, method, opts]); return {}; } };
   const doc = new EventTarget();
-  doc.documentElement = { classList: { contains: (c) => c === 'dark' } };
   followTheme(bridge, doc, null);
   const ev = new Event('themechange');
   ev.detail = { dark: false };
@@ -55,8 +54,7 @@ test('the system bars take the scheme’s paper', async () => {
   const calls = [];
   const bridge = { nativePromise: async (plugin, method, opts) => { calls.push([plugin, method, opts]); return {}; } };
   const doc = new EventTarget();
-  doc.documentElement = { classList: { contains: (c) => c === 'dark' } };
-  followTheme(bridge, doc, { paper: () => '#282828' });
+  followTheme(bridge, doc, { paper: () => '#282828', isDark: () => true });
   const ev = new Event('themechange');
   ev.detail = { dark: false, paper: '#fbf1c7' };
   doc.dispatchEvent(ev);

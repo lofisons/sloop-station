@@ -43,12 +43,12 @@ export function installAndroidHost(cap = globalThis.Capacitor) {
 }
 
 /**
- * The system's bars follow the page's colours: its paper behind them (the scheme's, as src/theme.js paints it), light
+ * The system's bars follow the page's colours: its paper behind them (the palette's, as src/theme.js paints it), light
  * or dark icons on it (SystemBars plugin).
  */
 export function followTheme(bridge, doc = document, theme = globalThis.window?.sloopTheme) {
   const paint = (dark, paper) => Promise.resolve()
     .then(() => bridge.nativePromise('SystemBars', 'set', paper ? { dark, paper } : { dark })).catch(() => {});
-  paint(doc.documentElement.classList.contains('dark'), theme?.paper?.());
+  paint(theme?.isDark?.() ?? true, theme?.paper?.());
   doc.addEventListener('themechange', (e) => paint(!!e.detail?.dark, e.detail?.paper));
 }

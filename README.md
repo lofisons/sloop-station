@@ -200,27 +200,26 @@ src/
   ui/         device-panel.js (the screens), scope.js, keyboard.js, steps.js, song.js, tracks.js, knob.js,
               learn.js + help-texts.js, dom.js
   i18n.js     the language; i18n/es.js and i18n/help-es.js (Spanish)
-  model/      bands.js (each track's colour)
+  model/      bands.js (each track's colour), colours.js (the palettes and what is kept)
   store/      db.js (the app's settings, IndexedDB)
-  design/     the look: theme, scale, colours, the parts' sheets, their geometry and icons, Geist Pixel
+  design/     the look: silk.css (the parts), silk/ (what is copied from lofisounds), core/, Geist Pixel
 desktop/      the desktop app (Electron): main.cjs, preload.cjs, paths.cjs
 android/      the Android app (Capacitor): MidiBridge (USB MIDI) and HostFiles (saving) plugins
 ```
 
 ### Design
 
-The look: two inks and a paper (ultramarine on paper in the light, cream on ultramarine in the dark, as the system
-says), square plates that share 2 px outlines, Geist Mono for the interface with Dela Gothic One for a view's loud
-word and Geist Pixel for the tempo, and colour only to say "this thing" (each track and each section has its flat
-band; DRUMS takes yellow). Knobs change while turned and commit when let go; Escape sends a knob back
-to where it was. The rules are in [`docs/DESIGN.md`](docs/DESIGN.md).
+The look is Silk, the lofisons design system: a neutral ground, keys with body, fine lines and one accent, in 36
+palettes. A knob changes while it is turned; Escape sends it back to where it was. The rules are in
+[`docs/DESIGN.md`](docs/DESIGN.md).
 
 ## License
 
 GPL-3.0-only, like SLOOP, from which it takes the parameter tables and the protocol for its SLOOP support. Free to
 use, study, change and share. LAME/lamejs: LGPL-3.0
 (`vendor/lame.LICENSE.txt`). Geist, Geist Mono, Geist Pixel and Dela Gothic One: SIL OFL 1.1
-(`vendor/fonts`, `src/design/fonts`). Remix Icon: Apache-2.0.
+(`vendor/fonts`, `src/design/fonts`). Silk: MIT
+(`src/design/silk/LICENSE.txt`).
 
 ## Credits
 

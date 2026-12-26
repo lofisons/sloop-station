@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // A tiny DOM toolkit: h() builds elements, toast() and dialog() talk to the user, icon() draws the icons.
 import { t } from '../i18n.js';
-import { ICONS } from '../design/core/icons.js';
+import { GLYPHS } from '../design/silk/glyphs.js';
 
 export function h(tag, props = {}, ...children) {
   const [name, ...classes] = tag.split('.');
@@ -28,10 +28,9 @@ export function h(tag, props = {}, ...children) {
 }
 
 /**
- * Keys (ui.css): a button is drawn by its data-slot, data-variant and data-size. The app's own
- * classes say which: .btn (a key, 32 high; .primary, the one lifted key of a view; .danger; .big, 40 high;
- * .icon, square), .mini (a square key for a letter: M, S). A key that stays on is .on (styles.css draws it
- * as ui.css draws a pressed key: the ink negative).
+ * Keys (src/design/silk.css): a button is drawn by its data-slot, data-variant and data-size. The app's own classes say
+ * which: .btn (a key; .primary, the loud one of a view; .danger; .big; .icon, square; .quiet, flat), .mini (a square
+ * key for a letter: M, S). A key that stays on is .on: it rests lower, in ink.
  */
 function skinKey(el) {
   const c = el.classList;
@@ -42,7 +41,7 @@ function skinKey(el) {
   else if (c.contains('mini') || c.contains('icon')) el.dataset.size = 'icon';
 }
 
-/** Fields (ui.css): a field, a list and a checkbox are drawn by their data-slot too. */
+/** Fields (silk.css): a field, a list and a checkbox are drawn by their data-slot too. */
 function skinField(el) {
   if (el.dataset.slot) return;
   if (el.localName === 'select') el.dataset.slot = 'select-trigger';
@@ -66,7 +65,7 @@ export function svg(tag, attrs = {}, ...children) {
   return el;
 }
 
-// A message (ui.css): a plate that floats (outlined, lifted), its LED the only colour
+// A message (silk.css): a plate that floats (outlined, lifted), its LED the only colour
 const TOAST_TYPE = { ok: 'success', warn: 'warning', error: 'error', info: 'info', busy: 'loading' };
 let toastBox = null;
 function dismiss(t) {
@@ -80,7 +79,7 @@ export function toast(msg, { kind = 'info', ms = 3200 } = {}) {
   const t = h(`div.toast.${kind}`, { 'data-slot': 'toast', 'data-type': TOAST_TYPE[kind] || 'info' }, h('span', { 'data-slot': 'toast-title' }, msg));
   toastBox.append(t);
   setTimeout(() => dismiss(t), ms);
-  // what it says can change while it shows (a percentage): say it, and its title stays the one ui.css draws
+  // what it says can change while it shows (a percentage): say it, and its title stays the one silk.css draws
   t.say = (text) => { t.firstChild.textContent = text; };
   t.dismiss = () => dismiss(t);
   return t;
@@ -93,7 +92,7 @@ export function toast(msg, { kind = 'info', ms = 3200 } = {}) {
 let dialogs = 0;
 export function dialog(title, body, buttons = [{ label: t('Close'), value: true, primary: true }], { wide = false } = {}) {
   return new Promise((resolve) => {
-    // A dialog (ui.css): a plate that floats, its question in the display face, its keys (the big
+    // A dialog (silk.css): a plate that floats, its question in the display face, its keys (the big
     // ones) at its foot, the safe one first. A dialog may open sub-menus inside itself (nav.push: another title and
     // body, a back key in its head; Escape or back returns one level); its keys close it from any of them.
     const id = `dlg-${++dialogs}`;
@@ -138,16 +137,17 @@ export function dialog(title, body, buttons = [{ label: t('Close'), value: true,
     dlg.addEventListener('click', (e) => { if (e.target === dlg) close(undefined); });
     document.body.append(dlg);
     dlg.showModal();
+    document.dispatchEvent(new Event('dialogopen'));   // the paper goes back on top (src/ui/paper.js)
     // the dialog itself holds the focus at first, so no control rings before a key is pressed (Tab goes on into it)
     dlg.tabIndex = -1;
     dlg.focus();
   });
 }
 
-/** A switch (ui.css): a key that is on or off, said by aria-checked. onChange(on) when it is turned. */
+/** A switch (silk.css): a key that is on or off, said by aria-checked. onChange(on) when it is turned. */
 export function toggleSwitch({ on = false, label, onChange }) {
   const el = h('button', { type: 'button', role: 'switch', 'aria-checked': String(on), 'aria-label': label, 'data-slot': 'switch' },
-    h('span', { 'data-slot': 'switch-thumb' }));
+    h('span', { 'data-slot': 'switch-way' }, h('i'), h('span', { 'data-slot': 'switch-thumb' })));
   el.addEventListener('click', () => {
     const now = el.getAttribute('aria-checked') !== 'true';
     el.setAttribute('aria-checked', String(now));
@@ -156,7 +156,7 @@ export function toggleSwitch({ on = false, label, onChange }) {
   return el;
 }
 
-/** Keys of one choice (ui.css's toggle group): options [{ value, label }]; onChange(value) when another is chosen. */
+/** Keys of one choice (silk.css's toggle group): options [{ value, label }]; onChange(value) when another is chosen. */
 export function segmented({ options, value, label, onChange }) {
   const keys = options.map((o) => h('button', {
     type: 'button', 'data-slot': 'toggle-group-item', 'data-value': o.value, 'aria-pressed': String(o.value === value),
@@ -189,12 +189,16 @@ export function pressable(el, { onClick, onLong, ms = 550 }) {
   el.addEventListener('contextmenu', (e) => { if (onLong) { e.preventDefault(); } });
 }
 
-// ---- icons (Remix paths on a 24 grid, named by what they do), in currentColor -------------------
-/** An icon by what it does (`play`, `stop`, `record`, `settings`…): 16 px. */
-export function icon(name, size = 16, signal = null) {
-  // an icon that signals (record) says so: ui.css prints it in vermilion until its key is down
-  return svg('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'currentColor', 'aria-hidden': 'true', 'data-icon': name, ...(signal ? { 'data-signal': signal } : {}) },
-    svg('path', { d: ICONS[name] || ICONS.more }));
+// ---- icons: Silk's signs, by what they do here ---------------------------------------------------
+const SIGN = {
+  add: 'plus', delete: 'bin', down: 'open', up: 'shut', left: 'back', right: 'next', record: 'rec', refresh: 'again', settings: 'gear',
+  draw: 'pen', cut: 'link', volume: 'sound', headphone: 'phones',
+};
+/** An icon by what it does (`play`, `stop`, `record`, `settings`…), in the colour of the words round it. */
+export function icon(name, size = 17, signal = null) {
+  const g = GLYPHS[SIGN[name] ?? name] ?? GLYPHS.dots;
+  return svg('svg', { width: size, height: size, viewBox: '0 0 20 20', class: 'sign', 'aria-hidden': 'true', 'data-icon': name, ...(signal ? { 'data-signal': signal } : {}) },
+    ['line', 'fine', 'solid'].filter((k) => g[k]).map((k) => svg('path', { class: k, d: g[k] })));
 }
 
 /** A key's face: its icon and, if any, its word. An icon alone keeps its name for screen readers (aria-label). */
