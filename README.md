@@ -1,5 +1,7 @@
 # ⛵ SLOOP Station
 
+[Español](README.es.md)
+
 **An extension of [SLOOP](https://github.com/isod89/sloop-fm1), the M-VAVE FM-1 firmware, for a bigger screen.** Plug
 an FM-1 running SLOOP into a phone (Android) or a computer (Linux, Windows) and its small screen becomes a big one:
 every SLOOP screen, its oscilloscope, notes both ways, the song order, and the song's export to WAV or MP3.
@@ -40,7 +42,7 @@ SLOOP Station is free and open source (GPL-3.0).
   tip; plus a one-minute guided tour. Turned on and off in ⚙ Settings.
 - **Demo mode** with a simulated FM-1, to try everything without the device.
 - **Your language.** The interface follows the device's language: English or Spanish.
-- **Light or dark.** As the system says, or as you choose in ⚙ Settings.
+- **Your colours.** 36 palettes, light and dark, an accent over any of them, or your own from three colours.
 - **No projects of its own.** The FM-1 is the source of truth; the app only stores its own settings, locally.
 - **Free and open source**, with no accounts, no telemetry and no network use.
 - **Apps for Linux, Windows and Android** that work offline. It also runs in the browser (Chrome) as a PWA.
@@ -60,9 +62,10 @@ FM-1's sound through the computer (monitor) if you want to hear it there.
 
 ## Install
 
-Ready-to-install builds go in [Releases](https://github.com/lofisons/sloop-station/releases); you can also build
-them yourself ([`docs/BUILDING.md`](docs/BUILDING.md)). Nothing to install at all: it runs in Chrome at
-<https://lofisons.com/sloop-station/app/>, with a demo for trying it without an FM-1.
+There is nothing to install: it runs in Chrome at <https://lofisons.com/sloop-station/app/>, with a demo for trying it
+without an FM-1. The Linux builds are in [Releases](https://github.com/lofisons/sloop-station/releases). For now, the
+Windows and Android apps are built from source ([`docs/BUILDING.md`](docs/BUILDING.md),
+[`native/README.md`](native/README.md)); below is how to install what you build.
 
 ### Linux
 
@@ -128,7 +131,7 @@ mode, and `tools/install-linux.sh` installs that as the `sloop-station` command 
 
 ### Languages
 
-The interface speaks the device's language: English or Spanish .
+The interface speaks the device's language: English or Spanish.
 `?lang=es` (or `?lang=en`) in the address forces one.
 
 ## How it works

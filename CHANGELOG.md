@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 ### Changed
 
@@ -18,6 +18,11 @@
 
 - **A native app for Android** (`native/`): the same station written in Kotlin and Compose, with no web view and no internet
   permission. It records the song to WAV or M4A.
+
+- The guide in Spanish, [`README.es.md`](README.es.md).
+
+En español: aspecto nuevo con Silk, 36 paletas y la tuya, papel opcional, cada vista cabe en el teléfono, icono nuevo y una
+app nativa para Android.
 
 ## 1.0.0
 

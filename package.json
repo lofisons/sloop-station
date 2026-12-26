@@ -1,6 +1,6 @@
 {
   "name": "sloop-station",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "An extension of SLOOP, the M-VAVE FM-1 firmware, for a bigger screen: every SLOOP screen, its oscilloscope, notes both ways, the song order, and song export to WAV or MP3.",
   "license": "GPL-3.0-only",
   "private": true,

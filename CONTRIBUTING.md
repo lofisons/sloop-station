@@ -65,3 +65,10 @@ Building the desktop and Android apps: [`docs/BUILDING.md`](docs/BUILDING.md).
 
 SLOOP Station is GPL-3.0-only. By contributing you agree that your contribution is licensed under the same terms. Each
 source file starts with `// SPDX-License-Identifier: GPL-3.0-only`.
+
+## En español
+
+Gracias por ayudar. Los issues y pull requests pueden ir en español. SLOOP Station es una extensión de SLOOP y nada más: el
+soporte para otros firmwares o dispositivos queda fuera. Antes de algo grande, abre un issue. Con Node 22, `npm ci && npm start`
+abre la app en <http://127.0.0.1:5173/>; no hay compilación, se edita `src/` y se recarga. Cada cambio deja en verde las cuatro
+pruebas de arriba, y cada texto nuevo lleva su español en `src/i18n/es.js`. Lo que aportas queda bajo la GPL-3.0.

@@ -25,3 +25,11 @@ Fixes go into the latest release only.
 
 The desktop app (Electron) serves its files over `app://` and grants only MIDI with SysEx, audio input and the choice
 of an audio output; external links open in the system's browser.
+
+## En español
+
+Para avisar de una vulnerabilidad usa
+[el formulario privado de GitHub](https://github.com/lofisons/sloop-station/security/advisories/new). No abras un issue
+público. Di qué parte falla (escritorio, Android, navegador; versión), cómo repetirlo y qué permite hacer. Las correcciones
+van en la última versión. La app habla con el puerto MIDI del FM-1, escucha su audio USB, guarda la canción donde elijas y sus
+ajustes en tu equipo. No tiene cuentas ni telemetría, y no usa la red salvo para cargarse a sí misma en el navegador.
