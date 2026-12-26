@@ -8,6 +8,9 @@ every SLOOP screen, its oscilloscope, notes both ways, the song order, and the s
 
 SLOOP Station is free and open source (GPL-3.0).
 
+> [!WARNING]
+> **An experiment at an early stage.** Some features may not work well yet, and anything may change or break before the next versions. Keep a copy of the songs you care about, and [tell us](https://github.com/lofisons/sloop-station/issues) when something fails.
+
 > **Scope.** SLOOP Station is SLOOP's companion and only that: it speaks SLOOP's editor protocol, follows SLOOP's
 > screens and conventions, and grows with SLOOP. It does not aim to support other firmwares or other devices.
 

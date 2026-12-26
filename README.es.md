@@ -9,6 +9,9 @@ WAV o MP3.
 
 SLOOP Station es libre y de código abierto (GPL-3.0).
 
+> [!WARNING]
+> **Un experimento en etapa temprana.** Algunas funciones pueden no andar bien todavía, y cualquier cosa puede cambiar o romperse antes de las próximas versiones. Guarda una copia de las canciones que te importen y [avísanos](https://github.com/lofisons/sloop-station/issues) si algo falla.
+
 > **Alcance.** SLOOP Station acompaña a SLOOP y nada más: habla el protocolo de su editor, sigue sus pantallas y
 > convenciones y crece con él. No busca funcionar con otros firmwares ni con otros dispositivos.
 
