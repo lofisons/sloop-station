@@ -132,6 +132,26 @@ class SloopTest {
         d.tap(Layer.GLO, 5); assertEquals(2, d.solo); assertEquals(2, d.quiet(0).size)
     }
 
+    @Test fun aTakeIsTrimmedLevelledAndWritten() {
+        val x = FloatArray(48000 * 2 * 2) { if (it in 96000 until 120000) 1.5f else 0f }     // a quarter of a second, a second in
+        val t = Take(x, 48000).trimmed().levelled()
+        assertEquals(12000 + 2 * 2400, t.frames); assertEquals(0.98f, t.peak, 1e-6f)
+        val out = java.io.ByteArrayOutputStream().also(t::wav).toByteArray()
+        assertEquals(44 + t.frames * 4, out.size); assertEquals("RIFF", String(out, 0, 4)); assertEquals("WAVE", String(out, 8, 4))
+        assertEquals(0, Take(FloatArray(100), 48000).trimmed().frames)
+    }
+
+    @Test fun theDemoIsLightEnough() {
+        val d = Demo(kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default))
+        d.send(frame(Cmd.LIVE, listOf(Live.PLAY, 1)))
+        val b = FloatArray(512)
+        val from = System.nanoTime()
+        repeat(48000 * 20 / 256) { d.render(b, 256) }
+        val secs = (System.nanoTime() - from) / 1e9
+        println("20 s of the demo in $secs s")
+        assertTrue("$secs s", secs < 10)
+    }
+
     /** A cable that can be pulled. */
     private class Cable(val to: Port) : Port { var cut = false; override val name = ""; override var heard by to::heard; override fun send(data: ByteArray) { if (!cut) to.send(data) } }
 

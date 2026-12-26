@@ -94,7 +94,9 @@ class Audio(app: Context) {
     @Volatile private var going: Any? = null
     private val ring = FloatArray(4096)
     @Volatile private var at = 0
-    @Volatile private var take: ArrayList<FloatArray>? = null
+    private val lock = Any()
+    private var take: ArrayList<FloatArray>? = null      // under the lock: one thread fills it, another counts and takes it
+    private var taken = 0L
 
     fun input(): AudioDeviceInfo? = manager.getDevices(AudioManager.GET_DEVICES_INPUTS).filter { it.type == AudioDeviceInfo.TYPE_USB_DEVICE || it.type == AudioDeviceInfo.TYPE_USB_HEADSET || it.type == AudioDeviceInfo.TYPE_USB_ACCESSORY }
         .minByOrNull { d -> listOf("felucca", "sloop", "fm-1", "fm1").indexOfFirst { it in d.productName.toString().lowercase() }.let { if (it < 0) 9 else it } }
@@ -103,7 +105,7 @@ class Audio(app: Context) {
         var i = at
         for (k in 0 until n / 2) ring[i++ and 4095] = (b[k * 2] + b[k * 2 + 1]) * 0.5f
         at = i
-        take?.add(b.copyOf(n))
+        synchronized(lock) { take?.let { it.add(b.copyOf(n)); taken += n } }
     }
     /** The last of what sounded, the oldest first. */
     fun read(into: FloatArray) { val end = at; for (i in into.indices) into[i] = ring[end - into.size + i and 4095] }
@@ -154,13 +156,12 @@ class Audio(app: Context) {
         return true
     }
 
-    fun stop() { going = null; source = null; take = null; ring.fill(0f) }
+    fun stop() { going = null; source = null; synchronized(lock) { take = null }; ring.fill(0f) }
 
-    fun record() { take = ArrayList(4096) }
-    val recorded get() = (take?.sumOf { it.size } ?: 0) / 2.0 / RATE
+    fun record() = synchronized(lock) { take = ArrayList(4096); taken = 0 }
+    val recorded get() = synchronized(lock) { taken } / 2.0 / RATE
     fun recorded(): Take {
-        val all = take ?: return Take(FloatArray(0), RATE)
-        take = null
+        val all = synchronized(lock) { take.also { take = null } } ?: return Take(FloatArray(0), RATE)
         val out = FloatArray(all.sumOf { it.size })
         var i = 0
         for (b in all) { b.copyInto(out, i); i += b.size }
