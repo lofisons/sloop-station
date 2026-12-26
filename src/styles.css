@@ -359,7 +359,7 @@ dialog.modal [data-slot="dialog-header"] { display: flex; align-items: center; g
   .device-body { padding: 14px 12px; gap: 14px; }
   .keyboard-wrap { margin: auto -12px -14px; padding: 10px 12px calc(16px + env(safe-area-inset-bottom)); bottom: -14px; }
   .home { gap: 16px; }
-  [data-slot="pads"] { gap: 8px 5px; }
+  [data-slot="pads"] { gap: 7px 3px; }
   [data-slot="pad"] { padding: 4px; } [data-slot="pad-number"] { display: none; } [data-slot="pad-name"] { font-size: 10px; letter-spacing: -0.03em; }
   .track-picker, .section-row { gap: 7px; }
   .track-btn { padding: 6px 8px; } .track-btn .lamp { width: 12px; }
@@ -405,4 +405,5 @@ dialog.modal [data-slot="dialog-header"] { display: flex; align-items: center; g
   .kb-head { margin-bottom: 6px; }
   .device-body:not(:has(> .home)) > .keyboard-wrap { position: relative; bottom: auto; }
   .toasts { bottom: 14px; }
+  [data-slot="pads"] { grid-template-columns: repeat(16, minmax(0, 1fr)); max-width: none; gap: 8px 5px; } [data-slot="pad"]:nth-child(n) { order: 0; }
 }
