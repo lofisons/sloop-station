@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -46,7 +47,9 @@ fun Wheel(name: String, words: List<String>, chosen: Int, modifier: Modifier = M
     val tell by rememberUpdatedState(choose)
     val list = rememberLazyListState(chosen.coerceAtLeast(0))
     val go = rememberCoroutineScope()
-    val at by remember { derivedStateOf { list.firstVisibleItemIndex + if (list.layoutInfo.visibleItemsInfo.firstOrNull()?.let { -it.offset + list.layoutInfo.viewportStartOffset + list.layoutInfo.beforeContentPadding > it.size / 2 } == true) 1 else 0 } }
+    // (what is seen above it lies in the padding, and is not counted: the first is the one between the lines)
+    val half = with(LocalDensity.current) { tall.toPx() / 2 }
+    val at by remember(half) { derivedStateOf { list.firstVisibleItemIndex + if (list.firstVisibleItemScrollOffset > half) 1 else 0 } }
     // told from outside it goes there; under a hand it says where it is
     LaunchedEffect(chosen) { if (!list.isScrollInProgress && chosen != at && chosen in words.indices) list.scrollToItem(chosen) }
     LaunchedEffect(list) {
