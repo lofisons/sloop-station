@@ -1,3 +1,5 @@
+<img src="brand/icon/sloop-station.png" width="120" alt="SLOOP Station">
+
 # ⛵ SLOOP Station
 
 [English](README.md)
