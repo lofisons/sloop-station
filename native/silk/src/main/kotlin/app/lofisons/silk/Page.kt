@@ -277,7 +277,7 @@ fun Colours(modifier: Modifier = Modifier, accent: String = "Acento", palette: S
                 val source = remember(a.id) { MutableInteractionSource() }
                 val on = a.id == silk.accent.id
                 Box(
-                    Modifier.size(44.dp).ringed(source).semantics { contentDescription = a.name }.selectable(on, source, null, role = Role.RadioButton) { choose(silk.palette.id, a.id) }
+                    Modifier.size(44.dp).ringed(source).semantics { contentDescription = said(a.name) }.selectable(on, source, null, role = Role.RadioButton) { choose(silk.palette.id, a.id) }
                         .drawBehind { if (on) outlined(silk.ink) },
                     Alignment.Center,
                 ) { Box(Modifier.size(30.dp).background(rgb(a.tone))) }
@@ -302,11 +302,11 @@ private fun Card(p: Palette, on: Boolean, modifier: Modifier, act: () -> Unit) {
     val source = remember(p.id) { MutableInteractionSource() }
     val down by held(source)
     Block(
-        modifier.height(72.dp).ringed(source).semantics { contentDescription = p.name }.selectable(on, source, null, role = Role.RadioButton, onClick = act),
+        modifier.height(72.dp).ringed(source).semantics { contentDescription = said(p.name) }.selectable(on, source, null, role = Role.RadioButton, onClick = act),
         down, if (on) 1f else 4f, rgb(p.ground), if (on) silk.ink else rgb(p.edge),
     ) {
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 11.dp), Arrangement.SpaceBetween) {
-            Words(p.name, Voices.read(14f, 600), rgb(p.ink))
+            Words(said(p.name), Voices.read(14f, 600), rgb(p.ink))
             Row(Modifier.fillMaxWidth().height(10.dp)) { for (c in (listOf(p.accents[0].tone) + p.channels).take(8)) Box(Modifier.weight(1f).fillMaxSize().background(rgb(c))) }
         }
     }
